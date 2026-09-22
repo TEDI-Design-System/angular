@@ -23,6 +23,11 @@ import { VerticalStepperItemComponent } from "./vertical-stepper-item/vertical-s
 export default {
   title: "Community/Navigation/VerticalStepper",
   component: VerticalStepperComponent,
+  parameters: {
+    status: {
+      type: ["deprecated", "existsInTediReady"],
+    },
+  },
   decorators: [
     moduleMetadata({
       imports: [
