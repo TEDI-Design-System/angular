@@ -46,8 +46,8 @@ import { LabelComponent } from "../../content/label/label.component";
 import { LabelRowComponent } from "../label-row/label-row.component";
 import { TagComponent, TagEllipsis } from "../../tags/tag/tag.component";
 import { EllipsisComponent, EllipsisPosition } from "../../helpers/ellipsis";
-import { DropdownItemValueComponent } from "../../overlay/dropdown/dropdown-item-value/dropdown-item-value.component";
-import { DropdownItemValueLabelComponent } from "../../overlay/dropdown/dropdown-item-value/dropdown-item-value-label.component";
+import { OptionContentComponent } from "../../helpers/option-content/option-content.component";
+import { OptionContentLabelComponent } from "../../helpers/option-content/option-content-label.component";
 import {
   SelectOptionTemplateDirective,
   SelectValueTemplateDirective,
@@ -101,8 +101,8 @@ export enum SpecialOptionControls {
     TextComponent,
     TagComponent,
     TediTranslationPipe,
-    DropdownItemValueComponent,
-    DropdownItemValueLabelComponent,
+    OptionContentComponent,
+    OptionContentLabelComponent,
     EllipsisComponent,
   ],
   templateUrl: "./select.component.html",
@@ -114,7 +114,7 @@ export enum SpecialOptionControls {
     class: "tedi-select",
     "[class.tedi-select--multiselect]": "allowMultiple()",
     "[class.tedi-select--clear-on-interaction]":
-      "showClearOnInteraction() && clearable() && !!selectedValues().length",
+      "showClearOnInteraction() && clearable() && !disabled() && !!selectedValues().length",
   },
   providers: [
     {
@@ -1135,6 +1135,20 @@ export class SelectComponent<T = unknown>
       this.viewport()?.checkViewportSize();
       this.scrollActiveIntoView();
     });
+  }
+
+  /**
+   * Syncs the closed state when the overlay detaches. Focus goes back to the
+   * trigger only when it would otherwise be lost to the page, so a click or
+   * Tab that already moved focus elsewhere keeps it there.
+   */
+  onOverlayDetached(): void {
+    this.closeDropdown();
+
+    const active = this.document.activeElement;
+    if (!active || active === this.document.body) {
+      this.focusTrigger();
+    }
   }
 
   /** Set the active row on open: the first selected option, else the first navigable row. */

@@ -15,11 +15,6 @@ import { expect, userEvent, waitFor } from "storybook/test";
 
 const PSEUDO_STATE = ["Default", "Hover", "Focus", "Active", "Disabled"];
 
-/**
- * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.41.64?node-id=4662-91741&m=dev" target="_blank">Figma ↗</a><br />
- * <a href="https://www.tedi.ee/1ee8444b7/p/73629d-time-field" target="_blank">Zeroheight ↗</a>
- */
-
 type TimeFieldStoryArgs = TimeFieldComponent & {
   /** Story-only: size applied to the wrapping `tedi-form-field`. */
   formFieldSize?: InputSize;
@@ -27,6 +22,10 @@ type TimeFieldStoryArgs = TimeFieldComponent & {
   formFieldClearable?: boolean;
 };
 
+/**
+ * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.103.102?node-id=8769-68905&m=dev" target="_blank">Figma ↗</a><br />
+ * <a href="https://www.tedi.ee/1ee8444b7/p/73629d-time-field" target="_blank">Zeroheight ↗</a>
+ */
 export default {
   title: "TEDI-Ready/Components/Form/TimeField",
   component: TimeFieldComponent,
@@ -73,6 +72,15 @@ export default {
       table: {
         category: "Time Field inputs",
         type: { summary: "string" },
+      },
+    },
+    required: {
+      description: "Marks the input as required.",
+      control: { type: "boolean" },
+      table: {
+        category: "Time Field inputs",
+        type: { summary: "boolean" },
+        defaultValue: { summary: "false" },
       },
     },
     invalid: {
@@ -179,7 +187,8 @@ export default {
       },
     },
     closeOnSelect: {
-      description: "Close the popover/modal as soon as the user picks a value.",
+      description:
+        "Close the popover as soon as the user picks a value. In the `scroll` variant only a minute click or Enter in the minute column closes it — scrolling or arrowing the wheels does not. The mobile modal always closes via its own buttons.",
       control: { type: "boolean" },
       table: {
         category: "Time Field inputs",
@@ -253,6 +262,7 @@ export const Default: StoryObj = {
     formFieldSize: "default",
     value: null,
     placeholder: "tt:mm",
+    required: false,
     invalid: false,
     disabled: false,
     formFieldClearable: true,
@@ -272,11 +282,12 @@ export const Default: StoryObj = {
       <tedi-row cols="1" [md]="{ cols: 3 }">
         <tedi-col>
           <tedi-form-field [size]="formFieldSize" [clearable]="formFieldClearable">
-            <label tedi-label for="example-id">Aeg</label>
+            <label tedi-label for="example-id" [required]="required">Aeg</label>
             <tedi-time-field
               [inputId]="inputId"
               [(value)]="value"
               [placeholder]="placeholder"
+              [required]="required"
               [invalid]="invalid"
               [disabled]="disabled"
               [pickerVariant]="pickerVariant"
@@ -667,8 +678,8 @@ export const MobileModal: StoryObj = {
       </tedi-row>
     `,
   }),
+  globals: { viewport: { value: "mobile1" } },
   parameters: {
-    viewport: { defaultViewport: "mobile1" },
     docs: {
       description: {
         story:
