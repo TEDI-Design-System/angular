@@ -40,9 +40,9 @@ export class FooterSectionComponent {
    */
   readonly heading = input<string>();
   /**
-   * Semantic heading level of the section heading on desktop; the visual style stays the same
-   * regardless. Set it to fit the host page's heading outline (WCAG 1.3.1). There is no `h1`: that
-   * level is for the page title.
+   * Semantic heading level of the section heading, also for the accordion toggle on mobile; the
+   * visual style stays the same regardless. Set it to fit the host page's heading outline (WCAG 1.3.1).
+   * There is no `h1`: that level is for the page title.
    * @default h2
    */
   readonly headingLevel = input<FooterSectionHeadingLevel>("h2");
