@@ -10,7 +10,8 @@ export interface FileUploadFile extends Partial<File> {
   id?: string;
   /**
    * Whether the file is uploading. Its tag shows a spinner and has no remove
-   * button; the clear button still removes it.
+   * button; the clear button still removes it. Clearing it announces the file
+   * as uploaded, or as failed if it is invalid by then.
    */
   isLoading?: boolean;
   /**

@@ -24,6 +24,7 @@ import { ButtonComponent } from "../../buttons/button/button.component";
 import { ColComponent } from "../../helpers/grid/col/col.component";
 import { RowComponent } from "../../helpers/grid/row/row.component";
 import { TextComponent } from "../../base/text/text.component";
+import { TagComponent } from "../../tags/tag/tag.component";
 
 const STATES = [
   { label: "Default" },
@@ -65,7 +66,7 @@ const TAGS: FileUploadFile[] = [
 ];
 
 /**
- * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.77.99?node-id=4612-87581&m=dev" target="_blank">Figma ↗</a><br />
+ * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.114.107?node-id=9938-87561&m=dev" target="_blank">Figma ↗</a><br />
  * <a href="https://www.tedi.ee/1ee8444b7/p/012bbe-file-upload" target="_blank">Zeroheight ↗</a>
  */
 export default {
@@ -84,6 +85,7 @@ export default {
         ColComponent,
         TextComponent,
         ButtonComponent,
+        TagComponent,
         StoryRejectedFileDirective,
       ],
     }),
@@ -135,7 +137,7 @@ export default {
     },
     keepRejectedFiles: {
       description:
-        "Keeps rejected files in the list, marked invalid, instead of discarding them.",
+        "Keeps rejected files in the list, marked invalid, unless one would replace a valid file in a single-file field.",
       control: "boolean",
       table: {
         category: "inputs",
@@ -250,7 +252,10 @@ export default {
     inputId: "file-upload",
     name: "file",
   },
-  parameters: { controls: { disable: true } },
+  parameters: {
+    controls: { disable: true },
+    status: { type: ["mobileViewDifference"] },
+  },
 } as Meta<FileUploadComponent>;
 
 type Story = StoryObj<FileUploadComponent>;
@@ -279,22 +284,90 @@ export const Default: StoryObj = {
 export const Size: Story = {
   render: () => ({
     template: `
-      <tedi-row class="example-list" cols="1" gapY="3">
-        <tedi-row cols="1" [sm]="{ cols: 2 }" gap="3" alignItems="center" class="padding-14-16 border-bottom">
-          <p tedi-text modifiers="bold">Default</p>
-          <tedi-form-field>
-            <label tedi-label for="size-default">Label</label>
-            <tedi-file-upload inputId="size-default" name="file" />
-          </tedi-form-field>
+      <tedi-row class="example-list" [cols]="1">
+        <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center" class="padding-14-16 border-bottom">
+          <tedi-col width="1">
+            <tedi-tag type="secondary">Default</tedi-tag>
+          </tedi-col>
+          <tedi-col width="5">
+            <tedi-form-field>
+              <label tedi-label for="size-default">Label</label>
+              <tedi-file-upload inputId="size-default" name="file" />
+            </tedi-form-field>
+          </tedi-col>
         </tedi-row>
-        <tedi-row cols="1" [sm]="{ cols: 2 }" gap="3" alignItems="center" class="padding-14-16">
-          <p tedi-text modifiers="bold">Small</p>
-          <tedi-form-field size="small">
-            <label tedi-label for="size-small">Label</label>
-            <tedi-file-upload inputId="size-small" name="file" />
-          </tedi-form-field>
+        <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center" class="padding-14-16">
+          <tedi-col width="1">
+            <tedi-tag type="secondary">Small</tedi-tag>
+          </tedi-col>
+          <tedi-col width="5">
+            <tedi-form-field size="small">
+              <label tedi-label for="size-small">Label</label>
+              <tedi-file-upload inputId="size-small" name="file" />
+            </tedi-form-field>
+          </tedi-col>
         </tedi-row>
       </tedi-row>
+    `,
+  }),
+};
+
+export const WithHint: Story = {
+  name: "With hint",
+  render: () => ({
+    template: `
+      <tedi-form-field>
+        <label tedi-label for="hint">Label</label>
+        <tedi-file-upload inputId="hint" name="file" accept=".jpg,.png,.pdf" [maxSize]="10 * 1024 ** 2" [showRestrictions]="false" hint="JPG, PNG, PDF suuruses 10MB" />
+      </tedi-form-field>
+    `,
+  }),
+};
+
+export const SingleFile: Story = {
+  name: "Single file",
+  render: () => ({
+    props: { files: [{ id: "1", name: "taotlus_scan_lk_2.pdf" }] },
+    template: `
+      <tedi-form-field>
+        <label tedi-label for="single">Label</label>
+        <tedi-file-upload inputId="single" name="file" [files]="files" />
+      </tedi-form-field>
+    `,
+  }),
+};
+
+export const Multiple: Story = {
+  render: () => ({
+    props: {
+      files: [
+        ...TAGS,
+        { id: "5", name: "taotlus_scan_lk_1.pdf", isValid: false },
+      ],
+    },
+    template: `
+      <tedi-form-field>
+        <label tedi-label for="multiple">Label</label>
+        <tedi-file-upload inputId="multiple" name="file" multiple error="Failiformaat ei vasta nõuetele" [files]="files" />
+      </tedi-form-field>
+    `,
+  }),
+};
+
+export const ReadOnly: Story = {
+  name: "Read only",
+  render: () => ({
+    props: {
+      files: ["1", "2", "3", "4"].map((id) => ({
+        id,
+        name: "taotlus_scan_lk_1.pdf",
+      })),
+    },
+    template: `
+      <tedi-form-field>
+        <label tedi-label for="read-only">Label</label>
+        <tedi-file-upload inputId="read-only" name="file" multiple readOnly [files]="files" />
+      </tedi-form-field>
     `,
   }),
 };
@@ -303,11 +376,11 @@ export const States: Story = {
   render: () => ({
     props: { STATES },
     template: `
-      <tedi-row [cols]="1" [gapY]="3">
+      <tedi-row class="example-list" [cols]="1">
         @for (state of STATES; track state.label) {
-          <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center">
+          <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center" class="padding-14-16" [class.border-bottom]="!$last">
             <tedi-col width="1">
-              <p tedi-text modifiers="bold">{{ state.label }}</p>
+              <tedi-tag type="secondary">{{ state.label }}</tedi-tag>
             </tedi-col>
             <tedi-col width="5">
               <tedi-form-field>
@@ -328,36 +401,13 @@ export const States: Story = {
   }),
 };
 
-export const SingleFile: Story = {
-  render: () => ({
-    props: { files: [{ id: "1", name: "taotlus_scan_lk_2.pdf" }] },
-    template: `
-      <tedi-form-field>
-        <label tedi-label for="single">Label</label>
-        <tedi-file-upload inputId="single" name="file" [files]="files" />
-      </tedi-form-field>
-    `,
-  }),
-};
-
-export const Multiple: Story = {
-  render: () => ({
-    props: { files: TAGS },
-    template: `
-      <tedi-form-field>
-        <label tedi-label for="multiple">Label</label>
-        <tedi-file-upload inputId="multiple" name="file" multiple [files]="files" />
-      </tedi-form-field>
-    `,
-  }),
-};
-
 /**
  * `accept` and `maxSize` are summarised in the field's hint, and `hint` adds
  * guidance of your own after them. Turn `showRestrictions` off when a projected
  * `tedi-feedback-text` already says it all.
  */
-export const WithHint: Story = {
+export const WithRestrictions: Story = {
+  name: "With restrictions",
   render: () => ({
     template: `
       <tedi-row cols="1" [gapY]="3">
@@ -381,18 +431,6 @@ export const WithHint: Story = {
           </tedi-form-field>
         </tedi-col>
       </tedi-row>
-    `,
-  }),
-};
-
-export const ReadOnly: Story = {
-  render: () => ({
-    props: { files: TAGS },
-    template: `
-      <tedi-form-field>
-        <label tedi-label for="read-only">Label</label>
-        <tedi-file-upload inputId="read-only" name="file" multiple readOnly [files]="files" />
-      </tedi-form-field>
     `,
   }),
 };
@@ -455,6 +493,7 @@ export const KeepingRejectedFiles: Story = {
  * name, which breaks two rules.
  */
 export const WithValidator: Story = {
+  name: "With validator",
   render: () => ({
     props: {
       noSpaces: (file: File) =>
@@ -484,6 +523,7 @@ export const WithValidator: Story = {
  * reaches it again.
  */
 export const ControlledClearing: Story = {
+  name: "Controlled clearing",
   parameters: { chromatic: { disableSnapshot: true } },
   render: () => {
     const files = signal<FileUploadFile[]>([
@@ -529,6 +569,7 @@ export const ControlledClearing: Story = {
  * border, so the form can return the field to its starting state.
  */
 export const WithReactiveForms: Story = {
+  name: "With reactive forms",
   render: () => {
     const control = new FormControl<FileUploadFile[]>([], {
       nonNullable: true,

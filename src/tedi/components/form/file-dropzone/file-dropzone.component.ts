@@ -14,11 +14,13 @@ import {
   inject,
   Injector,
   input,
+  isDevMode,
   model,
   OnDestroy,
   OnInit,
   output,
   signal,
+  untracked,
   viewChild,
   ViewEncapsulation,
 } from "@angular/core";
@@ -30,13 +32,14 @@ import {
   ValidationErrors,
   Validator,
 } from "@angular/forms";
-import {
-  ToastAnnouncerService,
-  ToastPoliteness,
-} from "../../../services/toast/toast-announcer.service";
+import { ToastAnnouncerService } from "../../../services/toast/toast-announcer.service";
 import { TediTranslationService } from "../../../services/translation/translation.service";
 import { generateUUID } from "../../../helpers/generate-uuid";
 import { formatFileSize } from "../../../utils/file.util";
+import {
+  uploadResultsMessage,
+  UploadStates,
+} from "../file-upload/upload-results";
 import { IconComponent } from "../../base/icon/icon.component";
 import { ButtonComponent } from "../../buttons/button/button.component";
 import { AttachmentComponent } from "../../helpers/attachment/attachment.component";
@@ -68,7 +71,7 @@ interface FileRejection {
 let fileDropzoneIdCounter = 0;
 
 // Closing the file dialog leaves the screen reader busy, and a message inserted
-// during it is dropped rather than queued — even an assertive one.
+// during it is dropped rather than queued.
 const ADD_ANNOUNCE_DELAY = 300;
 
 const FOCUSABLE =
@@ -82,20 +85,21 @@ const FOCUSABLE =
 const fileIdentity = (file: FileDropzoneFile): string =>
   `${file.webkitRelativePath ?? ""}:${file.name}:${file.size}:${file.lastModified}`;
 
-// Splits before the extension, which leaves names carrying dots of their own,
-// and those without an extension, intact. A configured double extension such as
-// `.tar.gz` counts as one, so the counter lands before all of it.
+// A renamed copy for each incoming file whose name is taken, keyed by the
+// original. The counter goes before the extension; a configured double
+// extension such as `.tar.gz` counts as one.
 const withFreeNames = (
   listed: FileDropzoneFile[],
   incoming: File[],
   extensions: string[],
-): File[] => {
+): Map<File, File> => {
   const taken = new Set(listed.map((file) => file.name.toLowerCase()));
+  const copies = new Map<File, File>();
 
-  return incoming.map((file) => {
+  incoming.forEach((file) => {
     if (!taken.has(file.name.toLowerCase())) {
       taken.add(file.name.toLowerCase());
-      return file;
+      return;
     }
 
     const lower = file.name.toLowerCase();
@@ -134,8 +138,10 @@ const withFreeNames = (
       });
     }
 
-    return renamed;
+    copies.set(file, renamed);
   });
+
+  return copies;
 };
 
 @Component({
@@ -180,6 +186,9 @@ export class FileDropzoneComponent
   private readonly translations = inject(TediTranslationService);
   private readonly announcer = inject(ToastAnnouncerService);
   private addAnnounceTimeout?: ReturnType<typeof setTimeout>;
+  private readonly uploadStates: UploadStates = new Map();
+  /** The selection result waiting out the file dialog, if one is. */
+  private pendingAnnouncement?: string;
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly fileInput =
@@ -200,9 +209,8 @@ export class FileDropzoneComponent
    */
   readonly instructions = input<string>();
   /**
-   * Announces the field as required. The zone is a button, which ARIA gives no
-   * `aria-required`, so the word joins its accessible name — mark the
-   * `tedi-label` `[required]` too for the asterisk.
+   * Announces the field as required; pair it with a visible `tedi-label`
+   * marked `[required]`, which draws the asterisk.
    * @default false
    */
   readonly required = input(false, { transform: booleanAttribute });
@@ -229,14 +237,15 @@ export class FileDropzoneComponent
       value == null ? undefined : booleanAttribute(value),
   });
   /**
-   * Keeps rejected files in the list, each carrying its own reason, instead of
-   * discarding them and summarising every rejection under the dropzone.
+   * Keeps rejected files in the list, each carrying its own reason, unless one
+   * would replace a valid file in a single-file zone.
    * @default false
    */
   readonly keepRejectedFiles = input(false, { transform: booleanAttribute });
   /**
-   * What happens when a file the list already holds is picked again: `skip`
-   * leaves the list alone, `rename` keeps both, `replace` swaps them.
+   * What happens when a listed file is picked again: `skip` leaves the list
+   * alone, `rename` keeps both, `replace` swaps them. A single-file zone always
+   * skips.
    * @default "skip"
    */
   readonly duplicates = input<FileDropzoneDuplicates>("skip");
@@ -278,13 +287,18 @@ export class FileDropzoneComponent
    * @default false
    */
   readonly invalid = input(false, { transform: booleanAttribute });
-  /** Emits the file the user removed. */
+  /**
+   * Emits each file that leaves the list, whether removed or replaced by a
+   * selection, so its upload can be aborted.
+   */
   readonly fileRemove = output<FileDropzoneFile>();
 
   private readonly derived = deriveControlState();
   private readonly formDisabled = signal(false);
   private readonly dragDepth = signal(0);
-  // Describes discarded files too, so it cannot be derived from `files()`.
+  private warnedWithoutAsterisk = false;
+  // Describes the rejected files that are not listed, so it cannot be derived
+  // from `files()`.
   protected readonly rejectionError = signal<string | undefined>(undefined);
   private readonly fallbackId = `tedi-file-dropzone-${fileDropzoneIdCounter++}`;
 
@@ -297,6 +311,13 @@ export class FileDropzoneComponent
   /** Own `multiple` wins; unset, a folder upload implies it. */
   protected readonly isMultiple = computed(
     () => this.multiple() ?? this.uploadFolder(),
+  );
+
+  // A single-file zone replaces its file, so it has no list to rename or
+  // replace in: a repeat is skipped and any other file lands under its own
+  // name.
+  private readonly duplicateStrategy = computed<FileDropzoneDuplicates>(() =>
+    this.isMultiple() ? this.duplicates() : "skip",
   );
 
   protected readonly isInvalid = computed(
@@ -357,7 +378,7 @@ export class FileDropzoneComponent
 
     const rows = this.files().map((file) => {
       const label = `${removeLabel} ${file.name}`;
-      const isRejected = file.isValid === false;
+      const isRejected = file.isValid === false || !!file.error;
       const removeIcon = isRejected ? "close" : "delete";
 
       return {
@@ -445,6 +466,22 @@ export class FileDropzoneComponent
   private onTouched: () => void = () => {};
 
   constructor() {
+    // A consumer reports an upload back by setting `isLoading` and `isValid` on
+    // a listed file; nothing else tells a screen reader user how it went.
+    effect(() => {
+      const files = this.files();
+
+      untracked(() => {
+        const message = uploadResultsMessage(
+          this.uploadStates,
+          files,
+          (key, ...args) => this.translations.translate(key, ...args),
+        );
+
+        if (message) this.announceUploadResult(message);
+      });
+    });
+
     afterRenderEffect(() => {
       const id = this.resolvedId();
       const label = Array.from(this.document.querySelectorAll("label")).find(
@@ -452,6 +489,7 @@ export class FileDropzoneComponent
       );
       if (label) label.id ||= `${id}-label`;
       this.labelId.set(label?.id);
+      this.warnWithoutAsterisk(label);
     });
 
     effect(() => {
@@ -472,6 +510,30 @@ export class FileDropzoneComponent
 
   ngDoCheck(): void {
     this.derived.sync();
+  }
+
+  // Required fields are marked with an asterisk everywhere, and here only the
+  // label can carry it. A label that is not a `tedi-label` is left to draw its
+  // own.
+  private warnWithoutAsterisk(label?: HTMLLabelElement): void {
+    const hasAsterisk =
+      !!label &&
+      (!label.hasAttribute("tedi-label") ||
+        !!label.querySelector(".tedi-label--required"));
+
+    if (
+      !isDevMode() ||
+      this.warnedWithoutAsterisk ||
+      !this.required() ||
+      hasAsterisk
+    ) {
+      return;
+    }
+
+    this.warnedWithoutAsterisk = true;
+    console.warn(
+      "[tedi-file-dropzone] `required` needs a visible `tedi-label` marked `[required]`, which carries the asterisk.",
+    );
   }
 
   writeValue(files: FileDropzoneFile[] | null): void {
@@ -583,6 +645,7 @@ export class FileDropzoneComponent
     // A pending "added" is superseded by this removal; letting it fire would
     // announce the two in the wrong order.
     clearTimeout(this.addAnnounceTimeout);
+    this.pendingAnnouncement = undefined;
     this.announce(
       this.translations.translate("file-upload.removed", file.name),
     );
@@ -625,20 +688,7 @@ export class FileDropzoneComponent
     duplicates: File[];
     fresh: File[];
   } {
-    const strategy = this.duplicates();
-
-    if (strategy === "rename") {
-      return {
-        duplicates: [],
-        fresh: withFreeNames(
-          this.files(),
-          selected,
-          this.acceptTokens().filter((token) => token.startsWith(".")),
-        ),
-      };
-    }
-
-    if (strategy === "replace") {
+    if (this.duplicateStrategy() !== "skip") {
       return { duplicates: [], fresh: selected };
     }
 
@@ -653,7 +703,7 @@ export class FileDropzoneComponent
   // Only a file that passed displaces its namesake: a rejected newcomer must
   // never delete a file the user already has.
   private retained(kept: FileDropzoneFile[]): FileDropzoneFile[] {
-    if (this.duplicates() !== "replace") return this.files();
+    if (this.duplicateStrategy() !== "replace") return this.files();
 
     const displaced = new Set(
       kept
@@ -674,32 +724,50 @@ export class FileDropzoneComponent
 
     // Every rule a file breaks is reported, not just the first: fixing one
     // reason only to be rejected for the next sends the user round twice.
-    const rejections: FileRejection[] = [];
-    const candidates = fresh.map((file) => {
-      const rejection: FileRejection = {
-        name: file.name,
-        reasons: this.reasonsFor(file),
-        message: this.validator()?.(file) || undefined,
-      };
-      const isValid = !rejection.reasons.length && !rejection.message;
+    const checked = fresh.map((file) => {
+      const reasons = this.reasonsFor(file);
+      const message = this.validator()?.(file) || undefined;
 
-      if (!isValid) rejections.push(rejection);
+      return { file, reasons, message, isValid: !reasons.length && !message };
+    });
 
+    // The checks run on the files as the user picked them. Only a file that is
+    // listed takes a free name, so a discarded one is reported under the name
+    // the user knows and uses up no counter.
+    const freeNames =
+      this.duplicateStrategy() === "rename"
+        ? withFreeNames(
+            this.files(),
+            checked
+              .filter((entry) => entry.isValid || keepRejected)
+              .map((entry) => entry.file),
+            this.acceptTokens().filter((token) => token.startsWith(".")),
+          )
+        : undefined;
+
+    const rejections = new Map<FileDropzoneFile, FileRejection>();
+    const candidates = checked.map(({ file, reasons, message, isValid }) => {
       const error = [
-        ...rejection.reasons.map((reason) =>
+        ...reasons.map((reason) =>
           this.translations.translate(`file-dropzone.file-rejected-${reason}`),
         ),
-        rejection.message,
+        message,
       ]
         .filter(Boolean)
         .join(". ");
 
-      return Object.assign(file, {
+      const candidate = Object.assign(freeNames?.get(file) ?? file, {
         id: generateUUID(),
         isLoading: false,
         isValid,
         error: keepRejected && error ? error : undefined,
       }) as FileDropzoneFile;
+
+      if (!isValid) {
+        rejections.set(candidate, { name: candidate.name, reasons, message });
+      }
+
+      return candidate;
     });
 
     // Rejected files are listed only when each carries its own reason;
@@ -712,7 +780,10 @@ export class FileDropzoneComponent
     // A single-file zone holds one file, and it is the first that passed: a
     // rejected file dropped alongside a good one must not take its place.
     const single = kept.find((file) => file.isValid) ?? kept[0];
-    const landed = multiple ? kept : kept.length ? [single] : [];
+    // Nor does a rejected file take the place of a valid one already held.
+    const displaces =
+      !!single?.isValid || !this.files().some((file) => file.isValid !== false);
+    const landed = multiple ? kept : single && displaces ? [single] : [];
     // The one file kept when a selection brought more than this zone holds —
     // a folder always does, since `webkitdirectory` returns every file in it
     // whatever `multiple` says. Counted over the files that passed, since a
@@ -723,12 +794,28 @@ export class FileDropzoneComponent
         : undefined;
 
     if (landed.length) {
-      this.commit(multiple ? [...this.retained(landed), ...landed] : landed);
+      const previous = this.files();
+      const next = multiple ? [...this.retained(landed), ...landed] : landed;
+
+      this.commit(next);
+      // A replaced file leaves the list too, so it is reported like a removed
+      // one — after the change, as a removal is.
+      previous
+        .filter((file) => !next.includes(file))
+        .forEach((file) => this.fileRemove.emit(file));
     }
 
-    const rejection = this.rejectionSummary(rejections);
+    // Announced: everything this selection rejected. Shown under the zone: only
+    // what is not listed, since an unlisted file has no row to carry its reason.
+    const rejection = this.rejectionSummary([...rejections.values()]);
 
-    this.rejectionError.set(rejection && !keepRejected ? rejection : undefined);
+    this.rejectionError.set(
+      this.rejectionSummary(
+        [...rejections].flatMap(([file, reason]) =>
+          landed.includes(file) ? [] : [reason],
+        ),
+      ),
+    );
 
     const messages = this.selectionMessages({
       rejection,
@@ -737,16 +824,30 @@ export class FileDropzoneComponent
       trimmed,
     });
 
-    // Assertive and delayed, because the file dialog buries this twice over:
-    // closing it leaves the screen reader reading the drop zone button for
-    // seconds, so a polite message never gets spoken, and an assertive one
-    // inserted too early is lost in the transition. Removal needs neither — no
-    // dialog is involved there.
+    // Delayed, because a message inserted while the file dialog closes is lost
+    // in the transition. Polite, so it does not cut off the name of the control
+    // that receives focus. Removal needs no delay — no dialog is involved there.
     clearTimeout(this.addAnnounceTimeout);
-    this.addAnnounceTimeout = setTimeout(
-      () => this.announce(messages.join(". "), "assertive"),
-      ADD_ANNOUNCE_DELAY,
-    );
+    this.pendingAnnouncement = messages.join(". ");
+    this.addAnnounceTimeout = setTimeout(() => {
+      const text = this.pendingAnnouncement ?? "";
+
+      this.pendingAnnouncement = undefined;
+      this.announce(text);
+    }, ADD_ANNOUNCE_DELAY);
+  }
+
+  // A selection result still waiting out the file dialog is not dropped for an
+  // upload result: the two are read together when the wait is over.
+  private announceUploadResult(message: string): void {
+    if (this.pendingAnnouncement === undefined) {
+      this.announce(message);
+      return;
+    }
+
+    this.pendingAnnouncement = [this.pendingAnnouncement, message]
+      .filter(Boolean)
+      .join(". ");
   }
 
   ngOnDestroy(): void {
@@ -892,9 +993,9 @@ export class FileDropzoneComponent
   // Announced from the root-level regions: adding files rebuilds the rows, and
   // a live region updated in the same breath as the subtree around it is
   // dropped by screen readers.
-  private announce(text: string, politeness: ToastPoliteness = "polite"): void {
+  private announce(text: string): void {
     if (text) {
-      this.announcer.announce(text, politeness);
+      this.announcer.announce(text, "polite");
     }
   }
 }

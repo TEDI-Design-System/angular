@@ -273,7 +273,7 @@ export const translationsMap = {
     components: ["FileUpload"],
     et: "Lubatud faililaiendid:",
     en: "Allowed file extensions:",
-    ru: "Разрешенные расширения файлов:",
+    ru: "Разрешённые расширения файлов:",
   },
   "file-upload.max-size": {
     description: "Default label for file size restriction",
@@ -339,7 +339,7 @@ export const translationsMap = {
     en: (files: string, validTypes: string) =>
       `File(s) ${files} have the wrong extension. Allowed extensions: ${validTypes}`,
     ru: (files: string, validTypes: string) =>
-      `Файл(ы) ${files} имеют неправильное расширение. Разрешенные расширения: ${validTypes}`,
+      `Файл(ы) ${files} имеют неправильное расширение. Разрешённые расширения: ${validTypes}`,
   },
   "file-upload.failed": {
     description:
@@ -384,7 +384,7 @@ export const translationsMap = {
     components: ["FileDropzone"],
     et: "Failiformaat ei ole lubatud",
     en: "File format is not allowed",
-    ru: "Формат файла не разрешен",
+    ru: "Формат файла не разрешён",
   },
   "file-dropzone.file-rejected-size": {
     description:
@@ -433,7 +433,28 @@ export const translationsMap = {
     components: ["FileDropzone", "FileUpload"],
     et: (file: string) => `Fail ${file} eemaldatud`,
     en: (file: string) => `File ${file} removed`,
-    ru: (file: string) => `Файл ${file} удален`,
+    ru: (file: string) => `Файл ${file} удалён`,
+  },
+  "file-upload.uploaded": {
+    description:
+      "Announced to assistive technology when the upload of a listed file finishes",
+    components: ["FileDropzone", "FileUpload"],
+    et: (files: string, count: string) =>
+      count === "1"
+        ? `Fail ${files} üles laaditud`
+        : `Failid ${files} üles laaditud`,
+    en: (files: string, count: string) =>
+      count === "1" ? `File ${files} uploaded` : `Files ${files} uploaded`,
+    ru: (files: string, count: string) =>
+      count === "1" ? `Файл ${files} загружен` : `Файлы ${files} загружены`,
+  },
+  "file-upload.upload-failed": {
+    description:
+      "Announced to assistive technology when a listed file turns invalid, e.g. after a failed upload",
+    components: ["FileDropzone", "FileUpload"],
+    et: (file: string) => `Faili ${file} üleslaadimine ebaõnnestus`,
+    en: (file: string) => `File ${file} failed to upload`,
+    ru: (file: string) => `Не удалось загрузить файл ${file}`,
   },
   "file-dropzone.error": {
     description: "Error label for dropzone",
@@ -864,7 +885,7 @@ export const translationsMap = {
     en: (column: string, position: number) =>
       `Column ${column} moved to position ${position}.`,
     ru: (column: string, position: number) =>
-      `Столбец ${column} перемещен на позицию ${position}.`,
+      `Столбец ${column} перемещён на позицию ${position}.`,
   },
   "table.reorder.cancel": {
     description: "Live region message when column reorder is cancelled",
@@ -1136,7 +1157,7 @@ export const translationsMap = {
     components: ["CarouselIndicators", "CarouselNavigation"],
     et: "Liigu edasi",
     en: "Move forward",
-    ru: "Двигаться вперед",
+    ru: "Двигаться вперёд",
   },
   "carousel.moveBack": {
     description: "Label for carousel previous button",
