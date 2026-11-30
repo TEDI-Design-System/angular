@@ -80,6 +80,7 @@ export function scrollSpy(options: ScrollSpyOptions): ScrollSpy {
 
   let locked = false;
   let unlockTimer: ReturnType<typeof setTimeout> | undefined;
+  let observedContainer: HTMLElement | null | undefined;
 
   const holdUntilScrollSettles = () => {
     locked = true;
@@ -113,6 +114,13 @@ export function scrollSpy(options: ScrollSpyOptions): ScrollSpy {
     const container = toElement(read(options.scrollContainer));
     const offset = toOffset(read(options.offset));
     const view = document.defaultView;
+
+    // A hold belongs to the scroll it was made for, which a new container ends.
+    if (container !== observedContainer) {
+      observedContainer = container;
+      locked = false;
+      clearTimeout(unlockTimer);
+    }
 
     if (!isBrowser || !view || container === null) return;
     if (typeof IntersectionObserver === "undefined") return;
@@ -167,6 +175,7 @@ export function scrollSpy(options: ScrollSpyOptions): ScrollSpy {
   inject(DestroyRef).onDestroy(() => clearTimeout(unlockTimer));
 
   const scrollToSection = (id: string): void => {
+    if (!isBrowser) return;
     const view = document.defaultView;
     const section = document.getElementById(id);
     if (!view || !section) return;

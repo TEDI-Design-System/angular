@@ -811,7 +811,8 @@ class TocStickyDemoComponent {
 
 // The story renders a private demo component, so surface a representative,
 // copy-pasteable page as the "Show code" snippet instead of `<toc-sticky-demo />`.
-const STICKY_LAYOUT_SOURCE = `import {
+const STICKY_LAYOUT_SOURCE = `import { Component } from "@angular/core";
+import {
   LinkComponent,
   scrollSpy,
   TableOfContentsComponent,

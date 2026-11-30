@@ -280,8 +280,13 @@ describe("scrollSpy", () => {
 
   it("does nothing on the server", () => {
     TestBed.overrideProvider(PLATFORM_ID, { useValue: "server" });
-    expect(render().activeId()).toBe("one");
+    const spy = render();
+    expect(spy.activeId()).toBe("one");
     expect(observers).toHaveLength(0);
+
+    spy.scrollToSection("two");
+    expect(spy.activeId()).toBe("one");
+    expect(window.scrollTo).not.toHaveBeenCalled();
   });
 
   it("disconnects and stops listening on destroy", () => {
@@ -371,6 +376,27 @@ describe("scrollSpy", () => {
       jest.advanceTimersByTime(100);
       lastObserver().fire({ two: true });
       expect(spy.activeId()).toBe("two");
+    });
+
+    it("releases the hold when the scroll container changes", () => {
+      const spy = render();
+      spy.scrollToSection("three");
+
+      scrollContainer.set(fixture.componentInstance.area());
+      fixture.detectChanges();
+      lastObserver().fire({ two: true });
+      expect(spy.activeId()).toBe("two");
+    });
+
+    it("keeps the hold when the ids or offset change", () => {
+      const spy = render();
+      spy.scrollToSection("three");
+
+      offset.set(16);
+      ids.set([...IDS]);
+      fixture.detectChanges();
+      lastObserver().fire({ two: true });
+      expect(spy.activeId()).toBe("three");
     });
 
     it("jumps instantly with prefers-reduced-motion", () => {
