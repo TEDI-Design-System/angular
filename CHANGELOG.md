@@ -1,3 +1,11 @@
+# [10.1.0-rc.1](https://github.com/TEDI-Design-System/angular/compare/angular-10.0.0...angular-10.1.0-rc.1) (2026-11-30)
+
+
+### Features
+
+* **collapse-button:** add expandDirection input [#932](https://github.com/TEDI-Design-System/angular/issues/932) ([8dda507](https://github.com/TEDI-Design-System/angular/commit/8dda507be4244960c1f8a016dfb12c2db90c6850))
+* **collapse-button:** add expandDirection input [#932](https://github.com/TEDI-Design-System/angular/issues/932) ([d8f0fd9](https://github.com/TEDI-Design-System/angular/commit/d8f0fd9e74982924e4560cf4a805c1f420bbc550))
+
 # [10.0.0](https://github.com/TEDI-Design-System/angular/compare/angular-9.0.0...angular-10.0.0) (2026-11-26)
 
 
