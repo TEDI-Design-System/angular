@@ -11,8 +11,25 @@ export interface UploadTrackedFile {
 
 type UploadState = { loading: boolean; invalid: boolean };
 
-/** How each listed file was doing when the list was last seen, by id. */
+/** How each listed file was doing when the list was last seen. */
 export type UploadStates = Map<unknown, UploadState>;
+
+// A file is followed by its id. Without one it is followed by its name, so a
+// copy still counts as the same file, and same-named files by their order.
+const uploadKeysOf = (files: UploadTrackedFile[]): unknown[] => {
+  const repeats = new Map<string, number>();
+
+  return files.map((file) => {
+    if (file.id !== undefined) return file.id;
+    if (file.name === undefined) return file;
+
+    const repeat = repeats.get(file.name) ?? 0;
+
+    repeats.set(file.name, repeat + 1);
+    // `/` cannot be part of a file name, so this never meets a real one.
+    return repeat ? `${file.name}/${repeat}` : file.name;
+  });
+};
 
 // A file that carries an error has failed, whatever `isValid` says.
 const uploadStateOf = (file: UploadTrackedFile): UploadState => ({
@@ -46,10 +63,10 @@ export function uploadResultsMessage(
   const failed: string[] = [];
   const next: UploadStates = new Map();
 
-  for (const file of files) {
-    // Without an id a file is followed by its name, so a copy still counts as
-    // the same file.
-    const key = file.id ?? file.name ?? file;
+  const keys = uploadKeysOf(files);
+
+  for (const [index, file] of files.entries()) {
+    const key = keys[index];
     const now = uploadStateOf(file);
     const quoted = `'${file.name ?? ""}'`;
     const change = uploadChange(seen.get(key), now);

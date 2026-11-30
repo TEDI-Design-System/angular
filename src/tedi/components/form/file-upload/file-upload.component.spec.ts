@@ -673,6 +673,49 @@ describe("FileUploadComponent", () => {
         );
         expect(announcer.announce).toHaveBeenCalledTimes(1);
       });
+
+      it("keeps a queued upload result when another selection follows", async () => {
+        selectFiles(fixture, [makeFile("b.pdf")]);
+        const [, added] = component.files();
+
+        setFiles([{ id: "1", name: "a.pdf", isLoading: false }, added]);
+        selectFiles(fixture, [makeFile("c.pdf"), makeFile("d.pdf")]);
+
+        // The newer selection text, with the result that was queued behind the
+        // older one.
+        expect(await announced()).toBe(
+          "file-upload.added:2. file-upload.uploaded:'a.pdf',1",
+        );
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
+      });
+
+      it("reads a queued upload result once", async () => {
+        selectFiles(fixture, [makeFile("b.pdf")]);
+        const [, added] = component.files();
+
+        setFiles([{ id: "1", name: "a.pdf", isLoading: false }, added]);
+        await announced();
+        tagRemoveButtons(fixture)[1].click();
+
+        expect(announcer.announce).toHaveBeenLastCalledWith(
+          "file-upload.removed:b.pdf",
+          "polite",
+        );
+      });
+
+      it("keeps a queued upload result when a file is removed meanwhile", () => {
+        selectFiles(fixture, [makeFile("b.pdf")]);
+        const [, added] = component.files();
+
+        setFiles([{ id: "1", name: "a.pdf", isLoading: false }, added]);
+        tagRemoveButtons(fixture)[1].click();
+
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
+        expect(announcer.announce).toHaveBeenCalledWith(
+          "file-upload.removed:b.pdf. file-upload.uploaded:'a.pdf',1",
+          "polite",
+        );
+      });
     });
 
     describe("aria-invalid on the add button", () => {

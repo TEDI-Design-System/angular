@@ -149,7 +149,9 @@ export class FileUploadComponent
   private addAnnounceTimeout?: ReturnType<typeof setTimeout>;
   private readonly uploadStates: UploadStates = new Map();
   /** The selection result waiting out the file dialog, if one is. */
-  private pendingAnnouncement?: string;
+  private pendingSelection?: string;
+  /** Upload results that arrived during that wait. */
+  private pendingResults: string[] = [];
 
   /**
    * Selected files, and the value of a bound form control. Bind a stable
@@ -711,26 +713,24 @@ export class FileUploadComponent
     // in the transition. Polite, so it does not cut off the name of the control
     // that receives focus. Removal needs no delay — no dialog is involved there.
     clearTimeout(this.addAnnounceTimeout);
-    this.pendingAnnouncement = messages.join(". ");
+    this.pendingSelection = messages.join(". ");
     this.addAnnounceTimeout = setTimeout(
-      () => this.announce(this.pendingAnnouncement ?? ""),
+      () => this.announce(this.pendingSelection ?? ""),
       ADD_ANNOUNCE_DELAY,
     );
   }
 
   /**
-   * A selection result still waiting out the file dialog is not dropped for an
-   * upload result: the two are read together when the wait is over.
+   * An upload result waits behind a selection result still waiting out the file
+   * dialog. It is queued apart from it, so a newer selection or a removal
+   * replaces the selection text only.
    */
   private announceUploadResult(message: string): void {
-    if (this.pendingAnnouncement === undefined) {
+    if (this.pendingSelection === undefined) {
       this.announce(message);
-      return;
+    } else {
+      this.pendingResults.push(message);
     }
-
-    this.pendingAnnouncement = [this.pendingAnnouncement, message]
-      .filter(Boolean)
-      .join(". ");
   }
 
   /**
@@ -812,11 +812,15 @@ export class FileUploadComponent
    * the same breath as the subtree around it is dropped by screen readers.
    *
    * A removal supersedes a pending selection result: letting that one fire
-   * afterwards would read the two in the wrong order.
+   * afterwards would read the two in the wrong order. Upload results queued
+   * behind it are still read.
    */
   private announce(text: string): void {
+    const message = [text, ...this.pendingResults].filter(Boolean).join(". ");
+
     clearTimeout(this.addAnnounceTimeout);
-    this.pendingAnnouncement = undefined;
-    this.announcer.announce(text, "polite");
+    this.pendingSelection = undefined;
+    this.pendingResults = [];
+    this.announcer.announce(message, "polite");
   }
 }

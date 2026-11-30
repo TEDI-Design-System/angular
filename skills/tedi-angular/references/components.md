@@ -239,7 +239,8 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   `maxSize` and hands you the list; the upload, and setting each file's `isLoading` / `isValid` as it
   progresses, is yours. It does announce the result you report back: a listed file whose `isLoading`
   ends is announced as uploaded, and one that turns invalid (`isValid: false`, or an `error`) as
-  failed, with its `error` as the reason. A `validator` input adds a rule of your own on top, run on every selected file;
+  failed, with its `error` as the reason. A file is followed by its `id`, or by its name when it has
+  none, so keep those unchanged in the array you set. A `validator` input adds a rule of your own on top, run on every selected file;
   the reason it returns lands on that file's `error` after the built-in ones and joins the summary,
   with the files it rejected named after it. Describe the rule in `hint`, which follows the allowed
   types and size in the one hint. `keepRejectedFiles` decides what happens to a file that fails
@@ -293,9 +294,9 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   activation, Enter and Space are wired by hand in `handleKeydown`, and `disabled` is `aria-disabled`
   plus `tabindex="-1"` with both the click and key paths guarded. Carbon, USWDS, GOV.UK and Polaris all
   avoid making the file input the focus target for the same reason.
-- **Selections are announced assertively and on a delay; removals are polite and immediate.** Closing
+- **Selections are announced politely after a delay; removals are polite and immediate.** Closing
   the file dialog leaves the screen reader busy for a moment, and a message inserted during it is
-  dropped rather than queued. Removal involves no dialog, so it needs neither. Announcements go through
+  dropped rather than queued. Removal involves no dialog, so it needs no delay. Announcements go through
   `ToastAnnouncerService`, whose regions live on `<body>`: a live region inside the component is
   silently dropped when the rows around it re-render, which is what happens on every selection.
 
@@ -336,7 +337,8 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   `filesChange`. Set `isLoading` on a file yourself while it uploads: its tag shows a spinner and
   loses its remove button. The clear button still removes it, so a stuck upload is
   never stranded; clear `isLoading` and set `isValid: false` on failure or timeout. The field
-  announces either outcome: uploaded when `isLoading` ends, failed when the file turns invalid.
+  announces either outcome: uploaded when `isLoading` ends, failed when the file turns invalid. It
+  follows a file by its `id`, or by its name when it has none, so keep those unchanged.
 - **Below `md` it stacks**: files above a full-width button row, and the clear button becomes a text
   button. There is no input for this.
 - **`readOnly` renders the files as a list named by the label**, even a single file, which is a list of

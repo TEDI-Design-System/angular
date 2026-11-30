@@ -188,7 +188,9 @@ export class FileDropzoneComponent
   private addAnnounceTimeout?: ReturnType<typeof setTimeout>;
   private readonly uploadStates: UploadStates = new Map();
   /** The selection result waiting out the file dialog, if one is. */
-  private pendingAnnouncement?: string;
+  private pendingSelection?: string;
+  /** Upload results that arrived during that wait. */
+  private pendingResults: string[] = [];
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly fileInput =
@@ -643,9 +645,9 @@ export class FileDropzoneComponent
     this.fileRemove.emit(file);
     this.onTouched();
     // A pending "added" is superseded by this removal; letting it fire would
-    // announce the two in the wrong order.
+    // announce the two in the wrong order. Upload results queued behind it are
+    // still read.
     clearTimeout(this.addAnnounceTimeout);
-    this.pendingAnnouncement = undefined;
     this.announce(
       this.translations.translate("file-upload.removed", file.name),
     );
@@ -828,26 +830,22 @@ export class FileDropzoneComponent
     // in the transition. Polite, so it does not cut off the name of the control
     // that receives focus. Removal needs no delay — no dialog is involved there.
     clearTimeout(this.addAnnounceTimeout);
-    this.pendingAnnouncement = messages.join(". ");
-    this.addAnnounceTimeout = setTimeout(() => {
-      const text = this.pendingAnnouncement ?? "";
-
-      this.pendingAnnouncement = undefined;
-      this.announce(text);
-    }, ADD_ANNOUNCE_DELAY);
+    this.pendingSelection = messages.join(". ");
+    this.addAnnounceTimeout = setTimeout(
+      () => this.announce(this.pendingSelection),
+      ADD_ANNOUNCE_DELAY,
+    );
   }
 
-  // A selection result still waiting out the file dialog is not dropped for an
-  // upload result: the two are read together when the wait is over.
+  // An upload result waits behind a selection result still waiting out the file
+  // dialog. It is queued apart from it, so a newer selection or a removal
+  // replaces the selection text only.
   private announceUploadResult(message: string): void {
-    if (this.pendingAnnouncement === undefined) {
+    if (this.pendingSelection === undefined) {
       this.announce(message);
-      return;
+    } else {
+      this.pendingResults.push(message);
     }
-
-    this.pendingAnnouncement = [this.pendingAnnouncement, message]
-      .filter(Boolean)
-      .join(". ");
   }
 
   ngOnDestroy(): void {
@@ -993,9 +991,11 @@ export class FileDropzoneComponent
   // Announced from the root-level regions: adding files rebuilds the rows, and
   // a live region updated in the same breath as the subtree around it is
   // dropped by screen readers.
-  private announce(text: string): void {
-    if (text) {
-      this.announcer.announce(text, "polite");
-    }
+  private announce(text?: string): void {
+    const message = [text, ...this.pendingResults].filter(Boolean).join(". ");
+
+    this.pendingSelection = undefined;
+    this.pendingResults = [];
+    if (message) this.announcer.announce(message, "polite");
   }
 }

@@ -94,11 +94,28 @@ describe("uploadResultsMessage", () => {
     );
   });
 
-  it("follows a file without an id by its name, so a copy still counts", () => {
+  it("follows a file without an id by its name, so a changed copy still counts", () => {
+    const copy = { name: "a.pdf", size: 2048, isLoading: false };
+
     after([{ name: "a.pdf", isLoading: true }]);
 
-    expect(after([{ name: "a.pdf", isLoading: false }])).toBe(
-      "file-upload.uploaded:'a.pdf':1",
-    );
+    expect(after([copy])).toBe("file-upload.uploaded:'a.pdf':1");
   });
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])(
+    "keeps same-named files without an id apart by their order (loading: %s, %s)",
+    (first, second) => {
+      after([
+        { name: "a.pdf", isLoading: first },
+        { name: "a.pdf", isLoading: second },
+      ]);
+
+      expect(after([{ name: "a.pdf" }, { name: "a.pdf" }])).toBe(
+        "file-upload.uploaded:'a.pdf':1",
+      );
+    },
+  );
 });
