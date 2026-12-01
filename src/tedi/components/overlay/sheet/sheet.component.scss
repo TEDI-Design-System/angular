@@ -205,6 +205,81 @@ $sheet-fade-duration: 200ms;
     display: contents;
   }
 
+  &--multiple {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding-block: 0;
+
+    .tedi-sheet-header__layout {
+      display: flex;
+      gap: var(--layout-grid-gutters-08);
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      min-height: var(--button-md-height);
+    }
+
+    &.tedi-sheet-header--center .tedi-sheet-header__layout {
+      display: grid;
+      grid-template-columns: 1fr minmax(0, auto) 1fr;
+    }
+
+    [tedi-sheet-header-content] {
+      width: 100%;
+    }
+  }
+
+  &__navigation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding-top: var(--layout-grid-gutters-08);
+  }
+
+  &__position {
+    display: flex;
+  }
+
+  // Wraps the title and, when docked, the position below it.
+  &__center {
+    display: contents;
+  }
+
+  &--docked {
+    padding-block: 0;
+
+    .tedi-sheet-header__center {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      gap: var(--layout-grid-gutters-02);
+      align-items: center;
+      min-width: 0;
+
+      // Clears the drag handle.
+      padding-top: var(--layout-grid-gutters-08);
+    }
+
+    .tedi-sheet-header__layout {
+      display: flex;
+      gap: var(--layout-grid-gutters-08);
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .tedi-sheet-header__title {
+      flex: 0 1 auto;
+    }
+
+    .tedi-sheet-header__end:empty,
+    .tedi-sheet-header__actions:empty {
+      display: none;
+    }
+  }
+
   // Custom content replaces the default layout.
   &:has([tedi-sheet-header-content]) &__layout {
     display: none;
@@ -216,6 +291,7 @@ $sheet-fade-duration: 200ms;
   }
 
   &__start,
+  &__end,
   &__actions {
     display: flex;
     flex-shrink: 0;

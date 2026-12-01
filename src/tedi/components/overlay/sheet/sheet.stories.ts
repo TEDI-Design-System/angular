@@ -9,6 +9,7 @@ import { SheetComponent } from "./sheet.component";
 import { SheetContentDirective } from "./sheet-content.directive";
 import { SheetTriggerDirective } from "./sheet-trigger.directive";
 import { SheetCloseDirective } from "./sheet-close.directive";
+import { SheetGroupDirective } from "./sheet-group.directive";
 import { SheetHeaderComponent } from "./sheet-header/sheet-header.component";
 import { SheetBodyComponent } from "./sheet-body/sheet-body.component";
 import { SheetFooterComponent } from "./sheet-footer/sheet-footer.component";
@@ -112,6 +113,7 @@ export default {
         SheetContentDirective,
         SheetTriggerDirective,
         SheetCloseDirective,
+        SheetGroupDirective,
         SheetHeaderComponent,
         SheetBodyComponent,
         SheetFooterComponent,
@@ -992,6 +994,91 @@ export const DockedPeek: Story = {
   }),
 };
 
+const multiSheetExample = (docked = false, initiallyOpen = false) => ({
+  props: {
+    docked,
+    measurementOpen: initiallyOpen,
+    drawingOpen: initiallyOpen,
+    measurementCollapsed: docked,
+    drawingCollapsed: docked,
+  },
+  template: `
+<div tediSheetGroup class="flex flex-wrap gap-3">
+  <button
+    type="button"
+    tedi-button
+    (click)="measurementCollapsed = docked; drawingCollapsed = docked; measurementOpen = true; drawingOpen = true"
+  >
+    Ava mõlemad paneelid
+  </button>
+  <tedi-sheet [(open)]="measurementOpen" [(collapsed)]="measurementCollapsed">
+    <button type="button" tedi-button variant="secondary" tediSheetTrigger [toggle]="!docked"
+      (click)="measurementCollapsed = false">Mõõda</button>
+    <ng-template tediSheetContent>
+      <tedi-sheet-header
+        title="Mõõtmine"
+        [collapsible]="docked"
+        [closeButton]="docked"
+      />
+      <tedi-sheet-body>
+        <tedi-radio-group direction="vertical" ariaLabel="Mõõtmise tüüp" value="length">
+          <label tedi-label><input tedi-radio type="radio" value="length" /> Mõõda joone pikkust</label>
+          <label tedi-label><input tedi-radio type="radio" value="area" /> Mõõda pindala</label>
+          <label tedi-label><input tedi-radio type="radio" value="circle" /> Mõõda ringina</label>
+        </tedi-radio-group>
+      </tedi-sheet-body>
+      @if (!docked) {
+        <tedi-sheet-footer fullWidth>
+          <button type="button" tedi-button variant="secondary" tediSheetClose>Tühista</button>
+          <button type="button" tedi-button>Rakenda</button>
+        </tedi-sheet-footer>
+      }
+    </ng-template>
+  </tedi-sheet>
+  <tedi-sheet [(open)]="drawingOpen" [(collapsed)]="drawingCollapsed">
+    <button type="button" tedi-button variant="secondary" tediSheetTrigger [toggle]="!docked"
+      (click)="drawingCollapsed = false">Joonista</button>
+    <ng-template tediSheetContent>
+      <tedi-sheet-header
+        title="Joonistamine"
+        [collapsible]="docked"
+        [closeButton]="docked"
+      />
+      <tedi-sheet-body>
+        <tedi-radio-group direction="vertical" ariaLabel="Joonise tüüp" value="line">
+          <label tedi-label><input tedi-radio type="radio" value="line" /> Joon</label>
+          <label tedi-label><input tedi-radio type="radio" value="circle" /> Ring</label>
+          <label tedi-label><input tedi-radio type="radio" value="polygon" /> Polügon</label>
+          <label tedi-label><input tedi-radio type="radio" value="arrow" /> Nool</label>
+        </tedi-radio-group>
+      </tedi-sheet-body>
+      @if (!docked) {
+        <tedi-sheet-footer fullWidth>
+          <button type="button" tedi-button variant="secondary" tediSheetClose>Tühista</button>
+          <button type="button" tedi-button>Rakenda</button>
+        </tedi-sheet-footer>
+      }
+    </ng-template>
+  </tedi-sheet>
+</div>
+`,
+});
+
+/** Select an option, switch sheets using the arrows, and return to the same selection. */
+export const MultipleSheets: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => multiSheetExample(),
+};
+
+/**
+ * While docked, grouped sheets leave the page interactive and share one compact header row: the arrows sit on either
+ * side of the title, and the collapse and close buttons stay at the end. Mõõda and Joonista expand their sheet.
+ */
+export const MultipleSheetsDocked: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => multiSheetExample(true),
+};
+
 /**
  * Drag the handle or header and release to snap to 40% or 90% of the viewport height.
  * Dragging below the lowest point closes the sheet.
@@ -1515,6 +1602,18 @@ export const CollapsedForVisualTest: Story = {
 </tedi-sheet>
 `,
   }),
+};
+
+export const MultipleSheetsForVisualTest: Story = {
+  ...visualTest,
+  tags: ["!dev", "!autodocs"],
+  render: () => multiSheetExample(false, true),
+};
+
+export const MultipleSheetsDockedForVisualTest: Story = {
+  ...visualTest,
+  tags: ["!dev", "!autodocs"],
+  render: () => multiSheetExample(true, true),
 };
 
 export const OpenSnapPointForVisualTest: Story = {

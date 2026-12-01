@@ -10,14 +10,18 @@ import {
   inject,
   input,
   OnDestroy,
+  viewChild,
   ViewEncapsulation,
 } from "@angular/core";
+import { NgTemplateOutlet } from "@angular/common";
 import { TediTranslationService } from "../../../../services/translation/translation.service";
+import { IconComponent } from "../../../base/icon/icon.component";
 import {
   HeadingModifiers,
   TextComponent,
 } from "../../../base/text/text.component";
 import { ClosingButtonComponent } from "../../../buttons/closing-button/closing-button.component";
+import { ButtonComponent } from "../../../buttons/button/button.component";
 import { CollapseButtonComponent } from "../../../buttons/collapse-button/collapse-button.component";
 import { SheetComponent } from "../sheet.component";
 
@@ -34,14 +38,24 @@ export type SheetHeaderHeadingLevel = HeadingModifiers;
 @Component({
   standalone: true,
   selector: "tedi-sheet-header",
-  imports: [TextComponent, ClosingButtonComponent, CollapseButtonComponent],
+  imports: [
+    NgTemplateOutlet,
+    TextComponent,
+    IconComponent,
+    ButtonComponent,
+    ClosingButtonComponent,
+    CollapseButtonComponent,
+  ],
   templateUrl: "./sheet-header.component.html",
   styleUrl: "../sheet.component.scss",
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     "[class]": "'tedi-sheet-header tedi-sheet-header--' + variant()",
-    "[class.tedi-sheet-header--center]": "titlePosition() === 'center'",
+    "[class.tedi-sheet-header--center]":
+      "titlePosition() === 'center' && !docked()",
+    "[class.tedi-sheet-header--multiple]": "!!sheet.navigation() && !docked()",
+    "[class.tedi-sheet-header--docked]": "docked()",
   },
 })
 export class SheetHeaderComponent implements OnDestroy {
@@ -81,7 +95,7 @@ export class SheetHeaderComponent implements OnDestroy {
 
   protected readonly sheet = inject(SheetComponent);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly translationService = inject(TediTranslationService);
+  protected readonly translationService = inject(TediTranslationService);
 
   /** Whether an element with `tedi-sheet-header-content` is projected. */
   protected readonly customContent = signal(false);
@@ -90,11 +104,38 @@ export class SheetHeaderComponent implements OnDestroy {
   private readonly collapseLabel =
     this.translationService.track("sheet.collapse");
 
+  /** Docked in a group: one row with the arrows on either side of the centred title, and the buttons at the end. */
+  protected readonly docked = computed(
+    () =>
+      !!this.sheet.navigation() &&
+      this.sheet.collapsed() &&
+      !this.customContent(),
+  );
+
   protected readonly collapseToggleLabel = computed(() =>
     this.sheet.collapsed() ? this.expandLabel() : this.collapseLabel(),
   );
+  protected readonly previousLabel =
+    this.translationService.track("sheet.previous");
+  protected readonly nextLabel = this.translationService.track("sheet.next");
+  protected readonly positionId = this.sheet.titleId + "-position";
+
+  private readonly collapseToggle = viewChild("collapseToggle", {
+    read: ElementRef<HTMLElement>,
+  });
+
+  /** Set when the collapse button switches the header between the docked and expanded layouts. */
+  private refocusCollapseToggle = false;
 
   constructor() {
+    // Docking switches the header layout, which recreates the collapse button; keep focus on it.
+    afterRenderEffect(() => {
+      const toggle = this.collapseToggle()?.nativeElement;
+      if (!toggle || !this.refocusCollapseToggle) return;
+      this.refocusCollapseToggle = false;
+      toggle.focus({ preventScroll: true });
+    });
+
     afterRenderEffect(() =>
       this.customContent.set(
         !!this.host.nativeElement.querySelector(
@@ -106,6 +147,13 @@ export class SheetHeaderComponent implements OnDestroy {
     effect(() =>
       this.sheet.hasTitle.set(!!this.title() && !this.customContent()),
     );
+  }
+
+  protected toggleCollapsed(open: boolean): void {
+    // Only a grouped header switches layout.
+    this.refocusCollapseToggle =
+      !!this.sheet.navigation() && !this.customContent();
+    this.sheet.collapsed.set(!open);
   }
 
   ngOnDestroy(): void {
