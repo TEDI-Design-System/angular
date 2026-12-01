@@ -48,8 +48,8 @@ export interface ScrollSpy {
 
 /** How long scrolling must pause before a `scrollToSection` scroll counts as finished. */
 const SCROLL_IDLE_MS = 100;
-/** Sub-pixel rounding tolerance (px) for detecting the end of the scroll area. */
-const BOTTOM_TOLERANCE = 2;
+/** Sub-pixel rounding tolerance (px) when comparing scroll positions. */
+const SCROLL_TOLERANCE = 2;
 
 const read = <T>(value: MaybeSignal<T>): T =>
   isSignal(value) ? value() : value;
@@ -81,12 +81,28 @@ export function scrollSpy(options: ScrollSpyOptions): ScrollSpy {
   let locked = false;
   let unlockTimer: ReturnType<typeof setTimeout> | undefined;
   let heldContainer: HTMLElement | null | undefined;
+  let heldTop = 0;
+  let pickActiveNow: (() => void) | undefined;
+
+  const reachedHeldTop = (): boolean => {
+    const view = document.defaultView;
+    const top = heldContainer ? heldContainer.scrollTop : (view?.scrollY ?? 0);
+    const max = heldContainer
+      ? heldContainer.scrollHeight - heldContainer.clientHeight
+      : document.documentElement.scrollHeight - (view?.innerHeight ?? 0);
+    const target = Math.min(Math.max(0, heldTop), Math.max(0, max));
+    return Math.abs(top - target) <= SCROLL_TOLERANCE;
+  };
 
   const holdUntilScrollSettles = () => {
     locked = true;
     clearTimeout(unlockTimer);
     zone.runOutsideAngular(() => {
-      unlockTimer = setTimeout(() => (locked = false), SCROLL_IDLE_MS);
+      unlockTimer = setTimeout(() => {
+        locked = false;
+        // An interrupted scroll stopped somewhere else, so the clicked section may not be in view.
+        if (!reachedHeldTop()) pickActiveNow?.();
+      }, SCROLL_IDLE_MS);
     });
   };
 
@@ -96,7 +112,7 @@ export function scrollSpy(options: ScrollSpyOptions): ScrollSpy {
       return (
         container.scrollTop > 0 &&
         container.scrollTop + container.clientHeight >=
-          container.scrollHeight - BOTTOM_TOLERANCE
+          container.scrollHeight - SCROLL_TOLERANCE
       );
     }
     const view = document.defaultView;
@@ -104,7 +120,7 @@ export function scrollSpy(options: ScrollSpyOptions): ScrollSpy {
       !!view &&
       view.scrollY > 0 &&
       view.innerHeight + view.scrollY >=
-        document.documentElement.scrollHeight - BOTTOM_TOLERANCE
+        document.documentElement.scrollHeight - SCROLL_TOLERANCE
     );
   };
 
@@ -135,6 +151,8 @@ export function scrollSpy(options: ScrollSpyOptions): ScrollSpy {
       const visible = ids.find((id) => visibility.get(id));
       if (visible) picked.set(visible);
     };
+
+    pickActiveNow = pickActive;
 
     const onScroll = () => {
       if (locked) {
@@ -168,6 +186,7 @@ export function scrollSpy(options: ScrollSpyOptions): ScrollSpy {
     onCleanup(() => {
       observer.disconnect();
       scroller.removeEventListener("scroll", onScroll);
+      pickActiveNow = undefined;
     });
   });
 
@@ -181,30 +200,28 @@ export function scrollSpy(options: ScrollSpyOptions): ScrollSpy {
 
     const container = toElement(untracked(() => read(options.scrollContainer)));
 
-    picked.set(id);
-    heldContainer = container;
-    holdUntilScrollSettles();
+    if (container === null) return;
 
     const offset = toOffset(untracked(() => read(options.offset)));
     const behavior: ScrollBehavior = view.matchMedia?.(
       "(prefers-reduced-motion: reduce)",
     ).matches
-      ? "auto"
+      ? "instant"
       : "smooth";
     const sectionTop = section.getBoundingClientRect().top;
+    const top = container
+      ? container.scrollTop +
+        sectionTop -
+        container.getBoundingClientRect().top -
+        offset
+      : view.scrollY + sectionTop - offset;
 
-    if (container) {
-      container.scrollTo({
-        top:
-          container.scrollTop +
-          sectionTop -
-          container.getBoundingClientRect().top -
-          offset,
-        behavior,
-      });
-    } else {
-      view.scrollTo({ top: view.scrollY + sectionTop - offset, behavior });
-    }
+    picked.set(id);
+    heldContainer = container;
+    heldTop = top;
+    holdUntilScrollSettles();
+
+    (container ?? view).scrollTo({ top, behavior });
   };
 
   return { activeId, scrollToSection };

@@ -378,6 +378,51 @@ describe("scrollSpy", () => {
       expect(spy.activeId()).toBe("two");
     });
 
+    it("rechecks the active section when the scroll is interrupted", () => {
+      jest.useFakeTimers();
+      const spy = render();
+      (document.getElementById("three") as HTMLElement).getBoundingClientRect =
+        () => rect(900);
+
+      spy.scrollToSection("three");
+      setDocumentScroll(300, 5000);
+      window.dispatchEvent(new Event("scroll"));
+      lastObserver().fire({ two: true });
+      expect(spy.activeId()).toBe("three");
+
+      jest.advanceTimersByTime(100);
+      expect(spy.activeId()).toBe("two");
+    });
+
+    it("keeps the clicked section when the scroll reaches it", () => {
+      jest.useFakeTimers();
+      const spy = render();
+      (document.getElementById("three") as HTMLElement).getBoundingClientRect =
+        () => rect(900);
+
+      spy.scrollToSection("three");
+      setDocumentScroll(900, 5000);
+      window.dispatchEvent(new Event("scroll"));
+      lastObserver().fire({ two: true });
+
+      jest.advanceTimersByTime(100);
+      expect(spy.activeId()).toBe("three");
+    });
+
+    it("keeps the clicked section when the scroll area ends before it", () => {
+      jest.useFakeTimers();
+      const spy = render();
+      (document.getElementById("two") as HTMLElement).getBoundingClientRect =
+        () => rect(4800);
+
+      spy.scrollToSection("two");
+      setDocumentScroll(4500, 5000);
+      window.dispatchEvent(new Event("scroll"));
+
+      jest.advanceTimersByTime(100);
+      expect(spy.activeId()).toBe("two");
+    });
+
     it("releases the hold when the scroll container changes", () => {
       const spy = render();
       spy.scrollToSection("three");
@@ -420,9 +465,19 @@ describe("scrollSpy", () => {
       spy.scrollToSection("two");
 
       expect(window.scrollTo).toHaveBeenCalledWith(
-        expect.objectContaining({ behavior: "auto" }),
+        expect.objectContaining({ behavior: "instant" }),
       );
       matchMedia.mockRestore();
+    });
+
+    it("does nothing while the scroll container is null", () => {
+      scrollContainer.set(null);
+      const spy = render();
+
+      spy.scrollToSection("two");
+
+      expect(spy.activeId()).toBe("one");
+      expect(window.scrollTo).not.toHaveBeenCalled();
     });
 
     it("ignores an unknown id", () => {
