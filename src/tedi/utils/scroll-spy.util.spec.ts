@@ -388,6 +388,18 @@ describe("scrollSpy", () => {
       expect(spy.activeId()).toBe("two");
     });
 
+    it("keeps a hold made for a container that is not observed yet", () => {
+      const spy = render();
+      const area = fixture.componentInstance.area();
+      area.nativeElement.scrollTo = jest.fn();
+      scrollContainer.set(area);
+
+      spy.scrollToSection("three");
+      fixture.detectChanges();
+      lastObserver().fire({ two: true });
+      expect(spy.activeId()).toBe("three");
+    });
+
     it("keeps the hold when the ids or offset change", () => {
       const spy = render();
       spy.scrollToSection("three");

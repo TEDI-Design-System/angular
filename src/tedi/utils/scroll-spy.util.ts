@@ -80,7 +80,7 @@ export function scrollSpy(options: ScrollSpyOptions): ScrollSpy {
 
   let locked = false;
   let unlockTimer: ReturnType<typeof setTimeout> | undefined;
-  let observedContainer: HTMLElement | null | undefined;
+  let heldContainer: HTMLElement | null | undefined;
 
   const holdUntilScrollSettles = () => {
     locked = true;
@@ -115,9 +115,8 @@ export function scrollSpy(options: ScrollSpyOptions): ScrollSpy {
     const offset = toOffset(read(options.offset));
     const view = document.defaultView;
 
-    // A hold belongs to the scroll it was made for, which a new container ends.
-    if (container !== observedContainer) {
-      observedContainer = container;
+    // A hold belongs to the container whose scroll it waits for.
+    if (locked && container !== heldContainer) {
       locked = false;
       clearTimeout(unlockTimer);
     }
@@ -180,10 +179,12 @@ export function scrollSpy(options: ScrollSpyOptions): ScrollSpy {
     const section = document.getElementById(id);
     if (!view || !section) return;
 
+    const container = toElement(untracked(() => read(options.scrollContainer)));
+
     picked.set(id);
+    heldContainer = container;
     holdUntilScrollSettles();
 
-    const container = toElement(untracked(() => read(options.scrollContainer)));
     const offset = toOffset(untracked(() => read(options.offset)));
     const behavior: ScrollBehavior = view.matchMedia?.(
       "(prefers-reduced-motion: reduce)",
