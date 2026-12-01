@@ -4,6 +4,8 @@
 export interface UploadTrackedFile {
   id?: string;
   name?: string;
+  size?: number;
+  lastModified?: number;
   isLoading?: boolean;
   isValid?: boolean;
   error?: string;
@@ -14,20 +16,35 @@ type UploadState = { loading: boolean; invalid: boolean };
 /** How each listed file was doing when the list was last seen. */
 export type UploadStates = Map<unknown, UploadState>;
 
+const countBy = <T>(items: T[]): Map<T, number> => {
+  const counts = new Map<T, number>();
+
+  for (const item of items) counts.set(item, (counts.get(item) ?? 0) + 1);
+
+  return counts;
+};
+
+// `/` cannot be part of a file name, so this never meets a real one.
+const detailKeyOf = (file: UploadTrackedFile): string =>
+  `${file.name}/${file.size}/${file.lastModified}`;
+
 // A file is followed by its id. Without one it is followed by its name, so a
-// copy still counts as the same file, and same-named files by their order.
+// copy still counts as the same file, unless files share the name: those are
+// told apart by size and mtime, or else followed as objects. Never by their
+// order, which a removal would shift.
 const uploadKeysOf = (files: UploadTrackedFile[]): unknown[] => {
-  const repeats = new Map<string, number>();
+  const named = files.filter(
+    (file) => file.id === undefined && file.name !== undefined,
+  );
+  const names = countBy(named.map((file) => file.name));
+  const details = countBy(named.map(detailKeyOf));
 
   return files.map((file) => {
     if (file.id !== undefined) return file.id;
     if (file.name === undefined) return file;
+    if (names.get(file.name) === 1) return file.name;
 
-    const repeat = repeats.get(file.name) ?? 0;
-
-    repeats.set(file.name, repeat + 1);
-    // `/` cannot be part of a file name, so this never meets a real one.
-    return repeat ? `${file.name}/${repeat}` : file.name;
+    return details.get(detailKeyOf(file)) === 1 ? detailKeyOf(file) : file;
   });
 };
 

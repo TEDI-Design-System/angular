@@ -747,8 +747,12 @@ export class FileUploadComponent
     for (const { name, reasons, message } of rejections) {
       const quoted = `'${name}'`;
       reasons.forEach((reason) => builtIn[reason].push(quoted));
-      if (message)
-        custom.set(message, [...(custom.get(message) ?? []), quoted]);
+      if (message) {
+        const names = custom.get(message);
+
+        if (names) names.push(quoted);
+        else custom.set(message, [quoted]);
+      }
     }
 
     return (

@@ -85,6 +85,10 @@ const FOCUSABLE =
 const fileIdentity = (file: FileDropzoneFile): string =>
   `${file.webkitRelativePath ?? ""}:${file.name}:${file.size}:${file.lastModified}`;
 
+/** A file is rejected when it is marked invalid, or when it carries an error. */
+const isRejectedFile = (file: FileDropzoneFile): boolean =>
+  file.isValid === false || !!file.error;
+
 // A renamed copy for each incoming file whose name is taken, keyed by the
 // original. The counter goes before the extension; a configured double
 // extension such as `.tar.gz` counts as one.
@@ -133,7 +137,8 @@ const withFreeNames = (
     // follows the new name, so path and name still agree.
     if (file.webkitRelativePath) {
       Object.defineProperty(renamed, "webkitRelativePath", {
-        value: file.webkitRelativePath.replace(/[^/]+$/, name),
+        // A callback, so a `$` in the name is not read as a replacement pattern.
+        value: file.webkitRelativePath.replace(/[^/]+$/, () => name),
         configurable: true,
       });
     }
@@ -380,7 +385,7 @@ export class FileDropzoneComponent
 
     const rows = this.files().map((file) => {
       const label = `${removeLabel} ${file.name}`;
-      const isRejected = file.isValid === false || !!file.error;
+      const isRejected = isRejectedFile(file);
       const removeIcon = isRejected ? "close" : "delete";
 
       return {
@@ -783,8 +788,7 @@ export class FileDropzoneComponent
     // rejected file dropped alongside a good one must not take its place.
     const single = kept.find((file) => file.isValid) ?? kept[0];
     // Nor does a rejected file take the place of a valid one already held.
-    const displaces =
-      !!single?.isValid || !this.files().some((file) => file.isValid !== false);
+    const displaces = !!single?.isValid || this.files().every(isRejectedFile);
     const landed = multiple ? kept : single && displaces ? [single] : [];
     // The one file kept when a selection brought more than this zone holds —
     // a folder always does, since `webkitdirectory` returns every file in it
@@ -964,8 +968,12 @@ export class FileDropzoneComponent
     for (const { name, reasons, message } of rejections) {
       const quoted = `'${name}'`;
       reasons.forEach((reason) => builtIn[reason].push(quoted));
-      if (message)
-        custom.set(message, [...(custom.get(message) ?? []), quoted]);
+      if (message) {
+        const names = custom.get(message);
+
+        if (names) names.push(quoted);
+        else custom.set(message, [quoted]);
+      }
     }
 
     return (

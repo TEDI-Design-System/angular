@@ -102,20 +102,34 @@ describe("uploadResultsMessage", () => {
     expect(after([copy])).toBe("file-upload.uploaded:'a.pdf':1");
   });
 
-  it.each([
-    [true, false],
-    [false, true],
-  ])(
-    "keeps same-named files without an id apart by their order (loading: %s, %s)",
-    (first, second) => {
-      after([
-        { name: "a.pdf", isLoading: first },
-        { name: "a.pdf", isLoading: second },
-      ]);
+  it("tells same-named files without an id apart by their size, whatever their order", () => {
+    after([
+      { name: "a.pdf", size: 1, isLoading: true },
+      { name: "a.pdf", size: 2 },
+    ]);
 
-      expect(after([{ name: "a.pdf" }, { name: "a.pdf" }])).toBe(
-        "file-upload.uploaded:'a.pdf':1",
-      );
-    },
-  );
+    expect(
+      after([
+        { name: "a.pdf", size: 2 },
+        { name: "a.pdf", size: 1 },
+      ]),
+    ).toBe("file-upload.uploaded:'a.pdf':1");
+  });
+
+  it("does not pass the upload state of a removed file on to its namesake", () => {
+    const namesake = { name: "a.pdf" };
+
+    after([{ name: "a.pdf", isLoading: true }, namesake]);
+
+    expect(after([namesake])).toBeUndefined();
+  });
+
+  it("does not pass it on when the namesakes differ in size either", () => {
+    after([
+      { name: "a.pdf", size: 1, isLoading: true },
+      { name: "a.pdf", size: 2 },
+    ]);
+
+    expect(after([{ name: "a.pdf", size: 2 }])).toBeUndefined();
+  });
 });

@@ -239,8 +239,9 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   `maxSize` and hands you the list; the upload, and setting each file's `isLoading` / `isValid` as it
   progresses, is yours. It does announce the result you report back: a listed file whose `isLoading`
   ends is announced as uploaded, and one that turns invalid (`isValid: false`, or an `error`) as
-  failed, with its `error` as the reason. A file is followed by its `id`, or by its name when it has
-  none, so keep those unchanged in the array you set. A `validator` input adds a rule of your own on top, run on every selected file;
+  failed, with its `error` as the reason. A file is followed by its `id`, so give every file one and
+  keep it unchanged in the array you set. Without an `id` a file is followed by its name, and files that
+  share a name may not be announced. A `validator` input adds a rule of your own on top, run on every selected file;
   the reason it returns lands on that file's `error` after the built-in ones and joins the summary,
   with the files it rejected named after it. Describe the rule in `hint`, which follows the allowed
   types and size in the one hint. `keepRejectedFiles` decides what happens to a file that fails
@@ -338,7 +339,8 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   loses its remove button. The clear button still removes it, so a stuck upload is
   never stranded; clear `isLoading` and set `isValid: false` on failure or timeout. The field
   announces either outcome: uploaded when `isLoading` ends, failed when the file turns invalid. It
-  follows a file by its `id`, or by its name when it has none, so keep those unchanged.
+  follows a file by its `id`, so give every file one and keep it unchanged; without one a file is followed
+  by its name, and files that share a name may not be announced.
 - **Below `md` it stacks**: files above a full-width button row, and the clear button becomes a text
   button. There is no input for this.
 - **`readOnly` renders the files as a list named by the label**, even a single file, which is a list of

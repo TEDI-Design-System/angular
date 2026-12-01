@@ -408,6 +408,19 @@ describe("FileDropzoneComponent", () => {
         expect(summary()).toBe("file-upload.extension-rejected:'notes.txt',1");
       });
 
+      it("replaces a preloaded file that carries an error, though it is not marked invalid", () => {
+        fixture.componentRef.setInput("files", [
+          { id: "1", name: "report.pdf", error: "Serveri viga" },
+        ]);
+        fixture.detectChanges();
+
+        selectFiles(fixture, [makeFile("notes.txt", 100, "text/plain")]);
+
+        expect(component.files().map((file) => file.name)).toEqual([
+          "notes.txt",
+        ]);
+      });
+
       it("lists the first of several rejected files and names the rest under the zone", () => {
         selectFiles(fixture, [
           makeFile("a.txt", 100, "text/plain"),
@@ -494,6 +507,31 @@ describe("FileDropzoneComponent", () => {
       expect(component.files().map((file) => file.name)).toEqual([
         "archive.tar.gz",
         "archive (1).tar.gz",
+      ]);
+    });
+
+    it("keeps a `$` in the name when rebuilding the folder path of a renamed file", () => {
+      fixture.componentRef.setInput("uploadFolder", true);
+      fixture.componentRef.setInput("duplicates", "rename");
+      fixture.detectChanges();
+
+      const inFolder = (folder: string) => {
+        const file = makeFile("cost$&.pdf");
+        Object.defineProperty(file, "webkitRelativePath", {
+          value: `${folder}/cost$&.pdf`,
+        });
+        return file;
+      };
+
+      selectFiles(fixture, [inFolder("a"), inFolder("b")]);
+
+      expect(
+        component
+          .files()
+          .map((file) => [file.name, file.webkitRelativePath ?? ""]),
+      ).toEqual([
+        ["cost$&.pdf", "a/cost$&.pdf"],
+        ["cost$& (1).pdf", "b/cost$& (1).pdf"],
       ]);
     });
 
