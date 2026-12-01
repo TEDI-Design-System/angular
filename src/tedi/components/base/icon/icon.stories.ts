@@ -114,6 +114,14 @@ export default {
         },
       },
     },
+    background: {
+      description: "**Deprecated.** Use `backgroundColor` instead.",
+      control: false,
+      table: {
+        category: "inputs",
+        type: { summary: "IconBackgroundColor" },
+      },
+    },
     type: {
       description:
         "Type of Material Symbols icon style. <br /> It is recommended to only use one type throughout your app.",

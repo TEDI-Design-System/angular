@@ -220,6 +220,9 @@ function resolveSlotOptions(
     const override = (value as Record<string, unknown>)[key];
     if (override !== undefined) merged[key] = override;
   }
+  if (value.backgroundColor === undefined && value.background !== undefined) {
+    merged["backgroundColor"] = value.background;
+  }
   return merged as unknown as ResolvedPaginationSlot;
 }
 

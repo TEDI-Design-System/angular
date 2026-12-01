@@ -21,6 +21,7 @@ import {
 
 export type CardInputs = {
   backgroundColor?: CardBackground;
+  background?: CardBackground;
   padding?: CardPadding;
   borderRadius?: CardBorderRadius;
   borderless?: boolean;
@@ -48,6 +49,11 @@ export class CardComponent implements BreakpointInputs<CardInputs> {
    * Default background color for child content blocks.
    */
   backgroundColor = input<CardBackground>();
+  /**
+   * **Deprecated.** Use `backgroundColor` instead.
+   * @deprecated Use `backgroundColor` instead.
+   */
+  background = input<CardBackground>();
   /**
    * Default padding for child content blocks.
    * Value is either a predefined number in rems or an object of
@@ -83,6 +89,7 @@ export class CardComponent implements BreakpointInputs<CardInputs> {
   breakpointInputs = computed(() => {
     return this.breakpointService.getBreakpointInputs<CardInputs>({
       backgroundColor: this.backgroundColor(),
+      background: this.background(),
       padding: this.padding(),
       borderRadius: this.borderRadius(),
       borderless: this.borderless(),

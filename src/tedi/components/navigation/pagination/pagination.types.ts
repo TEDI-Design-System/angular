@@ -40,6 +40,7 @@ export interface PaginationBreakpointInputs {
   arrowVariant?: ButtonVariant;
   dividerPosition?: PaginationDividerPosition;
   backgroundColor?: PaginationBackground;
+  background?: PaginationBackground;
 }
 
 export type PaginationItemType = "page" | "previous" | "next" | "ellipsis";

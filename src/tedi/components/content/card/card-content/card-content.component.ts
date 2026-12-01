@@ -19,6 +19,7 @@ import {
 
 export type CardContentInputs = {
   backgroundColor?: CardBackground;
+  background?: CardBackground;
   padding?: CardPadding;
   backgroundImage?: string;
   backgroundPosition?: string;
@@ -45,10 +46,15 @@ export type CardContentInputs = {
 })
 export class CardContentComponent implements BreakpointInputs<CardContentInputs> {
   /**
-   * Background color.
-   * @default primary
+   * Background color. `tedi-card-content` inherits it from the parent `tedi-card` and falls back to
+   * `primary`; `tedi-card-header` defaults to `brand-primary` and `tedi-card-icon` to `secondary`.
    */
   backgroundColor = input<CardBackground>();
+  /**
+   * **Deprecated.** Use `backgroundColor` instead.
+   * @deprecated Use `backgroundColor` instead.
+   */
+  background = input<CardBackground>();
   /**
    * Content padding.
    * Value is either a predefined number in rems or an object of
@@ -95,6 +101,7 @@ export class CardContentComponent implements BreakpointInputs<CardContentInputs>
   breakpointInputs = computed(() => {
     return this.breakpointService.getBreakpointInputs<CardContentInputs>({
       backgroundColor: this.backgroundColor(),
+      background: this.background(),
       padding: this.padding(),
       backgroundImage: this.backgroundImage(),
       backgroundPosition: this.backgroundPosition(),
@@ -112,9 +119,12 @@ export class CardContentComponent implements BreakpointInputs<CardContentInputs>
   });
 
   classes = computed(() => {
-    const { backgroundColor, autoWidth } = this.breakpointInputs();
+    const { backgroundColor, background, autoWidth } = this.breakpointInputs();
     const resolvedBackground =
-      backgroundColor ?? this.inheritedBackground() ?? this.defaultBackground;
+      backgroundColor ??
+      background ??
+      this.inheritedBackground() ??
+      this.defaultBackground;
     const classList = [
       this.blockClass,
       `${this.blockClass}--background--${resolvedBackground}`,
@@ -160,7 +170,8 @@ export class CardContentComponent implements BreakpointInputs<CardContentInputs>
   });
 
   protected inheritedBackground(): CardBackground | undefined {
-    return this.card?.breakpointInputs().backgroundColor;
+    const { backgroundColor, background } = this.card?.breakpointInputs() ?? {};
+    return backgroundColor ?? background;
   }
 
   protected defaultPadding(): CardPadding {

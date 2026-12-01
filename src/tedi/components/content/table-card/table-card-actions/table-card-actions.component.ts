@@ -54,6 +54,6 @@ export class TableCardActionsComponent {
   protected readonly inGroup = !!this.group;
 
   readonly backgroundColor = computed<CardBackground>(
-    () => this.group?.backgroundColor() ?? "primary",
+    () => this.group?.resolvedBackgroundColor() ?? "primary",
   );
 }

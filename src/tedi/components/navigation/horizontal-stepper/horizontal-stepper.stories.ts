@@ -154,6 +154,14 @@ const meta = {
         category: "inputs",
       },
     },
+    background: {
+      description: "**Deprecated.** Use `backgroundColor` instead.",
+      control: false,
+      table: {
+        category: "inputs",
+        type: { summary: "'default' | 'transparent'" },
+      },
+    },
     compact: {
       control: "select",
       options: [true, false, "sm", "md", "lg", "xl", "xxl"],

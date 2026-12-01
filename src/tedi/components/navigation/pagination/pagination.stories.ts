@@ -120,6 +120,14 @@ const meta = {
         defaultValue: { summary: "white" },
       },
     },
+    background: {
+      description: "**Deprecated.** Use `backgroundColor` instead.",
+      control: false,
+      table: {
+        category: "inputs",
+        type: { summary: "'white' | 'transparent'" },
+      },
+    },
     align: {
       description:
         "Horizontal alignment of the slots. `'left'` / `'right'` group them at the start / end instead of spreading them across the full width. Override per breakpoint via the `xs`–`xxl` inputs.",

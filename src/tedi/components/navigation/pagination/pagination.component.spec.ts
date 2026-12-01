@@ -475,6 +475,15 @@ describe("PaginationComponent", () => {
     );
   });
 
+  it("supports the deprecated background input", () => {
+    const fixture = setup();
+    fixture.componentRef.setInput("background", "transparent");
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).classList).toContain(
+      "tedi-pagination--bg-transparent",
+    );
+  });
+
   it("defaults to divider-top", () => {
     const fixture = setup();
     expect((fixture.nativeElement as HTMLElement).classList).toContain(

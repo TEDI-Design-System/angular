@@ -80,6 +80,10 @@ const named = (argTypes: Record<string, ReturnType<typeof inputArg>>) =>
 
 const CARD_CONTENT_ARG_TYPES = named({
   backgroundColor: inputArg("CardBackground", "Background color.", "undefined"),
+  background: inputArg(
+    "CardBackground",
+    "**Deprecated.** Use `backgroundColor` instead.",
+  ),
   padding: inputArg(
     "CardPadding",
     "Content padding. A predefined rem number, or an object of vertical/horizontal or top/right/bottom/left rem values.",
@@ -144,6 +148,10 @@ const CARD_ICON_ARG_TYPES = named({
     "CardBackground",
     "Background color. Defaults to brand-primary for the brand type, otherwise secondary.",
     "secondary",
+  ),
+  background: inputArg(
+    "CardBackground",
+    "**Deprecated.** Use `backgroundColor` instead.",
   ),
   padding: inputArg(
     "CardPadding",
@@ -251,6 +259,14 @@ export default {
         category: "inputs",
         type: { summary: "CardBackground" },
         defaultValue: { summary: "undefined" },
+      },
+    },
+    background: {
+      description: "**Deprecated.** Use `backgroundColor` instead.",
+      control: false,
+      table: {
+        category: "inputs",
+        type: { summary: "CardBackground" },
       },
     },
     padding: {

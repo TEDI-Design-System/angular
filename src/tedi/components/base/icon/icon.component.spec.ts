@@ -143,6 +143,13 @@ describe("IconComponent", () => {
     );
   });
 
+  it("should support the deprecated background input", () => {
+    fixture.componentRef.setInput("background", "primary");
+    fixture.detectChanges();
+
+    expect(iconElement.classList).toContain("tedi-icon--bg-primary");
+  });
+
   it("should apply filled variant", () => {
     fixture.componentRef.setInput("variant", "filled");
     fixture.detectChanges();

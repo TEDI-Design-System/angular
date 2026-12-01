@@ -4,6 +4,7 @@ import { BreakpointObserver } from "@angular/cdk/layout";
 import { of } from "rxjs";
 import { CardComponent } from "../card.component";
 import { CardContentComponent } from "./card-content.component";
+import { CardHeaderComponent } from "../card-header/card-header.component";
 import { CardBackground, CardPadding } from "../card.utils";
 
 @Component({
@@ -192,5 +193,41 @@ describe("CardContentComponent inside CardComponent", () => {
     expect(
       contentElement().style.getPropertyValue("--card-content-padding-top"),
     ).toBe("2rem");
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [CardComponent, CardContentComponent, CardHeaderComponent],
+  template: `
+    <tedi-card background="secondary">
+      <tedi-card-header background="tertiary">Header</tedi-card-header>
+      <tedi-card-content>Inherited</tedi-card-content>
+      <tedi-card-content background="accent">Own</tedi-card-content>
+    </tedi-card>
+  `,
+})
+class DeprecatedBackgroundHostComponent {}
+
+describe("Card deprecated background input", () => {
+  it("is supported on tedi-card, tedi-card-header and tedi-card-content", () => {
+    TestBed.configureTestingModule({
+      imports: [DeprecatedBackgroundHostComponent],
+      providers: [breakpointObserverMock],
+    });
+    const fixture = TestBed.createComponent(DeprecatedBackgroundHostComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector("tedi-card-header")?.classList).toContain(
+      "tedi-card-header--background--tertiary",
+    );
+    const [inherited, own] = Array.from(
+      el.querySelectorAll("tedi-card-content"),
+    );
+    expect(inherited.classList).toContain(
+      "tedi-card-content--background--secondary",
+    );
+    expect(own.classList).toContain("tedi-card-content--background--accent");
   });
 });

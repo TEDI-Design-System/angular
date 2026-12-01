@@ -99,7 +99,13 @@ export class PaginationComponent {
    * use it when pagination sits on a non-white container.
    * @default 'white'
    */
-  readonly backgroundColor = input<PaginationBackground>("white");
+  readonly backgroundColor = input<PaginationBackground | undefined>(undefined);
+
+  /**
+   * **Deprecated.** Use `backgroundColor` instead.
+   * @deprecated Use `backgroundColor` instead.
+   */
+  readonly background = input<PaginationBackground | undefined>(undefined);
 
   /**
    * Where the divider line sits relative to the pagination row.
@@ -231,6 +237,7 @@ export class PaginationComponent {
       arrowVariant: this.arrowVariant(),
       dividerPosition: this.dividerPosition(),
       backgroundColor: this.backgroundColor(),
+      background: this.background(),
       xs: this.xs(),
       sm: this.sm(),
       md: this.md(),
@@ -254,7 +261,7 @@ export class PaginationComponent {
     const inputs = this.breakpointInputs();
     const classes = [
       "tedi-pagination",
-      `tedi-pagination--bg-${inputs.backgroundColor}`,
+      `tedi-pagination--bg-${inputs.backgroundColor ?? inputs.background ?? "white"}`,
       `tedi-pagination--divider-${inputs.dividerPosition}`,
       `tedi-pagination--align-${inputs.align}`,
     ];
