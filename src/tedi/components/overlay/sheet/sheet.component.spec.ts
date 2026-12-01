@@ -16,6 +16,7 @@ import { SheetComponent } from "./sheet.component";
 import { SheetContentDirective } from "./sheet-content.directive";
 import { SheetTriggerDirective } from "./sheet-trigger.directive";
 import { SheetCloseDirective } from "./sheet-close.directive";
+import { SheetGroupDirective } from "./sheet-group.directive";
 import {
   SheetHeaderComponent,
   SheetHeaderHeadingLevel,
@@ -138,6 +139,272 @@ const pointer = (
   });
   return event;
 };
+
+@Component({
+  imports: [
+    SheetGroupDirective,
+    SheetComponent,
+    SheetContentDirective,
+    SheetTriggerDirective,
+    SheetHeaderComponent,
+    SheetBodyComponent,
+  ],
+  template: `
+    <div tediSheetGroup>
+      <button type="button" class="open-all" (click)="openAll()">
+        Open all
+      </button>
+      @for (tool of tools; track tool.name) {
+        <tedi-sheet [(open)]="tool.open" [(collapsed)]="tool.collapsed">
+          <button
+            type="button"
+            tediSheetTrigger
+            [toggle]="false"
+            (click)="tool.collapsed.set(false)"
+          >
+            {{ tool.name }}
+          </button>
+          <ng-template
+            tediSheetContent
+            [showOverlay]="modal()"
+            [trapFocus]="modal()"
+          >
+            <tedi-sheet-header [title]="tool.name" collapsible closeButton>
+              <span tedi-sheet-header-end>Count</span>
+            </tedi-sheet-header>
+            <tedi-sheet-body>
+              <input aria-label="Tool notes" />
+            </tedi-sheet-body>
+          </ng-template>
+        </tedi-sheet>
+      }
+    </div>
+  `,
+})
+class GroupedSheetsComponent {
+  readonly modal = signal(true);
+  readonly tools = ["Measurement", "Drawing", "Layers"].map((name) => ({
+    name,
+    open: signal(false),
+    collapsed: signal(true),
+  }));
+  openAll(): void {
+    this.tools.forEach((tool) => tool.open.set(true));
+  }
+}
+
+describe("SheetGroupDirective", () => {
+  let fixture: ComponentFixture<GroupedSheetsComponent>;
+  let overlayElement: HTMLElement;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [GroupedSheetsComponent],
+      providers: [
+        { provide: TediTranslationService, useClass: TranslationMock },
+        { provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" },
+        {
+          provide: InteractivityChecker,
+          useClass: LayoutlessInteractivityChecker,
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(GroupedSheetsComponent);
+    overlayElement = TestBed.inject(OverlayContainer).getContainerElement();
+    fixture.detectChanges();
+  });
+
+  afterEach(() => fixture.destroy());
+
+  const settle = () => {
+    fixture.detectChanges();
+    tick(16);
+    fixture.detectChanges();
+  };
+  const panel = () =>
+    overlayElement.querySelector<HTMLElement>(
+      ".tedi-sheet__overlay:not([hidden]):not([inert]) .tedi-sheet__panel",
+    )!;
+  const title = () =>
+    panel()?.querySelector(".tedi-sheet-header__title")?.textContent?.trim();
+  const trigger = (tool: string) =>
+    Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll("button"),
+    ).find((button) => button.textContent?.trim() === tool)!;
+  const next = () =>
+    panel().querySelector<HTMLButtonElement>('[data-sheet-navigation="next"]')!;
+  const openAll = () => {
+    trigger("Open all").click();
+    settle();
+  };
+
+  it("wraps in opening order while preserving content, docked state and arrow focus", fakeAsync(() => {
+    openAll();
+    expect(title()).toBe("Layers");
+    expect(panel().getAttribute("aria-modal")).toBe("false");
+    next().click();
+    settle();
+    expect(title()).toBe("Measurement");
+    expect(panel().textContent).toContain("1 / 3");
+    expect(document.activeElement).toBe(next());
+
+    trigger("Measurement").focus();
+    trigger("Measurement").click();
+    settle();
+    expect(panel().getAttribute("aria-modal")).toBe("true");
+    expect(panel().contains(document.activeElement)).toBe(true);
+    const notes = panel().querySelector<HTMLInputElement>("input")!;
+    notes.value = "Keep these notes";
+    next().click();
+    settle();
+    expect(title()).toBe("Drawing");
+    expect(panel().getAttribute("aria-modal")).toBe("false");
+
+    trigger("Layers").click();
+    settle();
+    expect(title()).toBe("Layers");
+    expect(panel().getAttribute("aria-modal")).toBe("true");
+    next().click();
+    settle();
+    expect(title()).toBe("Measurement");
+    expect(panel().querySelector("input")).toBe(notes);
+    expect(notes.value).toBe("Keep these notes");
+  }));
+
+  it("shows docked sheets as one row that keeps the header buttons", fakeAsync(() => {
+    openAll();
+    const header = () => panel().querySelector(".tedi-sheet-header")!;
+    const count = header().querySelector("[tedi-sheet-header-end]")!;
+    expect(header().classList).toContain("tedi-sheet-header--docked");
+    expect(header().classList).not.toContain("tedi-sheet-header--multiple");
+    expect(header().querySelector("h3")?.textContent?.trim()).toBe("Layers");
+    expect(
+      header().querySelector(".tedi-sheet-header__position .text-extra-small"),
+    ).not.toBeNull();
+    const order = Array.from(header().children).map((child) =>
+      child.className
+        .split(" ")
+        .find((name) => name.startsWith("tedi-sheet-header__")),
+    );
+    expect(order).toEqual([
+      undefined,
+      "tedi-sheet-header__center",
+      undefined,
+      "tedi-sheet-header__actions",
+    ]);
+    expect(header().children[0]).toBe(
+      header().querySelector('[data-sheet-navigation="previous"]'),
+    );
+    expect(header().children[2]).toBe(next());
+    expect(
+      header().querySelector(
+        ".tedi-sheet-header__center > .tedi-sheet-header__position",
+      ),
+    ).not.toBeNull();
+    // The end slot sits next to the title; the buttons sit at the end edge.
+    expect(count.parentElement?.className).toBe("tedi-sheet-header__end");
+    const actions = header().querySelector(
+      ":scope > .tedi-sheet-header__actions",
+    )!;
+    expect(
+      actions.querySelector(".tedi-sheet-header__collapse-toggle"),
+    ).not.toBeNull();
+    expect(actions.querySelector(".tedi-sheet-header__close")).not.toBeNull();
+
+    actions
+      .querySelector<HTMLButtonElement>(".tedi-sheet-header__collapse-toggle")!
+      .click();
+    settle();
+    expect(panel().getAttribute("aria-modal")).toBe("true");
+    expect(header().classList).not.toContain("tedi-sheet-header--docked");
+    expect(header().classList).toContain("tedi-sheet-header--multiple");
+    expect(header().querySelector("[tedi-sheet-header-end]")).toBe(count);
+    expect(count.parentElement?.className).toBe("tedi-sheet-header__actions");
+    expect(next()).not.toBeNull();
+  }));
+
+  it("keeps focus on the collapse button when it docks or expands a sheet", fakeAsync(() => {
+    openAll();
+    const toggle = () =>
+      panel().querySelector<HTMLButtonElement>(
+        ".tedi-sheet-header__collapse-toggle",
+      )!;
+    toggle().focus();
+    toggle().click();
+    settle();
+    expect(panel().querySelector(".tedi-sheet-header--docked")).toBeNull();
+    expect(document.activeElement).toBe(toggle());
+
+    toggle().click();
+    settle();
+    expect(panel().querySelector(".tedi-sheet-header--docked")).not.toBeNull();
+    expect(document.activeElement).toBe(toggle());
+  }));
+
+  it("switches sheets instead of closing when another trigger is clicked without a backdrop", fakeAsync(() => {
+    fixture.componentInstance.modal.set(false);
+    trigger("Measurement").click();
+    settle();
+    expect(title()).toBe("Measurement");
+
+    trigger("Drawing").click();
+    settle();
+    expect(title()).toBe("Drawing");
+    expect(panel().textContent).toContain("2 / 2");
+
+    document.body.click();
+    settle();
+    expect(title()).toBe("Measurement");
+    expect(panel().querySelector("[data-sheet-navigation]")).toBeNull();
+  }));
+
+  it("ignores updates that do not change the group and wraps backwards", () => {
+    const group = new SheetGroupDirective();
+    const first = {} as SheetComponent;
+    const other = {} as SheetComponent;
+    const empty = group.state();
+    group.move("next");
+    expect(group.state()).toBe(empty);
+
+    group.setOpen(first, true);
+    const state = group.state();
+
+    group.setOpen(first, true);
+    group.setOpen(other, false);
+    group.activate(other);
+    group.move("next");
+    expect(group.state()).toBe(state);
+
+    group.setOpen(other, true);
+    group.move("previous");
+    expect(group.state().active).toBe(first);
+  });
+
+  it("dismisses only the active sheet and returns focus after the last close", fakeAsync(() => {
+    openAll();
+    next().click();
+    settle();
+    const close = () => {
+      panel()
+        .querySelector<HTMLButtonElement>(".tedi-sheet-header__close")!
+        .click();
+      settle();
+    };
+
+    close();
+    expect(title()).toBe("Drawing");
+    expect(panel().textContent).toContain("1 / 2");
+    panel().dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    settle();
+    expect(title()).toBe("Layers");
+    expect(panel().querySelector("[data-sheet-navigation]")).toBeNull();
+    close();
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(trigger("Layers"));
+  }));
+});
 
 describe("SheetComponent", () => {
   let fixture: ComponentFixture<TestHostComponent>;

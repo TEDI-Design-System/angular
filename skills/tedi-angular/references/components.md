@@ -214,6 +214,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   `icon` input, not from projection, so you cannot swap in your own `tedi-icon` or add trailing
   content. It is decorative and `aria-hidden`, which means the projected text is the whole accessible
   name — if the icon carries meaning the text doesn't, compose a heading and an icon yourself.
+- **`tediSheetGroup` lets descendant sheets share navigation.** Headers gain arrows and a position
+  indicator when at least two sheets are open. Arrows wrap in opening order. Closing the active sheet
+  selects the next sheet, or the previous one if it was last. Switching preserves each open sheet's
+  content and collapsed state. A docked sheet in a group leaves the page interactive.
 - **`tedi-sheet` content goes in `<ng-template tediSheetContent>`.** The sheet renders it into an
   overlay only while open, so content placed directly in `<tedi-sheet>` stays on the page. The
   header, body, footer, `tediSheetTrigger` and `tediSheetClose` find the sheet through DI and must be

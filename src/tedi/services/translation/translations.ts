@@ -473,6 +473,27 @@ export const translationsMap = {
     en: "Collapse",
     ru: "Свернуть",
   },
+  "sheet.previous": {
+    description: "Label for the previous sheet button",
+    components: ["SheetHeader"],
+    et: "Eelmine paneel",
+    en: "Previous sheet",
+    ru: "Предыдущая панель",
+  },
+  "sheet.next": {
+    description: "Label for the next sheet button",
+    components: ["SheetHeader"],
+    et: "Järgmine paneel",
+    en: "Next sheet",
+    ru: "Следующая панель",
+  },
+  "sheet.position": {
+    description: "Current position in the group of open sheets",
+    components: ["SheetHeader"],
+    et: (current: number, total: number) => `Paneel ${current} / ${total}`,
+    en: (current: number, total: number) => `Sheet ${current} of ${total}`,
+    ru: (current: number, total: number) => `Панель ${current} из ${total}`,
+  },
   "sheet.expand": {
     description:
       "Label for the Sheet collapse toggle when the sheet is collapsed",

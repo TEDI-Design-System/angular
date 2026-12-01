@@ -1,98 +1,186 @@
-<div class="tedi-sheet-header__layout">
-  <div class="tedi-sheet-header__start">
-    <ng-content select="[tedi-sheet-header-start]" />
+@let navigation = sheet.navigation();
+@if (navigation && !docked()) {
+  <div class="tedi-sheet-header__navigation">
+    <ng-container [ngTemplateOutlet]="previousButton" />
+    <ng-container [ngTemplateOutlet]="positionIndicator" />
+    <ng-container [ngTemplateOutlet]="nextButton" />
   </div>
-  @if (title()) {
-    @switch (headingLevel()) {
-      @case ("h1") {
-        <h1
-          tedi-text
-          modifiers="h6"
-          color="inherit"
-          class="tedi-sheet-header__title"
-          [id]="sheet.titleId"
-        >
-          {{ title() }}
-        </h1>
-      }
-      @case ("h2") {
-        <h2
-          tedi-text
-          modifiers="h6"
-          color="inherit"
-          class="tedi-sheet-header__title"
-          [id]="sheet.titleId"
-        >
-          {{ title() }}
-        </h2>
-      }
-      @case ("h4") {
-        <h4
-          tedi-text
-          modifiers="h6"
-          color="inherit"
-          class="tedi-sheet-header__title"
-          [id]="sheet.titleId"
-        >
-          {{ title() }}
-        </h4>
-      }
-      @case ("h5") {
-        <h5
-          tedi-text
-          modifiers="h6"
-          color="inherit"
-          class="tedi-sheet-header__title"
-          [id]="sheet.titleId"
-        >
-          {{ title() }}
-        </h5>
-      }
-      @case ("h6") {
-        <h6
-          tedi-text
-          modifiers="h6"
-          color="inherit"
-          class="tedi-sheet-header__title"
-          [id]="sheet.titleId"
-        >
-          {{ title() }}
-        </h6>
-      }
-      @default {
-        <h3
-          tedi-text
-          modifiers="h6"
-          color="inherit"
-          class="tedi-sheet-header__title"
-          [id]="sheet.titleId"
-        >
-          {{ title() }}
-        </h3>
+}
+@if (docked()) {
+  <ng-container [ngTemplateOutlet]="previousButton" />
+}
+<div class="tedi-sheet-header__center">
+  <div class="tedi-sheet-header__layout">
+    <div class="tedi-sheet-header__start">
+      <ng-content select="[tedi-sheet-header-start]" />
+    </div>
+    @if (title()) {
+      @switch (headingLevel()) {
+        @case ("h1") {
+          <h1
+            tedi-text
+            modifiers="h6"
+            color="inherit"
+            class="tedi-sheet-header__title"
+            [id]="sheet.titleId"
+          >
+            {{ title() }}
+          </h1>
+        }
+        @case ("h2") {
+          <h2
+            tedi-text
+            modifiers="h6"
+            color="inherit"
+            class="tedi-sheet-header__title"
+            [id]="sheet.titleId"
+          >
+            {{ title() }}
+          </h2>
+        }
+        @case ("h4") {
+          <h4
+            tedi-text
+            modifiers="h6"
+            color="inherit"
+            class="tedi-sheet-header__title"
+            [id]="sheet.titleId"
+          >
+            {{ title() }}
+          </h4>
+        }
+        @case ("h5") {
+          <h5
+            tedi-text
+            modifiers="h6"
+            color="inherit"
+            class="tedi-sheet-header__title"
+            [id]="sheet.titleId"
+          >
+            {{ title() }}
+          </h5>
+        }
+        @case ("h6") {
+          <h6
+            tedi-text
+            modifiers="h6"
+            color="inherit"
+            class="tedi-sheet-header__title"
+            [id]="sheet.titleId"
+          >
+            {{ title() }}
+          </h6>
+        }
+        @default {
+          <h3
+            tedi-text
+            modifiers="h6"
+            color="inherit"
+            class="tedi-sheet-header__title"
+            [id]="sheet.titleId"
+          >
+            {{ title() }}
+          </h3>
+        }
       }
     }
+    @if (docked()) {
+      <div class="tedi-sheet-header__end">
+        <ng-container [ngTemplateOutlet]="endContent" />
+      </div>
+    } @else {
+      <div class="tedi-sheet-header__actions">
+        <ng-container [ngTemplateOutlet]="endContent" />
+        <ng-container [ngTemplateOutlet]="actionButtons" />
+      </div>
+    }
+  </div>
+  @if (docked()) {
+    <ng-container [ngTemplateOutlet]="positionIndicator" />
   }
-  <div class="tedi-sheet-header__actions">
-    <ng-content select="[tedi-sheet-header-end]" />
-    @if (collapsible()) {
-      <button
-        tedi-collapse-button
-        class="tedi-sheet-header__collapse-toggle"
-        [hideText]="true"
-        [open]="!sheet.collapsed()"
-        [inverted]="variant() === 'brand'"
-        [ariaLabel]="collapseToggleLabel()"
-        (openChange)="sheet.collapsed.set(!$event)"
-      ></button>
-    }
-    <ng-content select="[tedi-sheet-header-actions]" />
-    @if (closeButton()) {
-      <button
-        tedi-closing-button
-        class="tedi-sheet-header__close"
-        (click)="sheet.close()"
-      ></button>
-    }
-  </div>
 </div>
+@if (docked()) {
+  <ng-container [ngTemplateOutlet]="nextButton" />
+  <div class="tedi-sheet-header__actions">
+    <ng-container [ngTemplateOutlet]="actionButtons" />
+  </div>
+}
 <ng-content select="[tedi-sheet-header-content]" />
+
+<!-- Rendered in one place at a time, so the projected content moves with the layout. -->
+<ng-template #endContent>
+  <ng-content select="[tedi-sheet-header-end]" />
+</ng-template>
+
+<ng-template #actionButtons>
+  @if (collapsible()) {
+    <button
+      #collapseToggle
+      tedi-collapse-button
+      class="tedi-sheet-header__collapse-toggle"
+      [hideText]="true"
+      [open]="!sheet.collapsed()"
+      [inverted]="variant() === 'brand'"
+      [ariaLabel]="collapseToggleLabel()"
+      (openChange)="toggleCollapsed($event)"
+    ></button>
+  }
+  <ng-content select="[tedi-sheet-header-actions]" />
+  @if (closeButton()) {
+    <button
+      tedi-closing-button
+      class="tedi-sheet-header__close"
+      (click)="sheet.close()"
+    ></button>
+  }
+</ng-template>
+
+<ng-template #previousButton>
+  <button
+    tedi-button
+    type="button"
+    [variant]="variant() === 'brand' ? 'neutral-inverted' : 'neutral'"
+    [attr.aria-label]="previousLabel()"
+    [attr.aria-describedby]="positionId"
+    data-sheet-navigation="previous"
+    (click)="sheet.move('previous')"
+  >
+    <tedi-icon name="arrow_back" [size]="18" />
+  </button>
+</ng-template>
+
+<ng-template #positionIndicator>
+  @if (navigation) {
+    <span class="tedi-sheet-header__position">
+      <span
+        tedi-text
+        [modifiers]="docked() ? 'extra-small' : 'small'"
+        [color]="variant() === 'brand' ? 'white' : 'secondary'"
+        aria-hidden="true"
+      >
+        {{ navigation.position }} / {{ navigation.total }}
+      </span>
+      <span class="sr-only" [id]="positionId">{{
+        translationService.track(
+          "sheet.position",
+          navigation.position,
+          navigation.total
+        )()
+      }}</span>
+    </span>
+  }
+</ng-template>
+
+<ng-template #nextButton>
+  <button
+    tedi-button
+    type="button"
+    [variant]="variant() === 'brand' ? 'neutral-inverted' : 'neutral'"
+    [attr.aria-label]="nextLabel()"
+    [attr.aria-describedby]="positionId"
+    data-sheet-navigation="next"
+    (click)="sheet.move('next')"
+  >
+    <tedi-icon name="arrow_forward" [size]="18" />
+  </button>
+</ng-template>
