@@ -214,7 +214,7 @@ const meta = {
     },
     showModalTitle: {
       description:
-        "Show a heading inside the mobile page-jump / page-size picker modals.",
+        "Show a heading inside the mobile page-jump / page-size picker sheets.",
       control: "boolean",
       table: {
         category: "inputs",
@@ -364,7 +364,7 @@ export const HugePageCount: Story = {
     docs: {
       description: {
         story:
-          "Stress-test with a very large page count (5000 pages). The pager still renders a compact range with ellipses on both sides, and the mobile page-jump modal stays usable.",
+          "Stress-test with a very large page count (5000 pages). The pager still renders a compact range with ellipses on both sides, and the mobile page-jump sheet stays usable.",
       },
     },
   },

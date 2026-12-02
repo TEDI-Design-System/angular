@@ -18,7 +18,10 @@ import { IconComponent } from "../../base/icon/icon.component";
 import { SelectComponent } from "../../form/select/select.component";
 import { TediTranslationService } from "../../../services/translation/translation.service";
 import { BreakpointService } from "../../../services/breakpoint/breakpoint.service";
-import { ModalService } from "../../overlay/modal/modal.service";
+import { SheetComponent } from "../../overlay/sheet/sheet.component";
+import { SheetContentDirective } from "../../overlay/sheet/sheet-content.directive";
+import { SheetHeaderComponent } from "../../overlay/sheet/sheet-header/sheet-header.component";
+import { SheetBodyComponent } from "../../overlay/sheet/sheet-body/sheet-body.component";
 import { generateUUID } from "../../../helpers/generate-uuid";
 import { usePagination } from "./pagination.utils";
 import {
@@ -33,15 +36,23 @@ import {
 } from "./pagination.types";
 import { TediPaginationResultsDirective } from "./pagination-results.directive";
 import {
-  PaginationOptionPickerModalComponent,
-  PaginationOptionPickerModalData,
+  PaginationOptionPickerComponent,
   PaginationOptionPickerOption,
-} from "./pagination-option-picker-modal/pagination-option-picker-modal.component";
+} from "./pagination-option-picker/pagination-option-picker.component";
 
 @Component({
   selector: "tedi-pagination",
   standalone: true,
-  imports: [ButtonComponent, IconComponent, SelectComponent],
+  imports: [
+    ButtonComponent,
+    IconComponent,
+    SelectComponent,
+    SheetComponent,
+    SheetContentDirective,
+    SheetHeaderComponent,
+    SheetBodyComponent,
+    PaginationOptionPickerComponent,
+  ],
   templateUrl: "./pagination.component.html",
   styleUrl: "./pagination.component.scss",
   encapsulation: ViewEncapsulation.None,
@@ -185,7 +196,7 @@ export class PaginationComponent {
   readonly nextIcon = input<string>("arrow_forward");
 
   /**
-   * Show a heading inside the mobile page-jump / page-size picker modals.
+   * Show a heading inside the mobile page-jump / page-size picker sheets.
    * Uses the `pageTitle` / `pageSizeTitle` labels.
    * @default true
    */
@@ -211,7 +222,6 @@ export class PaginationComponent {
 
   private readonly translationService = inject(TediTranslationService);
   private readonly breakpointService = inject(BreakpointService);
-  private readonly modalService = inject(ModalService);
 
   /** True below `md` — pager swaps to the compact `current / total` picker. */
   protected readonly useCompactPicker =
@@ -434,10 +444,44 @@ export class PaginationComponent {
     () => `${this.selectedPageSizeLabel()}, ${this.mergedLabels().pageSize}`,
   );
 
-  /** Whether the mobile page-jump picker modal is currently open. */
-  protected readonly isMobileModalOpen = signal(false);
-  /** Whether the mobile page-size picker modal is currently open. */
-  protected readonly isPageSizeModalOpen = signal(false);
+  /** Whether the mobile page-jump picker sheet is open. */
+  protected readonly isPagePickerOpen = signal(false);
+  /** Whether the mobile page-size picker sheet is open. */
+  protected readonly isPageSizePickerOpen = signal(false);
+
+  protected readonly pagePickerOptions = computed(() => {
+    const labels = this.mergedLabels();
+    const current = this.currentPage();
+    return Array.from(
+      { length: this.pageCount() },
+      (_, i): PaginationOptionPickerOption => {
+        const page = i + 1;
+        return {
+          value: page,
+          label: String(page),
+          ariaLabel:
+            page === current
+              ? labels.currentPageAriaLabel(page)
+              : labels.pageAriaLabel(page),
+        };
+      },
+    );
+  });
+
+  protected readonly pageSizePickerOptions = computed(() => {
+    const labels = this.mergedLabels();
+    return this.pageSizeSelectOptions().map(
+      ({ value, label }): PaginationOptionPickerOption => ({
+        value,
+        label,
+        ariaLabel: `${labels.pageSize}, ${label}`,
+      }),
+    );
+  });
+
+  protected readonly pageSizePickerValue = computed(
+    () => this.pageSize() ?? this.pageSizePickerOptions()[0]?.value ?? 0,
+  );
 
   protected readonly statusText = computed(() =>
     this.pageCount() > 1
@@ -472,81 +516,13 @@ export class PaginationComponent {
     this.pageSize.set(value);
   }
 
-  protected openMobilePicker(): void {
-    const labels = this.mergedLabels();
-    const options: PaginationOptionPickerOption[] = Array.from(
-      { length: this.pageCount() },
-      (_, i) => {
-        const page = i + 1;
-        const isSelected = page === this.currentPage();
-        return {
-          value: page,
-          label: String(page),
-          ariaLabel: isSelected
-            ? labels.currentPageAriaLabel(page)
-            : labels.pageAriaLabel(page),
-        };
-      },
-    );
-
-    this.isMobileModalOpen.set(true);
-    const ref = this.openPickerModal({
-      data: {
-        options,
-        selectedValue: this.currentPage(),
-        title: this.showModalTitle() ? labels.pageTitle : undefined,
-      },
-      ariaLabel: labels.ariaLabel,
-    });
-
-    ref.closed.subscribe((selected) => {
-      this.isMobileModalOpen.set(false);
-      if (typeof selected === "number") {
-        this.handlePageChange(selected);
-      }
-    });
+  protected selectPage(page: number): void {
+    this.isPagePickerOpen.set(false);
+    this.handlePageChange(page);
   }
 
-  protected openPageSizePicker(): void {
-    const labels = this.mergedLabels();
-    const current = this.pageSize();
-    const options: PaginationOptionPickerOption[] =
-      this.pageSizeSelectOptions().map(({ value, label }) => ({
-        value,
-        label,
-        ariaLabel: `${labels.pageSize}, ${label}`,
-      }));
-
-    this.isPageSizeModalOpen.set(true);
-    const ref = this.openPickerModal({
-      data: {
-        options,
-        selectedValue: current ?? options[0]?.value ?? 0,
-        title: this.showModalTitle() ? labels.pageSizeTitle : undefined,
-      },
-      ariaLabel: labels.pageSize,
-    });
-
-    ref.closed.subscribe((selected) => {
-      this.isPageSizeModalOpen.set(false);
-      if (typeof selected === "number") {
-        this.handlePageSizeChange(selected);
-      }
-    });
-  }
-
-  private openPickerModal(args: {
-    data: PaginationOptionPickerModalData;
-    ariaLabel: string;
-  }) {
-    return this.modalService.open<number, PaginationOptionPickerModalData>(
-      PaginationOptionPickerModalComponent,
-      {
-        data: args.data,
-        width: "360px",
-        position: "bottom",
-        ariaLabel: args.ariaLabel,
-      },
-    );
+  protected selectPageSize(pageSize: number): void {
+    this.isPageSizePickerOpen.set(false);
+    this.handlePageSizeChange(pageSize);
   }
 }

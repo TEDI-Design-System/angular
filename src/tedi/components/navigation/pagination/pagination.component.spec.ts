@@ -1,15 +1,18 @@
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import {
+  ComponentFixture,
+  fakeAsync,
+  flush,
+  TestBed,
+  tick,
+} from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
-import { Component, signal } from "@angular/core";
+import { Component, getDebugNode, signal } from "@angular/core";
 import { PaginationComponent } from "./pagination.component";
-import { PaginationOptionPickerModalComponent } from "./pagination-option-picker-modal/pagination-option-picker-modal.component";
+import { PaginationOptionPickerComponent } from "./pagination-option-picker/pagination-option-picker.component";
 import { TediPaginationResultsDirective } from "./pagination-results.directive";
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../tokens/translation.token";
 import { TediTranslationService } from "../../../services/translation/translation.service";
 import { BreakpointService } from "../../../services/breakpoint/breakpoint.service";
-import { ModalService } from "../../overlay/modal/modal.service";
-import { ModalRef } from "../../overlay/modal/modal-ref";
-import { Subject } from "rxjs";
 import { translationsMap } from "../../../services/translation/translations";
 
 class TranslationMock {
@@ -614,16 +617,7 @@ describe("PaginationComponent custom results slot", () => {
 });
 
 describe("PaginationComponent mobile layout", () => {
-  let modalClosedSubject: Subject<number | undefined>;
-  let modalOpenSpy: jest.Mock;
-
   beforeEach(() => {
-    modalClosedSubject = new Subject<number | undefined>();
-    modalOpenSpy = jest.fn().mockReturnValue({
-      closed: modalClosedSubject.asObservable(),
-      close: jest.fn(),
-    } as unknown as ModalRef<number>);
-
     const mockBreakpointService = {
       isBelowBreakpoint: jest.fn().mockReturnValue(signal(true)),
       currentBreakpoint: jest.fn().mockReturnValue(signal("xs")),
@@ -635,11 +629,12 @@ describe("PaginationComponent mobile layout", () => {
         );
         return { ...base, ...(inputs.xs ?? {}) };
       }),
+      // Read by the sheet for its corner radius.
+      resolveBreakpointInput: jest.fn((value) => value.xs),
     } as unknown as jest.Mocked<BreakpointService>;
 
-    const mockModalService = {
-      open: modalOpenSpy,
-    } as unknown as jest.Mocked<ModalService>;
+    // jsdom has no Element.scrollTo, which the picker's virtual scroll calls.
+    Element.prototype.scrollTo ??= jest.fn();
 
     TestBed.configureTestingModule({
       imports: [PaginationComponent],
@@ -647,16 +642,57 @@ describe("PaginationComponent mobile layout", () => {
         { provide: TediTranslationService, useClass: TranslationMock },
         { provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" },
         { provide: BreakpointService, useValue: mockBreakpointService },
-        { provide: ModalService, useValue: mockModalService },
       ],
     });
   });
 
-  it("renders the mobile trigger button and hides the numbered list on mobile", () => {
+  const create = (inputs: Record<string, unknown>) => {
     const fixture = TestBed.createComponent(PaginationComponent);
-    fixture.componentRef.setInput("pageCount", 10);
-    fixture.componentRef.setInput("page", 3);
+    Object.entries(inputs).forEach(([name, value]) =>
+      fixture.componentRef.setInput(name, value),
+    );
     fixture.detectChanges();
+    return fixture;
+  };
+
+  const clickTrigger = (
+    fixture: ComponentFixture<PaginationComponent>,
+    selector: string,
+  ) => {
+    (
+      fixture.nativeElement.querySelector(selector) as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    tick(16);
+    fixture.detectChanges();
+  };
+
+  const openPagePicker = (fixture: ComponentFixture<PaginationComponent>) =>
+    clickTrigger(fixture, ".tedi-pagination__mobile-trigger");
+
+  const openPageSizePicker = (fixture: ComponentFixture<PaginationComponent>) =>
+    clickTrigger(fixture, ".tedi-pagination__page-size-trigger");
+
+  const sheetPanel = () =>
+    document.querySelector<HTMLElement>(".tedi-sheet__panel");
+
+  const picker = (): PaginationOptionPickerComponent =>
+    getDebugNode(document.querySelector("tedi-pagination-option-picker"))!
+      .componentInstance;
+
+  const closeFromHeader = () =>
+    sheetPanel()!
+      .querySelector<HTMLButtonElement>(".tedi-sheet-header__close")!
+      .click();
+
+  const settle = (fixture: ComponentFixture<PaginationComponent>) => {
+    fixture.detectChanges();
+    flush();
+    fixture.detectChanges();
+  };
+
+  it("renders the mobile trigger button and hides the numbered list on mobile", () => {
+    const fixture = create({ pageCount: 10, page: 3 });
 
     expect(
       fixture.nativeElement.querySelector(".tedi-pagination__mobile-trigger"),
@@ -667,114 +703,96 @@ describe("PaginationComponent mobile layout", () => {
   });
 
   it("keeps the base align below a breakpoint override (mobile-first)", () => {
-    const fixture = TestBed.createComponent(PaginationComponent);
-    fixture.componentRef.setInput("pageCount", 10);
-    fixture.componentRef.setInput("align", "left");
-    fixture.componentRef.setInput("md", { align: "between" });
-    fixture.detectChanges();
+    const fixture = create({
+      pageCount: 10,
+      align: "left",
+      md: { align: "between" },
+    });
     // current breakpoint is "xs": the md override does not apply yet
     expect((fixture.nativeElement as HTMLElement).classList).toContain(
       "tedi-pagination--align-left",
     );
   });
 
-  it("opens the picker modal on trigger click with computed options + selectedValue", () => {
-    const fixture = TestBed.createComponent(PaginationComponent);
-    fixture.componentRef.setInput("pageCount", 10);
-    fixture.componentRef.setInput("page", 3);
-    fixture.detectChanges();
+  it("opens the page picker in a sheet with computed options + selectedValue", fakeAsync(() => {
+    const fixture = create({ pageCount: 10, page: 3 });
+    openPagePicker(fixture);
 
-    const trigger: HTMLButtonElement = fixture.nativeElement.querySelector(
-      ".tedi-pagination__mobile-trigger",
-    );
-    trigger.click();
-
-    expect(modalOpenSpy).toHaveBeenCalledTimes(1);
-    const [component, config] = modalOpenSpy.mock.calls[0];
-    expect(component).toBe(PaginationOptionPickerModalComponent);
-    expect(config.position).toBe("bottom");
-    expect(config.data.selectedValue).toBe(3);
-    expect(config.data.options.length).toBe(10);
-    expect(config.data.options[2]).toMatchObject({
+    const panel = sheetPanel()!;
+    expect(panel.getAttribute("role")).toBe("dialog");
+    expect(panel.querySelector(".tedi-sheet-header__close")).not.toBeNull();
+    expect(picker().selectedValue()).toBe(3);
+    expect(picker().options().length).toBe(10);
+    expect(picker().options()[2]).toMatchObject({
       value: 3,
       label: "3",
       ariaLabel: "Page 3",
     });
-  });
 
-  it("includes the modal title by default and omits it when showModalTitle is false", () => {
-    const fixture = TestBed.createComponent(PaginationComponent);
-    fixture.componentRef.setInput("pageCount", 10);
-    fixture.componentRef.setInput("page", 3);
-    fixture.detectChanges();
+    closeFromHeader();
+    settle(fixture);
+  }));
 
-    (
-      fixture.nativeElement.querySelector(
-        ".tedi-pagination__mobile-trigger",
-      ) as HTMLButtonElement
-    ).click();
-    expect(modalOpenSpy.mock.calls[0][1].data.title).toBe("Select page");
+  it("titles the sheet by default and names it with an aria-label when showModalTitle is false", fakeAsync(() => {
+    const fixture = create({ pageCount: 10, page: 3 });
+    openPagePicker(fixture);
 
-    modalClosedSubject.next(undefined);
-    fixture.detectChanges();
+    let panel = sheetPanel()!;
+    const titleId = panel.getAttribute("aria-labelledby")!;
+    expect(document.getElementById(titleId)?.textContent?.trim()).toBe(
+      "Select page",
+    );
 
     fixture.componentRef.setInput("showModalTitle", false);
     fixture.detectChanges();
-
-    (
-      fixture.nativeElement.querySelector(
-        ".tedi-pagination__mobile-trigger",
-      ) as HTMLButtonElement
-    ).click();
-    expect(modalOpenSpy.mock.calls[1][1].data.title).toBeUndefined();
-  });
-
-  it("navigates to the page returned by the modal", () => {
-    const fixture = TestBed.createComponent(PaginationComponent);
-    fixture.componentRef.setInput("pageCount", 10);
-    fixture.componentRef.setInput("page", 3);
+    tick(16);
     fixture.detectChanges();
+
+    panel = sheetPanel()!;
+    expect(panel.querySelector(".tedi-sheet-header__title")).toBeNull();
+    expect(panel.getAttribute("aria-labelledby")).toBeNull();
+    expect(panel.getAttribute("aria-label")).toBe("Pages");
+
+    closeFromHeader();
+    settle(fixture);
+  }));
+
+  it("navigates to the chosen page and closes the sheet", fakeAsync(() => {
+    const fixture = create({ pageCount: 10, page: 3 });
 
     let emitted: number | undefined;
     fixture.componentInstance.page.subscribe((v) => (emitted = v));
 
-    const trigger: HTMLButtonElement = fixture.nativeElement.querySelector(
-      ".tedi-pagination__mobile-trigger",
-    );
-    trigger.click();
-    modalClosedSubject.next(7);
-    fixture.detectChanges();
+    openPagePicker(fixture);
+    picker().optionSelect.emit(7);
+    settle(fixture);
 
     expect(emitted).toBe(7);
     expect(fixture.componentInstance.page()).toBe(7);
-  });
+    expect(sheetPanel()).toBeNull();
+  }));
 
-  it("does nothing when the modal is dismissed without a selection", () => {
-    const fixture = TestBed.createComponent(PaginationComponent);
-    fixture.componentRef.setInput("pageCount", 10);
-    fixture.componentRef.setInput("page", 3);
-    fixture.detectChanges();
+  it("does nothing when the sheet is dismissed without a selection", fakeAsync(() => {
+    const fixture = create({ pageCount: 10, page: 3 });
 
     let emitted = false;
     fixture.componentInstance.page.subscribe(() => (emitted = true));
 
-    const trigger: HTMLButtonElement = fixture.nativeElement.querySelector(
-      ".tedi-pagination__mobile-trigger",
-    );
-    trigger.click();
-    modalClosedSubject.next(undefined);
-    fixture.detectChanges();
+    openPagePicker(fixture);
+    closeFromHeader();
+    settle(fixture);
 
     expect(emitted).toBe(false);
     expect(fixture.componentInstance.page()).toBe(3);
-  });
+    expect(sheetPanel()).toBeNull();
+  }));
 
   it("renders the page-size trigger on mobile when pageSizeOptions is set", () => {
-    const fixture = TestBed.createComponent(PaginationComponent);
-    fixture.componentRef.setInput("pageCount", 10);
-    fixture.componentRef.setInput("pageSize", 10);
-    fixture.componentRef.setInput("pageSizeOptions", [10, 25, 50]);
-    fixture.detectChanges();
+    const fixture = create({
+      pageCount: 10,
+      pageSize: 10,
+      pageSizeOptions: [10, 25, 50],
+    });
 
     expect(
       fixture.nativeElement.querySelector(
@@ -786,45 +804,38 @@ describe("PaginationComponent mobile layout", () => {
     ).toBeNull();
   });
 
-  it("opens the page-size modal and emits the chosen page size", () => {
-    const fixture = TestBed.createComponent(PaginationComponent);
-    fixture.componentRef.setInput("pageCount", 10);
-    fixture.componentRef.setInput("pageSize", 10);
-    fixture.componentRef.setInput("pageSizeOptions", [10, 25, 50]);
-    fixture.detectChanges();
+  it("opens the page-size sheet and emits the chosen page size", fakeAsync(() => {
+    const fixture = create({
+      pageCount: 10,
+      pageSize: 10,
+      pageSizeOptions: [10, 25, 50],
+    });
 
     let emitted: number | undefined;
     fixture.componentInstance.pageSize.subscribe((v) => (emitted = v));
 
-    const trigger: HTMLButtonElement = fixture.nativeElement.querySelector(
-      ".tedi-pagination__page-size-trigger",
-    );
-    trigger.click();
+    openPageSizePicker(fixture);
+    expect(
+      picker()
+        .options()
+        .map((o) => o.value),
+    ).toEqual([10, 25, 50]);
+    expect(picker().selectedValue()).toBe(10);
 
-    expect(modalOpenSpy).toHaveBeenCalledTimes(1);
-    const [, config] = modalOpenSpy.mock.calls[0];
-    expect(config.data.options.map((o: { value: number }) => o.value)).toEqual([
-      10, 25, 50,
-    ]);
-    expect(config.data.selectedValue).toBe(10);
-
-    modalClosedSubject.next(50);
-    fixture.detectChanges();
+    picker().optionSelect.emit(50);
+    settle(fixture);
 
     expect(emitted).toBe(50);
     expect(fixture.componentInstance.pageSize()).toBe(50);
-  });
+    expect(sheetPanel()).toBeNull();
+  }));
 
   it("shows the labelled option's text (not its value) on the page-size trigger", () => {
-    const fixture = TestBed.createComponent(PaginationComponent);
-    fixture.componentRef.setInput("pageCount", 1);
-    fixture.componentRef.setInput("pageSize", 1000);
-    fixture.componentRef.setInput("pageSizeOptions", [
-      10,
-      25,
-      { value: 1000, label: "Show all" },
-    ]);
-    fixture.detectChanges();
+    const fixture = create({
+      pageCount: 1,
+      pageSize: 1000,
+      pageSizeOptions: [10, 25, { value: 1000, label: "Show all" }],
+    });
 
     const trigger: HTMLButtonElement = fixture.nativeElement.querySelector(
       ".tedi-pagination__page-size-trigger",
@@ -833,45 +844,32 @@ describe("PaginationComponent mobile layout", () => {
     expect(trigger.getAttribute("aria-label")).toBe("Show all, Show per page");
   });
 
-  it("passes labelled page-size options to the modal and emits the chosen value", () => {
-    const fixture = TestBed.createComponent(PaginationComponent);
-    fixture.componentRef.setInput("pageCount", 5);
-    fixture.componentRef.setInput("pageSize", 10);
-    fixture.componentRef.setInput("pageSizeOptions", [
-      10,
-      25,
-      { value: 1000, label: "Show all" },
-    ]);
-    fixture.detectChanges();
+  it("passes labelled page-size options to the sheet and emits the chosen value", fakeAsync(() => {
+    const fixture = create({
+      pageCount: 5,
+      pageSize: 10,
+      pageSizeOptions: [10, 25, { value: 1000, label: "Show all" }],
+    });
 
     let emitted: number | undefined;
     fixture.componentInstance.pageSize.subscribe((v) => (emitted = v));
 
-    (
-      fixture.nativeElement.querySelector(
-        ".tedi-pagination__page-size-trigger",
-      ) as HTMLButtonElement
-    ).click();
-
-    const [, config] = modalOpenSpy.mock.calls[0];
-    expect(config.data.options[2]).toMatchObject({
+    openPageSizePicker(fixture);
+    expect(picker().options()[2]).toMatchObject({
       value: 1000,
       label: "Show all",
       ariaLabel: "Show per page, Show all",
     });
 
-    modalClosedSubject.next(1000);
-    fixture.detectChanges();
+    picker().optionSelect.emit(1000);
+    settle(fixture);
 
     expect(emitted).toBe(1000);
     expect(fixture.componentInstance.pageSize()).toBe(1000);
-  });
+  }));
 
   it("starts the mobile trigger aria-label with visible '{current} / {total}' text (WCAG 2.5.3)", () => {
-    const fixture = TestBed.createComponent(PaginationComponent);
-    fixture.componentRef.setInput("pageCount", 10);
-    fixture.componentRef.setInput("page", 3);
-    fixture.detectChanges();
+    const fixture = create({ pageCount: 10, page: 3 });
 
     const trigger: HTMLButtonElement = fixture.nativeElement.querySelector(
       ".tedi-pagination__mobile-trigger",
@@ -879,25 +877,21 @@ describe("PaginationComponent mobile layout", () => {
     expect(trigger.getAttribute("aria-label")?.startsWith("3 / 10")).toBe(true);
   });
 
-  it("toggles aria-expanded on the mobile trigger when the modal opens and closes", () => {
-    const fixture = TestBed.createComponent(PaginationComponent);
-    fixture.componentRef.setInput("pageCount", 10);
-    fixture.componentRef.setInput("page", 3);
-    fixture.detectChanges();
+  it("toggles aria-expanded on the mobile trigger when the sheet opens and closes", fakeAsync(() => {
+    const fixture = create({ pageCount: 10, page: 3 });
 
     const trigger: HTMLButtonElement = fixture.nativeElement.querySelector(
       ".tedi-pagination__mobile-trigger",
     );
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
 
-    trigger.click();
-    fixture.detectChanges();
+    openPagePicker(fixture);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
 
-    modalClosedSubject.next(undefined);
-    fixture.detectChanges();
+    closeFromHeader();
+    settle(fixture);
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
-  });
+  }));
 });
 
 @Component({
