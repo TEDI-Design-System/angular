@@ -159,6 +159,11 @@ describe("ScrollFadeComponent", () => {
     );
   });
 
+  it("should emit scrolledToTop and scrolledToBottom once on init when content fits", () => {
+    expect(host.onScrolledToTop).toHaveBeenCalledTimes(1);
+    expect(host.onScrolledToBottom).toHaveBeenCalledTimes(1);
+  });
+
   describe("with overflowing content", () => {
     let innerEl: HTMLElement;
 
@@ -224,18 +229,71 @@ describe("ScrollFadeComponent", () => {
       ).toBe(false);
     });
 
-    it("should emit scrolledToTop when at top", () => {
-      innerEl.dispatchEvent(new Event("scroll"));
-      expect(host.onScrolledToTop).toHaveBeenCalled();
-    });
-
-    it("should emit scrolledToBottom when at bottom", () => {
+    const scrollTo = (scrollTop: number) => {
       Object.defineProperty(innerEl, "scrollTop", {
-        value: 300,
+        value: scrollTop,
         configurable: true,
       });
       innerEl.dispatchEvent(new Event("scroll"));
-      expect(host.onScrolledToBottom).toHaveBeenCalled();
+    };
+
+    it("should emit scrolledToTop when scrolling back to the top", () => {
+      scrollTo(100);
+      host.onScrolledToTop.mockClear();
+
+      scrollTo(0);
+      expect(host.onScrolledToTop).toHaveBeenCalledTimes(1);
+    });
+
+    it("should emit scrolledToBottom when scrolling to the bottom", () => {
+      scrollTo(0);
+      host.onScrolledToBottom.mockClear();
+
+      scrollTo(300);
+      expect(host.onScrolledToBottom).toHaveBeenCalledTimes(1);
+    });
+
+    it("should emit scrolledToBottom once for repeated scroll events at the bottom", () => {
+      scrollTo(0);
+      host.onScrolledToBottom.mockClear();
+
+      scrollTo(299.5);
+      scrollTo(300);
+      scrollTo(300);
+      expect(host.onScrolledToBottom).toHaveBeenCalledTimes(1);
+    });
+
+    it("should emit scrolledToTop once for repeated scroll events at the top", () => {
+      scrollTo(100);
+      host.onScrolledToTop.mockClear();
+
+      scrollTo(0.5);
+      scrollTo(0);
+      scrollTo(0);
+      expect(host.onScrolledToTop).toHaveBeenCalledTimes(1);
+    });
+
+    it("should emit again after leaving and returning to an edge", () => {
+      scrollTo(0);
+      host.onScrolledToBottom.mockClear();
+
+      scrollTo(300);
+      scrollTo(100);
+      scrollTo(300);
+      expect(host.onScrolledToBottom).toHaveBeenCalledTimes(2);
+    });
+
+    it("should treat a fractional scrollTop near 0 as the top", () => {
+      scrollTo(100);
+      host.onScrolledToTop.mockClear();
+
+      scrollTo(0.5);
+      fixture.detectChanges();
+
+      expect(host.onScrolledToTop).toHaveBeenCalledTimes(1);
+      expect(scrollFadeEl.classList.contains("tedi-scroll-fade--top-20")).toBe(
+        false,
+      );
     });
 
     it("should not emit scrolledToTop when in middle", () => {
@@ -330,6 +388,17 @@ describe("ScrollFadeComponent", () => {
 
       expect(contentEl).not.toBeNull();
       expect(observed).toEqual([innerEl, contentEl]);
+    });
+
+    it("should not emit again on resize while content still fits", () => {
+      host.onScrolledToTop.mockClear();
+      host.onScrolledToBottom.mockClear();
+
+      resizeCallback();
+      resizeCallback();
+
+      expect(host.onScrolledToTop).not.toHaveBeenCalled();
+      expect(host.onScrolledToBottom).not.toHaveBeenCalled();
     });
 
     it("should show the bottom fade when content grows while scrolled to the bottom", () => {
