@@ -7,8 +7,9 @@
   --tedi-table-of-contents-sticky-top: 1.5rem;
   --tedi-table-of-contents-sticky-bottom: 1.5rem;
   --tedi-table-of-contents-sticky-max-height: calc(
-    100dvh - var(--tedi-table-of-contents-sticky-top) -
-      var(--tedi-table-of-contents-sticky-bottom)
+    100dvh - var(--tedi-table-of-contents-sticky-top) - var(
+        --tedi-table-of-contents-sticky-bottom
+      )
   );
 
   display: block;
@@ -203,40 +204,4 @@
 
 .tedi-table-of-contents__bar-title {
   margin: 0;
-}
-
-.tedi-table-of-contents__sheet {
-  --tedi-table-of-contents-padding: var(--card-padding-md-default);
-
-  display: flex;
-  flex-direction: column;
-  max-height: 80dvh;
-}
-
-.tedi-table-of-contents__sheet-header {
-  display: flex;
-  flex: none;
-  gap: var(--layout-grid-gutters-16);
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--card-padding-md-default);
-  border-bottom: var(--tedi-borders-01) solid var(--card-border-primary);
-}
-
-.tedi-table-of-contents__sheet-nav {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.tedi-table-of-contents__sheet-panel {
-  width: 100%;
-  overflow-y: auto;
-  background: var(--card-background-primary);
-  border-top-left-radius: var(--modal-radius);
-  border-top-right-radius: var(--modal-radius);
-}
-
-.tedi-table-of-contents__backdrop {
-  background: var(--general-surface-overlay);
 }
