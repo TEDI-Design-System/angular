@@ -6,7 +6,13 @@ import {
   viewChild,
   input,
 } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import {
+  ComponentFixture,
+  fakeAsync,
+  flush,
+  TestBed,
+  tick,
+} from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { booleanAttribute } from "@angular/core";
 import { type CdkDragDrop, moveItemInArray } from "@angular/cdk/drag-drop";
@@ -16,7 +22,6 @@ import { TediTableColumnsMenuComponent } from "./table-columns-menu/table-column
 import { groupRowSpan } from "./row-span.utils";
 import type {
   TableFilterAction,
-  TableFilterModalData,
   TableFilterOptions,
   TablePaginationOptions,
   TableState,
@@ -34,10 +39,6 @@ import {
   BreakpointService,
   type Breakpoint,
 } from "../../../services/breakpoint/breakpoint.service";
-import { ModalService } from "../../overlay/modal/modal.service";
-import { ModalRef } from "../../overlay/modal/modal-ref";
-import { MODAL_DATA } from "../../overlay/modal/modal.types";
-import { TableFilterModalComponent } from "./table-filter-modal/table-filter-modal.component";
 
 type Translator = (...args: unknown[]) => string;
 const TRANSLATIONS: Record<string, Translator> = {
@@ -2706,9 +2707,9 @@ describe("TediTableComponent", () => {
   });
 });
 
-// ── Filter modal (below filterModalBreakpoint) ──────────────────────────────
+// ── Filter sheet (below filterModalBreakpoint) ──────────────────────────────
 
-describe("Table: filter modal", () => {
+describe("Table: filter sheet", () => {
   @Component({
     standalone: true,
     imports: [TediTableComponent, TextFieldComponent, FormFieldComponent],
@@ -2717,12 +2718,14 @@ describe("Table: filter modal", () => {
         [data]="data()"
         [columns]="columns()"
         [filterModalBreakpoint]="breakpoint()"
+        [filterModalFullscreen]="fullscreen()"
       />
       <ng-template #textFilter let-ctx>
         <tedi-form-field size="small">
           <input
             tedi-text-field
             type="text"
+            class="name-filter-input"
             [value]="ctx.value ?? ''"
             (input)="ctx.setValue($any($event.target).value)"
             aria-label="Name filter input"
@@ -2731,9 +2734,10 @@ describe("Table: filter modal", () => {
       </ng-template>
     `,
   })
-  class FilterModalHostComponent {
+  class FilterSheetHostComponent {
     readonly data = signal<Person[]>(data);
     readonly breakpoint = signal<Breakpoint | false>("sm");
+    readonly fullscreen = signal<boolean | Breakpoint>(false);
     readonly textFilterTpl =
       viewChild<TemplateRef<TediTableFilterContext<string, Person>>>(
         "textFilter",
@@ -2761,26 +2765,26 @@ describe("Table: filter modal", () => {
     currentBreakpoint() {
       return this.bp;
     }
+    // Read by the sheet for its corner radius.
+    resolveBreakpointInput<T>(value: Partial<Record<Breakpoint, T>>): T {
+      return value.xs as T;
+    }
   }
-
-  let modalOpen: jest.Mock;
 
   function setup(
     current: Breakpoint,
-  ): ComponentFixture<FilterModalHostComponent> {
-    modalOpen = jest.fn();
+  ): ComponentFixture<FilterSheetHostComponent> {
     const stub = new BreakpointServiceStub();
     stub.setBreakpoint(current);
     TestBed.configureTestingModule({
-      imports: [FilterModalHostComponent],
+      imports: [FilterSheetHostComponent],
       providers: [
         { provide: TediTranslationService, useClass: TranslationMock },
         { provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" },
         { provide: BreakpointService, useValue: stub },
-        { provide: ModalService, useValue: { open: modalOpen } },
       ],
     });
-    const fixture = TestBed.createComponent(FilterModalHostComponent);
+    const fixture = TestBed.createComponent(FilterSheetHostComponent);
     fixture.detectChanges();
     fixture.componentInstance.build();
     fixture.detectChanges();
@@ -2788,12 +2792,50 @@ describe("Table: filter modal", () => {
   }
 
   function trigger(
-    fixture: ComponentFixture<FilterModalHostComponent>,
+    fixture: ComponentFixture<FilterSheetHostComponent>,
   ): HTMLButtonElement {
     return fixture.nativeElement.querySelector(
       'button.tedi-table-header-button[aria-label="Filter Name"]',
     ) as HTMLButtonElement;
   }
+
+  function nameColumn(fixture: ComponentFixture<FilterSheetHostComponent>) {
+    return (
+      fixture.debugElement.query(By.directive(TediTableComponent))
+        .componentInstance as TediTableComponent<Person>
+    )["table"].getColumn("name")!;
+  }
+
+  function openSheet(fixture: ComponentFixture<FilterSheetHostComponent>) {
+    trigger(fixture).click();
+    fixture.detectChanges();
+    tick(16);
+    fixture.detectChanges();
+  }
+
+  function settle(fixture: ComponentFixture<FilterSheetHostComponent>) {
+    fixture.detectChanges();
+    flush();
+    fixture.detectChanges();
+  }
+
+  const panel = () => document.querySelector<HTMLElement>(".tedi-sheet__panel");
+
+  const footerButtons = () =>
+    Array.from(
+      panel()!.querySelectorAll<HTMLButtonElement>(".tedi-sheet-footer button"),
+    );
+
+  const typeFilter = (
+    fixture: ComponentFixture<FilterSheetHostComponent>,
+    value: string,
+  ) => {
+    const input =
+      panel()!.querySelector<HTMLInputElement>(".name-filter-input")!;
+    input.value = value;
+    input.dispatchEvent(new Event("input"));
+    fixture.detectChanges();
+  };
 
   afterEach(() => {
     document.body
@@ -2801,170 +2843,118 @@ describe("Table: filter modal", () => {
       .forEach((node) => node.remove());
   });
 
-  it("opens the filter in a modal below the breakpoint", () => {
+  it("opens the filter in a sheet titled by the column below the breakpoint", fakeAsync(() => {
     const fixture = setup("xs");
-    trigger(fixture).click();
-    fixture.detectChanges();
-    expect(modalOpen).toHaveBeenCalledTimes(1);
-    expect(modalOpen.mock.calls[0][0]).toBe(TableFilterModalComponent);
-    expect(modalOpen.mock.calls[0][1].data.columnLabel).toBe("Name");
-  });
+    expect(trigger(fixture).getAttribute("aria-haspopup")).toBe("dialog");
+    openSheet(fixture);
 
-  it("passes the footer actions and a cancelling context to the modal", () => {
-    const fixture = setup("xs");
-    const column = (
-      fixture.debugElement.query(By.directive(TediTableComponent))
-        .componentInstance as TediTableComponent<Person>
-    )["table"].getColumn("name")!;
-    column.setFilterValue("Anna");
-    fixture.detectChanges();
-    trigger(fixture).click();
-    fixture.detectChanges();
-
-    const data = modalOpen.mock.calls[0][1].data as TableFilterModalData;
-    expect(data.actions).toEqual([
-      { action: "clear", label: "Clear" },
-      { action: "apply", label: "Apply" },
+    const sheet = panel()!;
+    expect(sheet.getAttribute("role")).toBe("dialog");
+    const titleId = sheet.getAttribute("aria-labelledby")!;
+    expect(document.getElementById(titleId)?.textContent?.trim()).toBe("Name");
+    expect(sheet.querySelector(".name-filter-input")).not.toBeNull();
+    expect(footerButtons().map((b) => b.textContent?.trim())).toEqual([
+      "Clear",
+      "Apply",
     ]);
+    expect(
+      footerButtons().map((b) => b.classList.contains("tedi-button--primary")),
+    ).toEqual([false, true]);
 
-    const close = jest.fn();
-    data.buildContext(close).setValue("Stale draft");
-    data.buildContext(close).cancel();
-    expect(close).toHaveBeenCalledTimes(1);
-    expect(column.getFilterValue()).toBe("Anna");
-    expect(data.buildContext(close).value).toBe("Anna");
-  });
+    sheet
+      .querySelector<HTMLButtonElement>(".tedi-sheet-header__close")!
+      .click();
+    settle(fixture);
+    expect(panel()).toBeNull();
+  }));
 
-  it("uses the popover (no modal) at or above the breakpoint", () => {
+  it("applies the draft and closes the sheet", fakeAsync(() => {
+    const fixture = setup("xs");
+    openSheet(fixture);
+
+    typeFilter(fixture, "Anna");
+    footerButtons()
+      .find((b) => b.textContent?.trim() === "Apply")!
+      .click();
+    settle(fixture);
+
+    expect(nameColumn(fixture).getFilterValue()).toBe("Anna");
+    expect(panel()).toBeNull();
+  }));
+
+  it("clears the applied filter and closes the sheet", fakeAsync(() => {
+    const fixture = setup("xs");
+    nameColumn(fixture).setFilterValue("Anna");
+    fixture.detectChanges();
+    openSheet(fixture);
+
+    expect(
+      panel()!.querySelector<HTMLInputElement>(".name-filter-input")!.value,
+    ).toBe("Anna");
+    footerButtons()
+      .find((b) => b.textContent?.trim() === "Clear")!
+      .click();
+    settle(fixture);
+
+    expect(nameColumn(fixture).getFilterValue()).toBeUndefined();
+    expect(panel()).toBeNull();
+  }));
+
+  it("keeps the applied filter when dismissed without applying", fakeAsync(() => {
+    const fixture = setup("xs");
+    nameColumn(fixture).setFilterValue("Anna");
+    fixture.detectChanges();
+    openSheet(fixture);
+
+    typeFilter(fixture, "Stale draft");
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    settle(fixture);
+
+    expect(panel()).toBeNull();
+    expect(nameColumn(fixture).getFilterValue()).toBe("Anna");
+  }));
+
+  it("fills the viewport height with filterModalFullscreen", fakeAsync(() => {
+    const fixture = setup("xs");
+    fixture.componentInstance.fullscreen.set(true);
+    fixture.detectChanges();
+    openSheet(fixture);
+
+    const sheet = panel()!;
+    expect(sheet.style.minHeight).toBe("100dvh");
+    expect(sheet.classList).toContain("tedi-sheet__panel--radius-none");
+
+    sheet
+      .querySelector<HTMLButtonElement>(".tedi-sheet-header__close")!
+      .click();
+    settle(fixture);
+  }));
+
+  it("applies a breakpoint filterModalFullscreen only below it", fakeAsync(() => {
+    const fixture = setup("xs");
+    fixture.componentInstance.breakpoint.set("lg");
+    fixture.componentInstance.fullscreen.set("xs");
+    fixture.detectChanges();
+    openSheet(fixture);
+
+    expect(panel()!.style.minHeight).toBe("");
+
+    panel()!
+      .querySelector<HTMLButtonElement>(".tedi-sheet-header__close")!
+      .click();
+    settle(fixture);
+  }));
+
+  it("uses the popover (no sheet) at or above the breakpoint", fakeAsync(() => {
     const fixture = setup("lg");
     trigger(fixture).click();
     fixture.detectChanges();
-    expect(modalOpen).not.toHaveBeenCalled();
-  });
-});
-
-describe("TableFilterModalComponent", () => {
-  // Reads the modal's `context` getter without a change-detection pass, so the
-  // modal chrome (header / footer) doesn't need the full ModalService harness.
-  function createModal(draft: ReturnType<typeof signal<unknown>>) {
-    const buildContext = (close: () => void) => {
-      const ctx = {
-        get value() {
-          return draft();
-        },
-        setValue: (next: unknown) => draft.set(next),
-        apply: () => close(),
-        clear: () => {
-          draft.set(undefined);
-          close();
-        },
-        cancel: () => close(),
-        column: {},
-      } as unknown as TediTableFilterContext<unknown, unknown>;
-      (ctx as { $implicit: unknown }).$implicit = ctx;
-      return ctx;
-    };
-    TestBed.configureTestingModule({
-      providers: [
-        {
-          provide: MODAL_DATA,
-          useValue: {
-            columnLabel: "Status",
-            actions: [
-              { action: "cancel", label: "Cancel" },
-              { action: "apply", label: "Apply" },
-            ],
-            template: null,
-            buildContext,
-          },
-        },
-        { provide: ModalRef, useValue: { close: jest.fn() } },
-      ],
-    });
-    const fixture = TestBed.createComponent(TableFilterModalComponent);
-    return fixture.componentInstance as unknown as {
-      context: TediTableFilterContext<unknown, unknown>;
-    };
-  }
-
-  it("rebuilds the context on each access so value tracks the live draft", () => {
-    const draft = signal<unknown>(undefined);
-    const modal = createModal(draft);
-    // A frozen (built-once) context would return the same instance every time.
-    expect(modal.context).not.toBe(modal.context);
-  });
-
-  it("accumulates multi-value edits instead of keeping only the last", () => {
-    const draft = signal<unknown>(undefined);
-    const modal = createModal(draft);
-    // Mimic a checkbox group toggling two options, each reading the live value.
-    modal.context.setValue([...((modal.context.value as string[]) ?? []), "a"]);
-    modal.context.setValue([...((modal.context.value as string[]) ?? []), "b"]);
-    expect(draft()).toEqual(["a", "b"]);
-  });
-
-  it("renders the footer actions in order and runs each one's context method", () => {
-    @Component({
-      standalone: true,
-      template: `<ng-template #tpl />`,
-    })
-    class TemplateHostComponent {
-      readonly tpl =
-        viewChild.required<
-          TemplateRef<TediTableFilterContext<unknown, unknown>>
-        >("tpl");
-    }
-
-    const calls: string[] = [];
-    const context = {
-      value: undefined,
-      setValue: () => undefined,
-      apply: () => calls.push("apply"),
-      clear: () => calls.push("clear"),
-      cancel: () => calls.push("cancel"),
-      column: {},
-    } as unknown as TediTableFilterContext<unknown, unknown>;
-    const data: Partial<TableFilterModalData> = {
-      columnLabel: "Status",
-      actions: [
-        { action: "apply", label: "Apply" },
-        { action: "cancel", label: "Cancel" },
-        { action: "clear", label: "Clear" },
-      ],
-      buildContext: () => context,
-    };
-
-    TestBed.configureTestingModule({
-      providers: [
-        { provide: TediTranslationService, useClass: TranslationMock },
-        { provide: MODAL_DATA, useValue: data },
-        { provide: ModalRef, useValue: { close: jest.fn() } },
-      ],
-    });
-    const templateHost = TestBed.createComponent(TemplateHostComponent);
-    templateHost.detectChanges();
-    data.template = templateHost.componentInstance.tpl();
-
-    const fixture = TestBed.createComponent(TableFilterModalComponent);
-    fixture.detectChanges();
-
-    const buttons = Array.from(
-      (
-        fixture.nativeElement as HTMLElement
-      ).querySelectorAll<HTMLButtonElement>("tedi-modal-footer button"),
-    );
-    expect(buttons.map((b) => b.textContent?.trim())).toEqual([
-      "Apply",
-      "Cancel",
-      "Clear",
-    ]);
-    expect(
-      buttons.map((b) => b.classList.contains("tedi-button--primary")),
-    ).toEqual([true, false, false]);
-
-    buttons.forEach((b) => b.click());
-    expect(calls).toEqual(["apply", "cancel", "clear"]);
-  });
+    tick(16);
+    expect(panel()).toBeNull();
+    flush();
+  }));
 });
 
 // ── Keyboard column reordering tests ────────────────────────────────────────

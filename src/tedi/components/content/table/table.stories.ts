@@ -445,7 +445,7 @@ const meta: Meta<TediTableStoryArgs> = {
     },
     filterModalBreakpoint: {
       description:
-        "Below this breakpoint the column filter opens in a modal instead of the popover. Set false to always use the popover.",
+        "Below this breakpoint the column filter opens in a bottom sheet instead of the popover. Set false to always use the popover.",
       control: { type: "select" },
       options: ["xs", "sm", "md", "lg", "xl", "xxl", false],
       table: {
@@ -456,7 +456,7 @@ const meta: Meta<TediTableStoryArgs> = {
     },
     filterModalFullscreen: {
       description:
-        "Fullscreen behaviour of the filter modal: true always, false never, a breakpoint = fullscreen below it.",
+        "Whether the filter sheet fills the viewport height: true always, false never, a breakpoint = below it.",
       control: { type: "select" },
       options: [true, false, "sm", "md", "lg", "xl", "xxl"],
       table: {
@@ -2532,10 +2532,10 @@ export const Filters: Story = {
           'uses `"medium"` here, since a range value needs more room than the ' +
           'default `"small"` panel. \n\n' +
           'Below `filterModalBreakpoint` (default `"sm"`) the filter opens in a ' +
-          "**modal** instead of the popover — resize below ~576px to see it. " +
-          "`filterModalFullscreen` (default `false`) controls whether that modal " +
-          "is fullscreen; set `false` for a centered dialog, `true` or a breakpoint " +
-          "for fullscreen. Set `filterModalBreakpoint` to `false` to always use the " +
+          "**bottom sheet** instead of the popover — resize below ~576px to see it. " +
+          "`filterModalFullscreen` (default `false`) makes that sheet fill the " +
+          "viewport height: `true` always, or a breakpoint for below it. " +
+          "Set `filterModalBreakpoint` to `false` to always use the " +
           "popover. \n\n" +
           "A **tag cloud** above the table surfaces the currently active filters. " +
           "Each filter renders as one removable `tedi-tag` (labelled " +
