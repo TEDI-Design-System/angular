@@ -987,6 +987,25 @@ describe("SheetComponent", () => {
       flush();
     }));
 
+    it("points the collapse toggle chevron up", fakeAsync(() => {
+      host.collapsible.set(true);
+      openSheet();
+
+      const toggle = overlayElement.querySelector<HTMLElement>(
+        ".tedi-sheet-header__collapse-toggle",
+      )!;
+      const iconName = () =>
+        toggle
+          .querySelector(".tedi-collapse-button__icon")
+          ?.textContent?.trim();
+
+      expect(iconName()).toBe("expand_less");
+      toggle.click();
+      fixture.detectChanges();
+      expect(iconName()).toBe("expand_less");
+      flush();
+    }));
+
     it("has no collapse button unless collapsible", fakeAsync(() => {
       openSheet();
 
