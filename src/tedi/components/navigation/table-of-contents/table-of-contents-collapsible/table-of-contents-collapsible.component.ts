@@ -1,5 +1,3 @@
-import { Dialog, DialogRef } from "@angular/cdk/dialog";
-import { Overlay } from "@angular/cdk/overlay";
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -13,8 +11,6 @@ import {
   OnDestroy,
   PLATFORM_ID,
   signal,
-  TemplateRef,
-  viewChild,
   ViewEncapsulation,
 } from "@angular/core";
 import { isPlatformBrowser } from "@angular/common";
@@ -22,12 +18,16 @@ import { isPlatformBrowser } from "@angular/common";
 import { TextComponent } from "../../../base/text/text.component";
 import { CollapseButtonComponent } from "../../../buttons/collapse-button/collapse-button.component";
 import { TediTranslationService } from "../../../../services/translation/translation.service";
+import { SheetComponent } from "../../../overlay/sheet/sheet.component";
+import { SheetContentDirective } from "../../../overlay/sheet/sheet-content.directive";
+import { SheetHeaderComponent } from "../../../overlay/sheet/sheet-header/sheet-header.component";
+import { SheetBodyComponent } from "../../../overlay/sheet/sheet-body/sheet-body.component";
 import { TableOfContentsComponent } from "../table-of-contents.component";
 import { TableOfContentsItemComponent } from "../table-of-contents-item/table-of-contents-item.component";
 
 /**
  * Mobile variant of `tedi-table-of-contents`: a bottom bar that opens the list
- * in a bottom-sheet overlay. Takes the same `tedi-table-of-contents-item`
+ * in a `tedi-sheet`. Takes the same `tedi-table-of-contents-item`
  * children as the desktop card; render it on small viewports.
  *
  * It provides itself as `TableOfContentsComponent` so the projected items
@@ -37,7 +37,14 @@ import { TableOfContentsItemComponent } from "../table-of-contents-item/table-of
 @Component({
   selector: "tedi-table-of-contents-collapsible",
   standalone: true,
-  imports: [TextComponent, CollapseButtonComponent],
+  imports: [
+    TextComponent,
+    CollapseButtonComponent,
+    SheetComponent,
+    SheetContentDirective,
+    SheetHeaderComponent,
+    SheetBodyComponent,
+  ],
   templateUrl: "./table-of-contents-collapsible.component.html",
   styleUrl: "../table-of-contents.component.scss",
   encapsulation: ViewEncapsulation.None,
@@ -94,8 +101,8 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
    */
   readonly scrollContainer = input<HTMLElement>();
   /**
-   * Accessible name for the sheet's navigation landmark and dialog. Defaults to
-   * the visible title.
+   * Accessible name for the sheet's navigation landmark. Defaults to the
+   * visible title, which also names the sheet.
    */
   readonly ariaLabel = input<string>();
 
@@ -104,14 +111,9 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
     forwardRef(() => TableOfContentsItemComponent),
   );
 
-  private readonly dialog = inject(Dialog);
-  private readonly overlay = inject(Overlay);
   private readonly translations = inject(TediTranslationService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly zone = inject(NgZone);
-
-  private readonly sheet = viewChild.required<TemplateRef<unknown>>("sheet");
-  private dialogRef?: DialogRef<unknown>;
 
   readonly open = signal(false);
   /** True while the sticky bar is hidden by a scroll-down gesture. */
@@ -150,23 +152,18 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
   readonly closeLabel = this.translations.track("close");
 
   readonly title = computed(() => this.heading() || this.titleLabel());
-  /** Accessible name for the nav/dialog — the `ariaLabel` override or the title. */
+  /** Accessible name for the nav — the `ariaLabel` override or the title. */
   readonly navLabel = computed(() => this.ariaLabel() || this.title());
 
   toggle(open: boolean): void {
-    if (open) {
-      this.openSheet();
-    } else {
-      this.close();
-    }
+    this.open.set(open);
   }
 
   close(): void {
-    this.dialogRef?.close();
+    this.open.set(false);
   }
 
   ngOnDestroy(): void {
-    this.close();
     if (isPlatformBrowser(this.platformId)) {
       this.scrollTarget?.removeEventListener("scroll", this.onScroll);
     }
@@ -196,36 +193,5 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
     if ((event.target as HTMLElement).closest("a, button")) {
       this.close();
     }
-  }
-
-  private openSheet(): void {
-    if (this.dialogRef) return;
-
-    this.open.set(true);
-    this.dialogRef = this.dialog.open(this.sheet(), {
-      panelClass: "tedi-table-of-contents__sheet-panel",
-      backdropClass: "tedi-table-of-contents__backdrop",
-      hasBackdrop: true,
-      ariaModal: true,
-      ariaLabel: this.navLabel(),
-      autoFocus: "first-tabbable",
-      restoreFocus: true,
-      disableClose: true,
-      positionStrategy: this.overlay
-        .position()
-        .global()
-        .centerHorizontally()
-        .bottom("0"),
-      scrollStrategy: this.overlay.scrollStrategies.reposition(),
-    });
-
-    this.dialogRef.backdropClick?.subscribe(() => this.close());
-    this.dialogRef.keydownEvents?.subscribe((event) => {
-      if (event.key === "Escape") this.close();
-    });
-    this.dialogRef.closed.subscribe(() => {
-      this.dialogRef = undefined;
-      this.open.set(false);
-    });
   }
 }
