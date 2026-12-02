@@ -8,6 +8,7 @@
     {{ title() }}
   </span>
   <button
+    #barButton
     tedi-collapse-button
     aria-haspopup="dialog"
     expandDirection="up"
@@ -35,6 +36,7 @@
     </tedi-sheet-header>
     <tedi-sheet-body padding="none">
       <nav
+        #sheetNav
         class="tedi-table-of-contents tedi-table-of-contents__sheet"
         [class.tedi-table-of-contents--divided]="divided()"
         [attr.aria-label]="navLabel()"

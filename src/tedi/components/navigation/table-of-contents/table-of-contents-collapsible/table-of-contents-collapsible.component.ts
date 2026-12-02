@@ -4,16 +4,20 @@ import {
   Component,
   computed,
   contentChildren,
+  effect,
+  ElementRef,
   forwardRef,
   inject,
+  Injector,
   input,
   NgZone,
   OnDestroy,
   PLATFORM_ID,
   signal,
+  viewChild,
   ViewEncapsulation,
 } from "@angular/core";
-import { isPlatformBrowser } from "@angular/common";
+import { DOCUMENT, isPlatformBrowser } from "@angular/common";
 
 import { TextComponent } from "../../../base/text/text.component";
 import { CollapseButtonComponent } from "../../../buttons/collapse-button/collapse-button.component";
@@ -114,6 +118,11 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
   private readonly translations = inject(TediTranslationService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly zone = inject(NgZone);
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+
+  private readonly barButton = viewChild("barButton", { read: ElementRef });
+  private readonly sheetNav = viewChild("sheetNav", { read: ElementRef });
 
   readonly open = signal(false);
   /** True while the sticky bar is hidden by a scroll-down gesture. */
@@ -125,6 +134,16 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
   private readonly onScroll = () => this.handleScroll();
 
   constructor() {
+    // The bar button sits outside the sheet, so the sheet can't fall back to it
+    // when nothing was focused on open (e.g. a tap in Safari). Return focus to
+    // it here once it is visible again.
+    let wasOpen = false;
+    effect(() => {
+      const open = this.open();
+      if (wasOpen && !open) this.returnFocusToBar();
+      wasOpen = open;
+    });
+
     // Runs client-side only; drives the scroll-away behaviour for `hideOnScroll`.
     afterNextRender(() => {
       const target = this.scrollContainer() ?? window;
@@ -161,6 +180,25 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
 
   close(): void {
     this.open.set(false);
+  }
+
+  private returnFocusToBar(): void {
+    const panel = (
+      this.sheetNav()?.nativeElement as HTMLElement | undefined
+    )?.closest(".tedi-sheet__panel");
+
+    afterNextRender(
+      () => {
+        const active = this.document.activeElement;
+        const lost = !active || active === this.document.body;
+        if (lost || panel?.contains(active)) {
+          (this.barButton()?.nativeElement as HTMLElement | undefined)?.focus({
+            preventScroll: true,
+          });
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   ngOnDestroy(): void {

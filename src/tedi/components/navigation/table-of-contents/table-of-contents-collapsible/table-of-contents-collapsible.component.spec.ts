@@ -195,6 +195,48 @@ describe("TableOfContentsCollapsibleComponent", () => {
     expect(sheet()).toBeNull();
   }));
 
+  it("returns focus to the bar button when it was focused on open", fakeAsync(() => {
+    barButton().focus();
+    openSheet();
+    expect(
+      document
+        .querySelector(".tedi-sheet__panel")!
+        .contains(document.activeElement),
+    ).toBe(true);
+
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    fixture.detectChanges();
+    flush();
+    fixture.detectChanges();
+
+    expect(document.activeElement === barButton()).toBe(true);
+  }));
+
+  it("returns focus to the bar button when nothing was focused on open", fakeAsync(() => {
+    // A tap in Safari opens the sheet without focusing the button.
+    (document.activeElement as HTMLElement | null)?.blur();
+    openSheet();
+    expect(
+      document
+        .querySelector(".tedi-sheet__panel")!
+        .contains(document.activeElement),
+    ).toBe(true);
+
+    document
+      .querySelector<HTMLButtonElement>(
+        ".tedi-sheet-header button[tedi-collapse-button]",
+      )!
+      .click();
+    fixture.detectChanges();
+    flush();
+    fixture.detectChanges();
+
+    expect(sheet()).toBeNull();
+    expect(document.activeElement === barButton()).toBe(true);
+  }));
+
   it("falls back to the localized title when no heading is provided", () => {
     fixture.componentRef.setInput("heading", null);
     fixture.detectChanges();
