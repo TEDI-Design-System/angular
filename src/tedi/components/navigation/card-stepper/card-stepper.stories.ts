@@ -214,7 +214,7 @@ export default {
     },
     showStepList: {
       control: "boolean",
-      description: "Show the list button and the step-list modal.",
+      description: "Show the list button and the step-list sheet.",
       table: {
         type: { summary: "boolean" },
         defaultValue: { summary: "true" },
@@ -224,7 +224,7 @@ export default {
     allowJump: {
       control: "select",
       options: [true, false, "completed", "completed-or-next"],
-      description: "Which steps can be jumped to from the modal.",
+      description: "Which steps can be jumped to from the sheet.",
       table: {
         type: { summary: 'boolean | "completed" | "completed-or-next"' },
         defaultValue: { summary: "true" },
@@ -253,7 +253,7 @@ export const Default: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // The modal moves itself to document.body, so it is outside the canvas.
+    // The sheet renders in document.body, so it is outside the canvas.
     const page = within(document.body);
     const openList = canvas.getByRole("button", { name: "Ava sammud" });
 

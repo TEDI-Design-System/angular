@@ -3,10 +3,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   contentChildren,
   effect,
-  inject,
   input,
   model,
   signal,
@@ -16,22 +14,44 @@ import { NgTemplateOutlet } from "@angular/common";
 import { IconComponent } from "../../base/icon/icon.component";
 import { TextComponent } from "../../base/text/text.component";
 import { ButtonComponent } from "../../buttons/button/button.component";
-import { ModalService } from "../../overlay/modal/modal.service";
-import type { ModalRef } from "../../overlay/modal/modal-ref";
+import { SheetComponent } from "../../overlay/sheet/sheet.component";
+import { SheetContentDirective } from "../../overlay/sheet/sheet-content.directive";
+import { SheetTriggerDirective } from "../../overlay/sheet/sheet-trigger.directive";
+import { SheetHeaderComponent } from "../../overlay/sheet/sheet-header/sheet-header.component";
+import { SheetBodyComponent } from "../../overlay/sheet/sheet-body/sheet-body.component";
 import { TediTranslationPipe } from "../../../services/translation/translation.pipe";
-import { TediTranslationService } from "../../../services/translation/translation.service";
-import {
-  CardStepperListModalComponent,
-  CardStepperListModalData,
-  CardStepperListSelection,
-} from "./card-stepper-list-modal/card-stepper-list-modal.component";
 import { CardStepperStepComponent } from "./card-stepper-step/card-stepper-step.component";
+import { CardStepperSubStepComponent } from "./card-stepper-sub-step/card-stepper-sub-step.component";
 import { VerticalStepNumberComponent } from "../vertical-stepper/vertical-step-number/vertical-step-number.component";
+import { VerticalStepperComponent } from "../vertical-stepper/vertical-stepper.component";
+import { VerticalStepperItemComponent } from "../vertical-stepper/vertical-stepper-item/vertical-stepper-item.component";
 
 export type CardStepperDescriptionPosition = "top" | "bottom";
 export type CardStepperCounterPosition = "inline" | "top" | "bottom";
 export type CardStepperAllowJump = boolean | "completed" | "completed-or-next";
 export type CardStepperHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
+
+interface CardStepperListSubStep {
+  subStep: CardStepperSubStepComponent;
+  selected: boolean;
+  disabled: boolean;
+}
+
+interface CardStepperListStep {
+  step: CardStepperStepComponent;
+  /** Not available in the list: disabled, or excluded by `allowJump`. */
+  disabled: boolean;
+  /** Whether `allowJump` lets this step be picked. */
+  navigable: boolean;
+  selected: boolean;
+  opened: boolean;
+  /**
+   * Title control when the step's selectability differs from the item's own
+   * default (a button for a leaf, text for a parent), or `null` when it matches.
+   */
+  ownTitle: "button" | "text" | null;
+  subSteps: CardStepperListSubStep[];
+}
 
 @Component({
   selector: "tedi-card-stepper",
@@ -42,6 +62,13 @@ export type CardStepperHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
     ButtonComponent,
     TediTranslationPipe,
     VerticalStepNumberComponent,
+    VerticalStepperComponent,
+    VerticalStepperItemComponent,
+    SheetComponent,
+    SheetContentDirective,
+    SheetTriggerDirective,
+    SheetHeaderComponent,
+    SheetBodyComponent,
   ],
   templateUrl: "./card-stepper.component.html",
   styleUrl: "./card-stepper.component.scss",
@@ -92,13 +119,13 @@ export class CardStepperComponent {
    */
   showNavigation = input(false, { transform: booleanAttribute });
   /**
-   * Show the list button and the step-list modal.
+   * Show the list button and the step-list sheet.
    * @default true
    */
   showStepList = input(true, { transform: booleanAttribute });
   /**
    * Allow selection of any, no, completed, or completed plus the next
-   * available step in the modal, where the excluded steps show as disabled. Disabled steps
+   * available step in the sheet, where the excluded steps show as disabled. Disabled steps
    * remain unavailable. Does not restrict arrows.
    * @default true
    */
@@ -116,12 +143,6 @@ export class CardStepperComponent {
    */
   activeStep = model(0);
 
-  private readonly modalService = inject(ModalService);
-  private readonly translations = inject(TediTranslationService);
-
-  /** The step-list dialog while it is open. */
-  private listRef: ModalRef<CardStepperListSelection> | null = null;
-
   constructor() {
     // Keep `[(activeStep)]` pointing at the step actually shown, in case the
     // list shrank under it. An empty stepper has no valid index, so the model
@@ -137,15 +158,13 @@ export class CardStepperComponent {
         this.activeStep.set(normalized);
       }
     });
-
-    // The dialog renders in an overlay, so it outlives this component unless closed.
-    inject(DestroyRef).onDestroy(() => this.listRef?.close());
   }
 
   protected readonly steps = contentChildren(CardStepperStepComponent, {
     descendants: false,
   });
 
+  /** Whether the step-list sheet is open. */
   protected readonly listOpen = signal(false);
 
   protected readonly total = computed(() => this.steps().length);
@@ -203,81 +222,54 @@ export class CardStepperComponent {
     this.activeStep.set(index);
   }
 
-  protected openStepList(): void {
-    if (this.listRef) return;
+  /** The steps as the list shows them, kept current while the sheet is open. */
+  protected readonly listSteps = computed<CardStepperListStep[]>(() =>
+    this.steps().map((step, index) => {
+      const disabled = !this.isAvailableInList(index);
+      const navigable = this.isNavigable(index);
 
-    const title = this.translations.translate("card-stepper.steps");
-    this.listOpen.set(true);
+      return {
+        step,
+        disabled,
+        navigable,
+        selected: index === this.active() && !step.hasSelectedSubStep(),
+        opened: this.isOpened(step, index),
+        ownTitle: this.ownTitle(
+          disabled,
+          navigable,
+          step.subSteps().length > 0,
+        ),
+        subSteps: step.subSteps().map((subStep) => ({
+          subStep,
+          // A sub-step can only be selected while its own step is active.
+          selected: subStep.selected() && index === this.active(),
+          disabled: subStep.disabled() || disabled,
+        })),
+      };
+    }),
+  );
 
-    // The dialog answers with indices into this list, but steps may be added or
-    // removed while it is open. Keeping the components lets a selection resolve
-    // to the step the user actually saw.
-    const shown = this.steps().map((step) => ({
-      step,
-      subSteps: step.subSteps(),
-    }));
-
-    const ref = this.modalService.open<
-      CardStepperListSelection,
-      CardStepperListModalData
-    >(CardStepperListModalComponent, {
-      data: { title, steps: this.listSteps() },
-      width: "100%",
-      maxWidth: "100%",
-      position: "bottom",
-      ariaLabel: title,
-    });
-
-    this.listRef = ref;
-
-    ref.closed.subscribe((selection) => {
-      this.listRef = null;
-      this.listOpen.set(false);
-      if (!selection) return;
-
-      const picked = shown[selection.stepIndex];
-      if (!picked) return;
-
-      // Gone from the stepper while the dialog was open: nothing to select.
-      const stepIndex = this.steps().indexOf(picked.step);
-      if (stepIndex === -1) return;
-
-      if (selection.subStepIndex === undefined) {
-        if (this.isNavigable(stepIndex)) this.goTo(stepIndex);
-        return;
-      }
-
-      const subStep = picked.subSteps[selection.subStepIndex];
-
-      if (!subStep || !picked.step.subSteps().includes(subStep)) return;
-      if (subStep.disabled() || subStep.informative()) return;
-      if (!this.isAvailableInList(stepIndex)) return;
-
-      subStep.itemSelect.emit();
-    });
+  protected selectStep(index: number): void {
+    this.listOpen.set(false);
+    if (this.isNavigable(index)) this.goTo(index);
   }
 
-  /** Snapshot of the steps for the list, which renders in its own dialog. */
-  private listSteps(): CardStepperListModalData["steps"] {
-    return this.steps().map((step, index) => ({
-      title: step.title(),
-      description: step.description(),
-      completed: step.completed(),
-      error: step.error(),
-      disabled: !this.isAvailableInList(index),
-      navigable: this.isNavigable(index),
-      selected: index === this.active() && !step.hasSelectedSubStep(),
-      opened: this.isOpened(step, index),
-      subSteps: step.subSteps().map((subStep) => ({
-        title: subStep.title(),
-        completed: subStep.completed(),
-        error: subStep.error(),
-        informative: subStep.informative(),
-        // A sub-step can only be selected while its own step is active.
-        selected: subStep.selected() && index === this.active(),
-        disabled: subStep.disabled() || !this.isAvailableInList(index),
-      })),
-    }));
+  protected selectSubStep(item: CardStepperListSubStep): void {
+    this.listOpen.set(false);
+    if (item.disabled || item.subStep.informative()) return;
+
+    item.subStep.itemSelect.emit();
+  }
+
+  private ownTitle(
+    disabled: boolean,
+    navigable: boolean,
+    isParent: boolean,
+  ): CardStepperListStep["ownTitle"] {
+    if (disabled) return null;
+    if (navigable && isParent) return "button";
+    if (!navigable && !isParent) return "text";
+    return null;
   }
 
   private isNavigable(index: number): boolean {

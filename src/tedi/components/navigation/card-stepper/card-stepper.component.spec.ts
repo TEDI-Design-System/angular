@@ -14,6 +14,13 @@ import { CardStepperStepContentDirective } from "./card-stepper-step/card-steppe
 import { CardStepperSubStepComponent } from "./card-stepper-sub-step/card-stepper-sub-step.component";
 import { ModalService } from "../../overlay/modal/modal.service";
 
+/** The sheet leaves the page after its 300ms close animation. */
+const SHEET_CLOSE_MS = 350;
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 class TranslationMock {
   translate(key: string, ...args: unknown[]) {
     return args.length ? `${key}:${args.join(",")}` : key;
@@ -398,7 +405,7 @@ describe("CardStepperComponent", () => {
 
       query('[aria-haspopup="dialog"]')!.click();
       fixture.detectChanges();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await wait(20);
       fixture.detectChanges();
 
       expect(
@@ -427,11 +434,11 @@ describe("CardStepperComponent", () => {
   });
 
   describe("step list", () => {
-    // The list is a service-opened dialog now, so it only exists once asked for.
+    // The sheet renders in an overlay, so it only exists once asked for.
     async function openList(): Promise<void> {
       query('[aria-haspopup="dialog"]')!.click();
       fixture.detectChanges();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await wait(20);
       fixture.detectChanges();
     }
 
@@ -442,7 +449,7 @@ describe("CardStepperComponent", () => {
     }
 
     it("should not render the list before it is asked for", () => {
-      expect(queryModal("tedi-card-stepper-list-modal")).toBeNull();
+      expect(queryModal(".tedi-sheet__panel")).toBeNull();
     });
 
     it("should list every step once opened", async () => {
@@ -469,12 +476,13 @@ describe("CardStepperComponent", () => {
       expect(openButton.getAttribute("aria-expanded")).toBe("true");
 
       listItems()[3].querySelector("button")?.click();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      fixture.detectChanges();
+      await wait(SHEET_CLOSE_MS);
       fixture.detectChanges();
 
       expect(host.activeStep()).toBe(3);
       expect(openButton.getAttribute("aria-expanded")).toBe("false");
-      expect(queryModal("tedi-card-stepper-list-modal")).toBeNull();
+      expect(queryModal(".tedi-sheet__panel")).toBeNull();
     });
 
     it("should make no step navigable when jumping is off", async () => {
@@ -581,11 +589,12 @@ describe("CardStepperComponent", () => {
       ).toBeTruthy();
 
       title!.click();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      fixture.detectChanges();
+      await wait(SHEET_CLOSE_MS);
       fixture.detectChanges();
 
       expect(host.activeStep()).toBe(1);
-      expect(queryModal("tedi-card-stepper-list-modal")).toBeNull();
+      expect(queryModal(".tedi-sheet__panel")).toBeNull();
     });
 
     it("should defer current to a sub-step that claims it", async () => {
@@ -620,7 +629,7 @@ describe("CardStepperComponent", () => {
     it("should size the sheet to the page, not the viewport with its scrollbar", async () => {
       await openList();
 
-      const pane = queryModal("tedi-card-stepper-list-modal")!.closest(
+      const pane = queryModal(".tedi-sheet__panel")!.closest(
         ".cdk-overlay-pane",
       ) as HTMLElement;
 
@@ -669,6 +678,28 @@ describe("CardStepperComponent", () => {
       ).toBe(true);
     });
 
+    it("should keep the list button in step with the sheet when clicked while open", async () => {
+      const openButton = query('[aria-haspopup="dialog"]')!;
+      await openList();
+
+      expect(openButton.getAttribute("aria-controls")).toBe(
+        queryModal(".tedi-sheet__panel")!.id,
+      );
+
+      openButton.click();
+      fixture.detectChanges();
+      await wait(SHEET_CLOSE_MS);
+      fixture.detectChanges();
+
+      expect(openButton.getAttribute("aria-expanded")).toBe("false");
+      expect(queryModal(".tedi-sheet__panel")).toBeNull();
+
+      await openList();
+
+      expect(openButton.getAttribute("aria-expanded")).toBe("true");
+      expect(queryModal(".tedi-sheet__panel")).toBeTruthy();
+    });
+
     it("should drop the list button when disabled", () => {
       host.showStepList.set(false);
       fixture.detectChanges();
@@ -705,21 +736,18 @@ describe("CardStepperComponent inside a service-opened modal", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
 
-  it("should open the step list as its own dialog, not the surrounding one", async () => {
-    expect(
-      documentRef.body.querySelector("tedi-card-stepper-list-modal"),
-    ).toBeNull();
+  it("should open the step list as its own sheet, not inside the surrounding dialog", async () => {
+    expect(documentRef.body.querySelector(".tedi-sheet__panel")).toBeNull();
 
     (
       documentRef.body.querySelector('[aria-haspopup="dialog"]') as HTMLElement
     ).click();
     await new Promise((resolve) => setTimeout(resolve, 50));
 
-    const list = documentRef.body.querySelector(
-      "tedi-card-stepper-list-modal",
-    )!;
+    const list = documentRef.body.querySelector(".tedi-sheet__panel")!;
 
     expect(list).toBeTruthy();
+    expect(list.closest(".tedi-modal")).toBeNull();
     expect(list.querySelectorAll("tedi-vertical-stepper-item").length).toBe(2);
   });
 });
@@ -811,24 +839,20 @@ describe("CardStepperComponent destroyed with the step list open", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
 
-  it("should close the dialog instead of stranding it", async () => {
-    expect(
-      documentRef.body.querySelector("tedi-card-stepper-list-modal"),
-    ).toBeTruthy();
+  it("should close the sheet instead of stranding it", async () => {
+    expect(documentRef.body.querySelector(".tedi-sheet__panel")).toBeTruthy();
 
     await destroyStepper();
 
-    expect(
-      documentRef.body.querySelector("tedi-card-stepper-list-modal"),
-    ).toBeNull();
+    expect(documentRef.body.querySelector(".tedi-sheet__panel")).toBeNull();
   });
 
-  it("should remove the page-blocking backdrop", async () => {
-    expect(documentRef.body.querySelector(".tedi-modal-backdrop")).toBeTruthy();
+  it("should remove the page-blocking overlay", async () => {
+    expect(documentRef.body.querySelector(".tedi-sheet__overlay")).toBeTruthy();
 
     await destroyStepper();
 
-    expect(documentRef.body.querySelector(".tedi-modal-backdrop")).toBeNull();
+    expect(documentRef.body.querySelector(".tedi-sheet__overlay")).toBeNull();
   });
 });
 
@@ -895,22 +919,26 @@ describe("CardStepperComponent when the steps change while the list is open", ()
       ) as HTMLElement
     ).click();
     fixture.detectChanges();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await wait(20);
 
-    // The dialog now lists Esimene / Teine / Kolmas; drop the first one.
+    // The sheet lists Esimene / Teine / Kolmas; drop the first one.
     host.withFirst.set(false);
     fixture.detectChanges();
-    await new Promise((resolve) => setTimeout(resolve, 20));
   });
 
+  function listButton(label: string): HTMLElement | undefined {
+    return Array.from(
+      documentRef.body.querySelectorAll(".tedi-sheet__panel button"),
+    ).find((button) => button.textContent?.includes(label)) as
+      HTMLElement | undefined;
+  }
+
   async function clickInList(label: string) {
-    const control = Array.from(
-      documentRef.body.querySelectorAll("tedi-card-stepper-list-modal button"),
-    ).find((button) => button.textContent?.includes(label)) as HTMLElement;
+    const control = listButton(label);
     expect(control).toBeTruthy();
-    control.click();
+    control!.click();
     fixture.detectChanges();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await wait(SHEET_CLOSE_MS);
   }
 
   function title() {
@@ -919,21 +947,14 @@ describe("CardStepperComponent when the steps change while the list is open", ()
       ?.textContent?.trim();
   }
 
+  it("should drop a step that disappeared from the list", () => {
+    expect(listButton("Esimene")).toBeUndefined();
+  });
+
   it("should select the step the user clicked, not the one now at that index", async () => {
     await clickInList("Teine");
 
     expect(title()).toBe("Teine");
-  });
-
-  it("should ignore a step that disappeared while the list was open", async () => {
-    // Move off index 0 first, so resolving the stale index would be visible.
-    host.activeStep.set(1);
-    fixture.detectChanges();
-    expect(title()).toBe("Kolmas");
-
-    await clickInList("Esimene");
-
-    expect(title()).toBe("Kolmas");
   });
 
   it("should emit for the sub-step the user clicked", async () => {
@@ -942,32 +963,32 @@ describe("CardStepperComponent when the steps change while the list is open", ()
     expect(host.picked()).toBe("Alam kaks");
   });
 
-  it("should not emit for a sub-step disabled while the list was open", async () => {
+  it("should disable a sub-step disabled while the list is open", () => {
     host.subStepsDisabled.set(true);
     fixture.detectChanges();
 
-    await clickInList("Alam kaks");
-
+    expect(listButton("Alam kaks")).toBeUndefined();
     expect(host.picked()).toBeNull();
   });
 
-  it("should not emit for a sub-step whose step allowJump no longer permits", async () => {
+  it("should disable sub-steps whose step allowJump no longer permits", () => {
     // "Kolmas" is not active and not completed, so `completed` excludes it.
     host.allowJump.set("completed");
     fixture.detectChanges();
 
-    await clickInList("Alam üks");
-
-    expect(host.picked()).toBeNull();
+    expect(listButton("Alam üks")).toBeUndefined();
   });
 
-  it("should not navigate to a step allowJump no longer permits", async () => {
-    // "Kolmas" is not completed, so `completed` excludes it.
+  it("should disable a step allowJump no longer permits", () => {
     host.allowJump.set("completed");
     fixture.detectChanges();
 
-    await clickInList("Kolmas");
+    const kolmas = Array.from(
+      documentRef.body.querySelectorAll(
+        ".tedi-vertical-stepper__list > tedi-vertical-stepper-item",
+      ),
+    ).find((item) => item.textContent?.includes("Kolmas"))!;
 
-    expect(title()).toBe("Teine");
+    expect(kolmas.classList).toContain("tedi-vertical-stepper-item--disabled");
   });
 });

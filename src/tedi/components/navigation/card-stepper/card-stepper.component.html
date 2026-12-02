@@ -98,17 +98,105 @@
       }
 
       @if (showStepList()) {
-        <button
-          tedi-button
-          type="button"
-          variant="neutral"
-          aria-haspopup="dialog"
-          [attr.aria-expanded]="listOpen()"
-          [attr.aria-label]="'card-stepper.open-steps' | tediTranslate"
-          (click)="openStepList()"
-        >
-          <tedi-icon name="list" />
-        </button>
+        <tedi-sheet [(open)]="listOpen">
+          <button
+            tedi-button
+            tediSheetTrigger
+            type="button"
+            variant="neutral"
+            [attr.aria-label]="'card-stepper.open-steps' | tediTranslate"
+          >
+            <tedi-icon name="list" />
+          </button>
+          <ng-template tediSheetContent>
+            <tedi-sheet-header
+              closeButton
+              [title]="'card-stepper.steps' | tediTranslate"
+            />
+            <tedi-sheet-body>
+              <tedi-vertical-stepper
+                [ariaLabel]="'card-stepper.steps' | tediTranslate"
+              >
+                @for (
+                  item of listSteps();
+                  track item.step;
+                  let index = $index
+                ) {
+                  @if (item.ownTitle; as ownTitle) {
+                    <tedi-vertical-stepper-item
+                      [title]="item.step.title()"
+                      [completed]="item.step.completed()"
+                      [error]="item.step.error()"
+                      [selected]="item.selected"
+                      [opened]="item.opened"
+                    >
+                      @if (ownTitle === "button") {
+                        <button
+                          item-title
+                          type="button"
+                          [attr.aria-current]="item.selected ? 'step' : null"
+                          (click)="selectStep(index)"
+                        >
+                          {{ item.step.title() }}
+                        </button>
+                      } @else {
+                        <span
+                          item-title
+                          [attr.aria-current]="item.selected ? 'step' : null"
+                        >
+                          {{ item.step.title() }}
+                        </span>
+                      }
+                      @if (item.step.description()) {
+                        <span item-description>{{
+                          item.step.description()
+                        }}</span>
+                      }
+                      @for (sub of item.subSteps; track sub.subStep) {
+                        <tedi-vertical-stepper-item
+                          [title]="sub.subStep.title()"
+                          [completed]="sub.subStep.completed()"
+                          [error]="sub.subStep.error()"
+                          [informative]="sub.subStep.informative()"
+                          [disabled]="sub.disabled"
+                          [selected]="sub.selected"
+                          (itemSelect)="selectSubStep(sub)"
+                        />
+                      }
+                    </tedi-vertical-stepper-item>
+                  } @else {
+                    <tedi-vertical-stepper-item
+                      [title]="item.step.title()"
+                      [completed]="item.step.completed()"
+                      [error]="item.step.error()"
+                      [disabled]="item.disabled"
+                      [selected]="item.selected"
+                      [opened]="item.opened"
+                      (itemSelect)="selectStep(index)"
+                    >
+                      @if (item.step.description()) {
+                        <span item-description>{{
+                          item.step.description()
+                        }}</span>
+                      }
+                      @for (sub of item.subSteps; track sub.subStep) {
+                        <tedi-vertical-stepper-item
+                          [title]="sub.subStep.title()"
+                          [completed]="sub.subStep.completed()"
+                          [error]="sub.subStep.error()"
+                          [informative]="sub.subStep.informative()"
+                          [disabled]="sub.disabled"
+                          [selected]="sub.selected"
+                          (itemSelect)="selectSubStep(sub)"
+                        />
+                      }
+                    </tedi-vertical-stepper-item>
+                  }
+                }
+              </tedi-vertical-stepper>
+            </tedi-sheet-body>
+          </ng-template>
+        </tedi-sheet>
       }
 
       @if (showNavigation()) {
