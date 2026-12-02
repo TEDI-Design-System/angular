@@ -85,6 +85,6 @@ export interface PaginationLabels {
   pageStatus: (page: number, pageCount: number) => string;
   /** Title of the mobile page-jump sheet when `showModalTitle` is true. @default 'Select page' */
   pageTitle: string;
-  /** Title of the mobile page-size sheet when `showModalTitle` is true. @default 'Show per page' */
+  /** Title of the mobile page-size sheet when `showModalTitle` is true. @default 'Results per page' */
   pageSizeTitle: string;
 }
