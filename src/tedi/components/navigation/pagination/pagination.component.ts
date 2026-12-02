@@ -20,6 +20,7 @@ import { TediTranslationService } from "../../../services/translation/translatio
 import { BreakpointService } from "../../../services/breakpoint/breakpoint.service";
 import { SheetComponent } from "../../overlay/sheet/sheet.component";
 import { SheetContentDirective } from "../../overlay/sheet/sheet-content.directive";
+import { SheetTriggerDirective } from "../../overlay/sheet/sheet-trigger.directive";
 import { SheetHeaderComponent } from "../../overlay/sheet/sheet-header/sheet-header.component";
 import { SheetBodyComponent } from "../../overlay/sheet/sheet-body/sheet-body.component";
 import { generateUUID } from "../../../helpers/generate-uuid";
@@ -49,6 +50,7 @@ import {
     SelectComponent,
     SheetComponent,
     SheetContentDirective,
+    SheetTriggerDirective,
     SheetHeaderComponent,
     SheetBodyComponent,
     PaginationOptionPickerComponent,
@@ -497,6 +499,17 @@ export class PaginationComponent {
         this.page.set(total);
       } else if (current < 1) {
         this.page.set(1);
+      }
+    });
+
+    // Each sheet renders with its trigger, so it is destroyed when the trigger
+    // goes away. Reset its state, or it would reopen when the trigger returns.
+    effect(() => {
+      if (!this.useCompactPicker() || !this.showPager()) {
+        this.isPagePickerOpen.set(false);
+      }
+      if (!this.useCompactPicker() || !this.showPageSizeSelect()) {
+        this.isPageSizePickerOpen.set(false);
       }
     });
   }

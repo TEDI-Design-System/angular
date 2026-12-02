@@ -6,7 +6,7 @@ import {
   tick,
 } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
-import { Component, getDebugNode, signal } from "@angular/core";
+import { Component, getDebugNode, signal, WritableSignal } from "@angular/core";
 import { PaginationComponent } from "./pagination.component";
 import { PaginationOptionPickerComponent } from "./pagination-option-picker/pagination-option-picker.component";
 import { TediPaginationResultsDirective } from "./pagination-results.directive";
@@ -617,9 +617,12 @@ describe("PaginationComponent custom results slot", () => {
 });
 
 describe("PaginationComponent mobile layout", () => {
+  let compact: WritableSignal<boolean>;
+
   beforeEach(() => {
+    compact = signal(true);
     const mockBreakpointService = {
-      isBelowBreakpoint: jest.fn().mockReturnValue(signal(true)),
+      isBelowBreakpoint: jest.fn().mockReturnValue(compact),
       currentBreakpoint: jest.fn().mockReturnValue(signal("xs")),
       // Current breakpoint is "xs", so only the base + xs override apply.
       getBreakpointInputs: jest.fn((inputs) => {
@@ -891,6 +894,48 @@ describe("PaginationComponent mobile layout", () => {
     closeFromHeader();
     settle(fixture);
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  }));
+
+  it("keeps the trigger in step with the sheet when clicked while open", fakeAsync(() => {
+    const fixture = create({ pageCount: 10, page: 3 });
+    const trigger: HTMLButtonElement = fixture.nativeElement.querySelector(
+      ".tedi-pagination__mobile-trigger",
+    );
+
+    openPagePicker(fixture);
+    expect(trigger.getAttribute("aria-controls")).toBe(sheetPanel()!.id);
+
+    trigger.click();
+    settle(fixture);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(sheetPanel()).toBeNull();
+
+    openPagePicker(fixture);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(sheetPanel()).not.toBeNull();
+
+    closeFromHeader();
+    fixture.detectChanges();
+    // The reopened picker's scroll polling adds to the close timer.
+    flush(100);
+  }));
+
+  it("does not reopen a sheet left open when the layout widened", fakeAsync(() => {
+    const fixture = create({ pageCount: 10, page: 3 });
+    openPagePicker(fixture);
+
+    compact.set(false);
+    settle(fixture);
+    expect(sheetPanel()).toBeNull();
+
+    compact.set(true);
+    settle(fixture);
+    expect(sheetPanel()).toBeNull();
+    expect(
+      fixture.nativeElement
+        .querySelector(".tedi-pagination__mobile-trigger")
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
   }));
 });
 
