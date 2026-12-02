@@ -99,7 +99,13 @@ export class PaginationComponent {
    * use it when pagination sits on a non-white container.
    * @default 'white'
    */
-  readonly background = input<PaginationBackground>("white");
+  readonly backgroundColor = input<PaginationBackground | undefined>(undefined);
+
+  /**
+   * **Deprecated.** Use `backgroundColor` instead.
+   * @deprecated Use `backgroundColor` instead.
+   */
+  readonly background = input<PaginationBackground | undefined>(undefined);
 
   /**
    * Where the divider line sits relative to the pagination row.
@@ -193,7 +199,7 @@ export class PaginationComponent {
 
   /**
    * Per-breakpoint overrides for the layout inputs (`align`, `showArrowLabels`,
-   * `arrowVariant`, `dividerPosition`, `background`). Applied mobile-first: an
+   * `arrowVariant`, `dividerPosition`, `backgroundColor`). Applied mobile-first: an
    * override set here takes effect at this breakpoint and every larger one, on
    * top of the base inputs.
    */
@@ -230,6 +236,7 @@ export class PaginationComponent {
       showArrowLabels: this.showArrowLabels(),
       arrowVariant: this.arrowVariant(),
       dividerPosition: this.dividerPosition(),
+      backgroundColor: this.backgroundColor(),
       background: this.background(),
       xs: this.xs(),
       sm: this.sm(),
@@ -254,7 +261,7 @@ export class PaginationComponent {
     const inputs = this.breakpointInputs();
     const classes = [
       "tedi-pagination",
-      `tedi-pagination--bg-${inputs.background}`,
+      `tedi-pagination--bg-${inputs.backgroundColor ?? inputs.background ?? "white"}`,
       `tedi-pagination--divider-${inputs.dividerPosition}`,
       `tedi-pagination--align-${inputs.align}`,
     ];

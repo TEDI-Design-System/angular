@@ -1125,7 +1125,7 @@ describe("TediTableComponent", () => {
       );
       fixture.componentInstance.pagination.set({
         pageSize: 5,
-        background: "transparent",
+        backgroundColor: "transparent",
         dividerPosition: "none",
       });
       fixture.detectChanges();
@@ -1135,6 +1135,26 @@ describe("TediTableComponent", () => {
       ).toBe(true);
       expect(
         paginator?.classList.contains("tedi-pagination--divider-none"),
+      ).toBe(true);
+    });
+
+    it("accepts the deprecated background pagination option", () => {
+      const fixture = setupHost();
+      fixture.componentInstance.data.set(
+        Array.from({ length: 15 }, (_, i) => ({
+          id: String(i),
+          name: `Person ${i}`,
+          role: "Role",
+        })),
+      );
+      fixture.componentInstance.pagination.set({
+        pageSize: 5,
+        background: "transparent",
+      });
+      fixture.detectChanges();
+      const paginator = fixture.nativeElement.querySelector("tedi-pagination");
+      expect(
+        paginator?.classList.contains("tedi-pagination--bg-transparent"),
       ).toBe(true);
     });
 

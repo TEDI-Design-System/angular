@@ -20,6 +20,7 @@ import {
 } from "./card.utils";
 
 export type CardInputs = {
+  backgroundColor?: CardBackground;
   background?: CardBackground;
   padding?: CardPadding;
   borderRadius?: CardBorderRadius;
@@ -30,7 +31,7 @@ export type CardInputs = {
 /**
  * Card is a container for grouping related content. Compose it from
  * `tedi-card-header`, `tedi-card-content` and `tedi-card-notification` blocks.
- * `background` and `padding` set here act as defaults for all child blocks.
+ * `backgroundColor` and `padding` set here act as defaults for all child blocks.
  */
 @Component({
   selector: "tedi-card",
@@ -46,6 +47,11 @@ export type CardInputs = {
 export class CardComponent implements BreakpointInputs<CardInputs> {
   /**
    * Default background color for child content blocks.
+   */
+  backgroundColor = input<CardBackground>();
+  /**
+   * **Deprecated.** Use `backgroundColor` instead.
+   * @deprecated Use `backgroundColor` instead.
    */
   background = input<CardBackground>();
   /**
@@ -82,6 +88,7 @@ export class CardComponent implements BreakpointInputs<CardInputs> {
 
   breakpointInputs = computed(() => {
     return this.breakpointService.getBreakpointInputs<CardInputs>({
+      backgroundColor: this.backgroundColor(),
       background: this.background(),
       padding: this.padding(),
       borderRadius: this.borderRadius(),
