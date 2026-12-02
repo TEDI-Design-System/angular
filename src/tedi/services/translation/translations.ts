@@ -1930,7 +1930,7 @@ export const translationsMap = {
     ru: "Открыть шаги",
   },
   "card-stepper.steps": {
-    description: "Heading of the step-list modal",
+    description: "Heading of the step-list sheet",
     components: ["CardStepper"],
     et: "Sammud",
     en: "Steps",

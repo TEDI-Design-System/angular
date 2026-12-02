@@ -26,7 +26,7 @@ export class CardStepperStepComponent {
    */
   title = input.required<string>();
   /**
-   * Secondary text on the card and below the title in the step-list modal.
+   * Secondary text on the card and below the title in the step-list sheet.
    */
   description = input<string>();
   /**
@@ -49,7 +49,7 @@ export class CardStepperStepComponent {
    */
   disabled = input(false, { transform: booleanAttribute });
   /**
-   * Whether this step's sub-steps start expanded in the modal. Defaults to
+   * Whether this step's sub-steps start expanded in the sheet. Defaults to
    * expanded for the active step.
    */
   opened = input(undefined, {

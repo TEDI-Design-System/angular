@@ -9,7 +9,7 @@ import {
 } from "@angular/core";
 
 /**
- * Sub-step configuration for the step-list modal; renders no content itself.
+ * Sub-step configuration for the step-list sheet; renders no content itself.
  */
 @Component({
   selector: "tedi-card-stepper-sub-step",
