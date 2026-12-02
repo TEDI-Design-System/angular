@@ -251,14 +251,15 @@
                       ></button>
                     }
                     @if (shouldRenderFilterButton(header.column)) {
-                      @if (filterUsesModal()) {
+                      @if (filterUsesSheet()) {
                         <button
                           tedi-table-header-button
                           icon="filter_alt"
+                          aria-haspopup="dialog"
                           [selected]="filterIsActive(header.column)"
                           [filled]="filterIsActive(header.column)"
                           [aria-label]="filterAriaLabel(header.column)"
-                          (click)="openFilterModal(header.column)"
+                          (click)="openFilterSheet(header.column)"
                         ></button>
                       } @else {
                         <tedi-popover
@@ -706,3 +707,39 @@
     </tedi-pagination>
   </div>
 }
+
+<tedi-sheet [(open)]="filterSheetOpen">
+  <ng-template
+    tediSheetContent
+    [minHeight]="filterSheetFullscreen() ? '100dvh' : undefined"
+    [maxHeight]="filterSheetFullscreen() ? '100dvh' : undefined"
+    [radius]="filterSheetFullscreen() ? 'none' : 'default'"
+  >
+    @if (filterSheetColumn(); as col) {
+      <tedi-sheet-header closeButton [title]="resolveColumnLabel(col)" />
+      <tedi-sheet-body>
+        @if (filterTemplateFor(col); as tpl) {
+          <ng-container
+            *ngTemplateOutlet="tpl; context: filterSheetContextFor(col)"
+          />
+        }
+      </tedi-sheet-body>
+      @let sheetActions = filterActionsFor(col);
+      @if (sheetActions.length) {
+        <tedi-sheet-footer align="right">
+          @for (action of sheetActions; track action) {
+            <button
+              tedi-button
+              size="small"
+              type="button"
+              [variant]="action === 'apply' ? 'primary' : 'secondary'"
+              (click)="filterSheetContextFor(col)[action]()"
+            >
+              {{ filterActionLabel(action) }}
+            </button>
+          }
+        </tedi-sheet-footer>
+      }
+    }
+  </ng-template>
+</tedi-sheet>
