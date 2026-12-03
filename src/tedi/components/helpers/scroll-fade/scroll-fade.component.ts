@@ -121,9 +121,10 @@ export class ScrollFadeComponent implements AfterViewInit, OnDestroy {
     clientHeight: number,
   ): void {
     // 1px tolerance on both edges: zoomed or high-DPI screens can stop a
-    // fraction of a pixel away from the edge.
+    // fraction of a pixel away from the edge. Both checks are one-sided so
+    // rubber-band overscroll past an edge (WebKit) still counts as that edge.
     const atTop = scrollTop <= 1;
-    const atBottom = Math.abs(scrollHeight - scrollTop - clientHeight) <= 1;
+    const atBottom = scrollHeight - scrollTop - clientHeight <= 1;
 
     // Emit only when an edge is reached, not on every scroll or resize while
     // already there.

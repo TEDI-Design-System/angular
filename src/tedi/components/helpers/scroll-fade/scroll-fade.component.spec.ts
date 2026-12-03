@@ -273,6 +273,36 @@ describe("ScrollFadeComponent", () => {
       expect(host.onScrolledToTop).toHaveBeenCalledTimes(1);
     });
 
+    it("should emit scrolledToBottom once when overscrolling past the bottom", () => {
+      scrollTo(0);
+      host.onScrolledToBottom.mockClear();
+
+      scrollTo(300);
+      scrollTo(303);
+      fixture.detectChanges();
+      expect(
+        scrollFadeEl.classList.contains("tedi-scroll-fade--bottom-20"),
+      ).toBe(false);
+
+      scrollTo(300);
+      expect(host.onScrolledToBottom).toHaveBeenCalledTimes(1);
+    });
+
+    it("should emit scrolledToTop once when overscrolling past the top", () => {
+      scrollTo(100);
+      host.onScrolledToTop.mockClear();
+
+      scrollTo(0);
+      scrollTo(-3);
+      fixture.detectChanges();
+      expect(scrollFadeEl.classList.contains("tedi-scroll-fade--top-20")).toBe(
+        false,
+      );
+
+      scrollTo(0);
+      expect(host.onScrolledToTop).toHaveBeenCalledTimes(1);
+    });
+
     it("should emit again after leaving and returning to an edge", () => {
       scrollTo(0);
       host.onScrolledToBottom.mockClear();
