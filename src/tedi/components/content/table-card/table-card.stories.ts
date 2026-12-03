@@ -25,11 +25,11 @@ import { SelectComponent } from "../../form/select/select.component";
 import { TextFieldComponent } from "../../form/text-field/text-field.component";
 import { TimeFieldComponent } from "../../form/time-field/time-field.component";
 import { StatusBadgeComponent } from "../../tags/status-badge/status-badge.component";
-import { CardComponent } from "../card/card.component";
 import { TableCardActionsComponent } from "./table-card-actions/table-card-actions.component";
 import { TableCardEndSlotDirective } from "./table-card-end-slot.directive";
 import { TableCardGroupComponent } from "./table-card-group/table-card-group.component";
 import { TableCardRowComponent } from "./table-card-row/table-card-row.component";
+import { TableCardStackComponent } from "./table-card-stack/table-card-stack.component";
 import { TableCardSummaryComponent } from "./table-card-summary/table-card-summary.component";
 import { TableCardComponent } from "./table-card.component";
 
@@ -53,9 +53,9 @@ export default {
         TableCardComponent,
         TableCardRowComponent,
         TableCardGroupComponent,
-        CardComponent,
         TableCardSummaryComponent,
         TableCardActionsComponent,
+        TableCardStackComponent,
         TableCardEndSlotDirective,
         StatusBadgeComponent,
         ButtonComponent,
@@ -381,8 +381,8 @@ export const SimpleCard: Story = {
 /**
  * Use `tedi-table-card-actions` for footer buttons and `selectable` for a checkbox
  * in the header. Row values can also contain interactive content, such as the
- * location dropdown shown here. The selectable cards share an existing
- * `tedi-card` container, with joining styles local to this example.
+ * location dropdown shown here. `tedi-table-card-stack` joins the selectable
+ * cards into one outlined block.
  */
 type BookingDraft = {
   dateRange: { from: Date; to?: Date };
@@ -399,27 +399,6 @@ type BookingHost = {
 
 export const WithActions: Story = {
   render: () => ({
-    styles: [
-      `
-        .tedi-table-card-selection-example {
-          overflow: hidden;
-        }
-
-        .tedi-table-card-selection-example > .tedi-table-card + .tedi-table-card {
-          border-top: 1px solid var(--card-border-primary);
-        }
-
-        :host ::ng-deep .tedi-table-card-selection-example > .tedi-table-card > .tedi-table-card__card {
-          border: 0;
-          border-radius: 0;
-
-          --tedi-card-inner-radius-tl: 0;
-          --tedi-card-inner-radius-tr: 0;
-          --tedi-card-inner-radius-br: 0;
-          --tedi-card-inner-radius-bl: 0;
-        }
-      `,
-    ],
     props: {
       selected: [false, false, false],
       editing: false,
@@ -575,7 +554,7 @@ export const WithActions: Story = {
           </tedi-table-card-actions>
         </tedi-table-card>
 
-        <tedi-card class="tedi-table-card-selection-example" [padding]="0">
+        <tedi-table-card-stack>
           <tedi-table-card
             title="Meelis Mägi"
             titleModifiers="h6"
@@ -620,7 +599,7 @@ export const WithActions: Story = {
               <tedi-status-badge color="success" text="Kehtiv" />
             </div>
           </tedi-table-card>
-        </tedi-card>
+        </tedi-table-card-stack>
 
         <tedi-table-card layout="vertical">
           <div tedi-table-card-row label="Periood" value="01.02 - 14.01.2024"></div>
