@@ -400,6 +400,9 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   becomes the card's own footer. The card and each of its groups can have one each.
 - **A `tedi-table-card-group` inherits every layout input it does not set itself.** Set one on the
   group only when it should differ from the card.
+- **Put `tedi-table-card`s directly inside `tedi-table-card-stack` to join them.** The stack merges
+  the borders of its direct child cards only, so a wrapper element around a card keeps it separate.
+  Do not add spacing between the children.
 
 ### Choosing the right component
 
