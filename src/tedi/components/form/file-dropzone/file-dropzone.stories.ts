@@ -26,23 +26,58 @@ import { IconComponent } from "../../base/icon/icon.component";
 import { ProgressBarComponent } from "../../loader/progress-bar/progress-bar.component";
 import { TextComponent } from "../../base/text/text.component";
 import { LabelComponent } from "../../content/label/label.component";
-import { FormFieldComponent } from "../form-field/form-field.component";
 import { TooltipComponent } from "../../overlay/tooltip/tooltip.component";
 import { TooltipTriggerComponent } from "../../overlay/tooltip/tooltip-trigger/tooltip-trigger.component";
 import { TooltipContentComponent } from "../../overlay/tooltip/tooltip-content/tooltip-content.component";
+import { TagComponent } from "../../tags/tag/tag.component";
+import { VerticalSpacingDirective } from "../../../directives/vertical-spacing/vertical-spacing.directive";
+
+const MAX_SIZE = 30 * 1024 ** 2;
 
 const STATES = [
   { id: "Default", label: "Default" },
   { id: "Hover", label: "Hover" },
   { id: "Active", label: "Active" },
+  { id: "Focus", label: "Focus" },
+  { id: "DropOver", label: "Drop over", dropOver: true },
   {
     id: "Error",
     label: "Error",
     error: "Fail on liiga suur. Valige mõni teine fail või vähendage suurust.",
   },
-  { id: "DropOver", label: "Drop over", dropOver: true },
   { id: "Disabled", label: "Disabled", disabled: true },
-  { id: "Focus", label: "Focus" },
+];
+
+const UPLOAD_FLOW: {
+  label: string;
+  examples: { dropOver?: boolean; files: FileDropzoneFile[] }[];
+}[] = [
+  { label: "Default", examples: [{ files: [] }] },
+  { label: "Adding files", examples: [{ dropOver: true, files: [] }] },
+  {
+    label: "Files added",
+    examples: [
+      {
+        files: [
+          { id: "1", name: "Kodukülastusakt_Triin.pdf" },
+          { id: "2", name: "Kodukülastusakt_Triin_2.pdf" },
+        ],
+      },
+      {
+        files: [
+          {
+            id: "1",
+            name: "Kodukülastusakt_Triin.pdf",
+            isValid: false,
+            error: "Failiformaat ei ole lubatud",
+          },
+          { id: "2", name: "Kodukülastusakt_Triin_2.pdf" },
+          { id: "3", name: "Kodukülastusakt_Triin_3.pdf" },
+          { id: "4", name: "Kodukülastusakt_Triin.png" },
+        ],
+      },
+    ],
+  },
 ];
 
 /**
@@ -102,7 +137,7 @@ class StoryRejectedDropDirective implements AfterViewInit {
 }
 
 /**
- * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.75.90?node-id=11335-185781&m=dev" target="_blank">Figma ↗</a><br />
+ * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.114.107?node-id=12457-128384&m=dev" target="_blank">Figma ↗</a><br />
  * <a href="https://www.tedi.ee/1ee8444b7/p/70876f-file-dropzone" target="_blank">Zeroheight ↗</a>
  */
 export default {
@@ -124,10 +159,11 @@ export default {
         ColComponent,
         TextComponent,
         LabelComponent,
-        FormFieldComponent,
         TooltipComponent,
         TooltipTriggerComponent,
         TooltipContentComponent,
+        TagComponent,
+        VerticalSpacingDirective,
         StoryDropOverDirective,
         StoryRejectedDropDirective,
       ],
@@ -162,7 +198,7 @@ export default {
     },
     required: {
       description:
-        "Announces the field as required. The zone is a button, which ARIA gives no `aria-required`, so the word joins its accessible name — mark the `tedi-label` `[required]` too for the asterisk.",
+        "Announces the field as required; pair it with a visible `tedi-label` marked `[required]`, which draws the asterisk.",
       control: "boolean",
       table: {
         category: "inputs",
@@ -202,7 +238,7 @@ export default {
     },
     duplicates: {
       description:
-        "What happens when a file the list already holds is picked again: `skip` leaves the list alone, `rename` keeps both, `replace` swaps them.",
+        "What happens when a listed file is picked again: `skip` leaves the list alone, `rename` keeps both, `replace` swaps them. A single-file zone always skips.",
       control: "inline-radio",
       options: ["skip", "rename", "replace"],
       table: {
@@ -223,7 +259,7 @@ export default {
     },
     keepRejectedFiles: {
       description:
-        "Keeps rejected files in the list, each carrying its own reason, instead of discarding them and summarising every rejection under the dropzone.",
+        "Keeps rejected files in the list, each carrying its own reason, unless one would replace a valid file in a single-file zone.",
       control: "boolean",
       table: {
         category: "inputs",
@@ -289,7 +325,8 @@ export default {
       },
     },
     fileRemove: {
-      description: "Emits the file the user removed.",
+      description:
+        "Emits each file that leaves the list, whether removed or replaced by a selection, so its upload can be aborted.",
       table: { category: "outputs", type: { summary: "FileDropzoneFile" } },
     },
     filesChange: {
@@ -314,7 +351,98 @@ export default {
 type Story = StoryObj<FileDropzoneComponent>;
 
 export const Default: Story = {
+  args: { maxSize: MAX_SIZE },
   parameters: { controls: { disable: false } },
+};
+
+/**
+ * Label the dropzone with a sibling `tedi-label` whose `for` matches `inputId`,
+ * not by wrapping it in `tedi-form-field`. A required dropzone needs a visible
+ * label marked `[required]`.
+ */
+export const WithLabel: Story = {
+  name: "With label",
+  args: { inputId: "avaldus", maxSize: MAX_SIZE, required: true },
+  render: (args) => ({
+    props: { ...args },
+    template: `
+      <div style="max-width: 420px">
+        <label tedi-label for="avaldus" [required]="true">Avalduse failid</label>
+        <tedi-file-dropzone ${argsToTemplate(args)} />
+      </div>
+    `,
+  }),
+};
+
+export const States: Story = {
+  parameters: {
+    // The states live on the drop zone, not on the component host, and the addon
+    // only rewrites a pseudo-class to a class on the styled element itself — so
+    // every selector has to reach the zone. It is also the focusable element:
+    // the file input is `display: none` and out of the tab order.
+    pseudo: {
+      hover: "#Hover .tedi-file-dropzone__zone",
+      active: "#Active .tedi-file-dropzone__zone",
+      focusVisible: "#Focus .tedi-file-dropzone__zone",
+    },
+  },
+  render: () => ({
+    props: { STATES, maxSize: MAX_SIZE },
+    template: `
+      <tedi-row class="example-list" [cols]="1">
+        @for (state of STATES; track state.id) {
+          <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center" class="padding-14-16" [class.border-bottom]="!$last">
+            <tedi-col width="1">
+              <tedi-tag type="secondary">{{ state.label }}</tedi-tag>
+            </tedi-col>
+            <tedi-col width="5">
+              <div style="max-width: 420px">
+                <tedi-file-dropzone
+                  [id]="state.id"
+                  [inputId]="state.id + '-input'"
+                  [maxSize]="maxSize"
+                  [disabled]="!!state.disabled"
+                  [error]="state.error"
+                  [storyDropOver]="!!state.dropOver"
+                />
+              </div>
+            </tedi-col>
+          </tedi-row>
+        }
+      </tedi-row>
+    `,
+  }),
+};
+
+export const UploadFlow: Story = {
+  name: "Upload flow",
+  render: () => ({
+    props: { UPLOAD_FLOW, maxSize: MAX_SIZE },
+    template: `
+      <tedi-row class="example-list" [cols]="1">
+        @for (step of UPLOAD_FLOW; track step.label; let stepIndex = $index) {
+          <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center" class="padding-14-16" [class.border-bottom]="!$last">
+            <tedi-col width="1">
+              <tedi-tag type="secondary">{{ step.label }}</tedi-tag>
+            </tedi-col>
+            <tedi-col width="5">
+              <div style="max-width: 420px" [tediVerticalSpacing]="1">
+                @for (example of step.examples; track $index) {
+                  <tedi-file-dropzone
+                    [inputId]="'flow-' + stepIndex + '-' + $index"
+                    multiple
+                    [maxSize]="maxSize"
+                    [files]="example.files"
+                    [storyDropOver]="!!example.dropOver"
+                  />
+                }
+              </div>
+            </tedi-col>
+          </tedi-row>
+        }
+      </tedi-row>
+    `,
+  }),
 };
 
 /**
@@ -323,6 +451,7 @@ export const Default: Story = {
  * `false` when the same information is already shown elsewhere.
  */
 export const WithHint: Story = {
+  name: "With hint",
   args: {
     accept: ".jpg,.png,.pdf",
     maxSize: 1024 ** 2,
@@ -341,36 +470,6 @@ export const Multiple: Story = {
       { id: "3", name: "report_2.pdf" },
     ],
   },
-};
-
-export const WithFileSize: Story = {
-  args: {
-    multiple: true,
-    showFileSize: true,
-    files: [
-      { id: "1", name: "arve_2026_06.pdf", size: 1_200_000 },
-      { id: "2", name: "aastaaruanne_2025.pdf", size: 5_400_000 },
-    ],
-  },
-};
-
-/**
- * A `tedi-label` whose `for` matches `inputId` names the field, and the
- * dropzone announces it ahead of its own instructions. The label is a sibling:
- * wrapping the dropzone in `tedi-form-field` would put projected feedback after
- * the file list instead of under the zone.
- */
-export const WithLabel: Story = {
-  args: { inputId: "avaldus", maxSize: 30 * 1024 ** 2, required: true },
-  render: (args) => ({
-    props: { ...args },
-    template: `
-      <div style="max-width: 420px">
-        <label tedi-label for="avaldus" [required]="true">Avalduse failid</label>
-        <tedi-file-dropzone ${argsToTemplate(args)} />
-      </div>
-    `,
-  }),
 };
 
 /**
@@ -437,6 +536,7 @@ export const KeepingRejectedFiles: Story = {
  * allowed types. Pick a file with a space in its name to try it.
  */
 export const WithValidator: Story = {
+  name: "With validator",
   render: () => ({
     props: {
       files: [],
@@ -458,6 +558,18 @@ export const WithValidator: Story = {
   }),
 };
 
+export const WithFileSize: Story = {
+  name: "With file size",
+  args: {
+    multiple: true,
+    showFileSize: true,
+    files: [
+      { id: "1", name: "arve_2026_06.pdf", size: 1_200_000 },
+      { id: "2", name: "aastaaruanne_2025.pdf", size: 5_400_000 },
+    ],
+  },
+};
+
 /**
  * An `*tediFileDropzoneFile` template replaces the built-in attachment row. It
  * receives each file along with `remove`, `removeLabel` and `removeIcon`, so a
@@ -469,6 +581,7 @@ export const WithValidator: Story = {
  * template renders them.
  */
 export const WithCustomFileTemplate: Story = {
+  name: "With custom file template",
   render: () => {
     const files: FileDropzoneFile[] = [
       { id: "1", name: "arve_2026_06.pdf", size: 1_200_000 },
@@ -519,46 +632,6 @@ export const WithCustomFileTemplate: Story = {
   },
 };
 
-export const States: Story = {
-  parameters: {
-    // The states live on the drop zone, not on the component host, and the addon
-    // only rewrites a pseudo-class to a class on the styled element itself — so
-    // every selector has to reach the zone. It is also the focusable element:
-    // the file input is `display: none` and out of the tab order.
-    pseudo: {
-      hover: "#Hover .tedi-file-dropzone__zone",
-      active: "#Active .tedi-file-dropzone__zone",
-      focusVisible: "#Focus .tedi-file-dropzone__zone",
-    },
-  },
-  render: () => ({
-    props: { STATES },
-    template: `
-      <tedi-row [cols]="1" [gapY]="4">
-        @for (state of STATES; track state.id) {
-          <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center">
-            <tedi-col width="1">
-              <p tedi-text modifiers="bold">{{ state.label }}</p>
-            </tedi-col>
-            <tedi-col width="5">
-              <div style="max-width: 420px">
-                <tedi-file-dropzone
-                  [id]="state.id"
-                  [inputId]="state.id + '-input'"
-                  [maxSize]="30 * 1024 ** 2"
-                  [disabled]="!!state.disabled"
-                  [error]="state.error"
-                  [storyDropOver]="!!state.dropOver"
-                />
-              </div>
-            </tedi-col>
-          </tedi-row>
-        }
-      </tedi-row>
-    `,
-  }),
-};
-
 /**
  * Rejected files stay in the value with `isValid: false`, so the control holds
  * what the user picked rather than a silently filtered subset. The dropzone
@@ -567,6 +640,7 @@ export const States: Story = {
  * uploading.
  */
 export const WithReactiveForms: Story = {
+  name: "With reactive forms",
   render: () => {
     const control = new FormControl<FileDropzoneFile[]>([], {
       nonNullable: true,

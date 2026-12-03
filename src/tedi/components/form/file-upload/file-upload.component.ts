@@ -18,6 +18,7 @@ import {
   OnInit,
   output,
   signal,
+  untracked,
   viewChild,
   ViewEncapsulation,
 } from "@angular/core";
@@ -29,14 +30,12 @@ import {
   ValidationErrors,
   Validator,
 } from "@angular/forms";
-import {
-  ToastAnnouncerService,
-  ToastPoliteness,
-} from "../../../services/toast/toast-announcer.service";
+import { ToastAnnouncerService } from "../../../services/toast/toast-announcer.service";
 import { TediTranslationService } from "../../../services/translation/translation.service";
 import { BreakpointService } from "../../../services/breakpoint/breakpoint.service";
 import { generateUUID } from "../../../helpers/generate-uuid";
 import { formatFileSize } from "../../../utils/file.util";
+import { uploadResultsMessage, UploadStates } from "./upload-results";
 import { IconComponent } from "../../base/icon/icon.component";
 import { ButtonComponent } from "../../buttons/button/button.component";
 import { ClosingButtonComponent } from "../../buttons/closing-button/closing-button.component";
@@ -71,8 +70,8 @@ let fileUploadIdCounter = 0;
 
 /**
  * Closing the file dialog leaves the screen reader busy, and a message inserted
- * during it is dropped rather than queued — even an assertive one. Kept private
- * so it stays out of the published API; the spec mirrors it.
+ * during it is dropped rather than queued. Kept private so it stays out of the
+ * published API; the spec mirrors it.
  */
 const ADD_ANNOUNCE_DELAY = 300;
 
@@ -148,6 +147,11 @@ export class FileUploadComponent
     viewChild<ElementRef<HTMLInputElement>>("fileInput");
   private readonly addButton = viewChild("addButton", { read: ElementRef });
   private addAnnounceTimeout?: ReturnType<typeof setTimeout>;
+  private readonly uploadStates: UploadStates = new Map();
+  /** The selection result waiting out the file dialog, if one is. */
+  private pendingSelection?: string;
+  /** Upload results that arrived during that wait. */
+  private pendingResults: string[] = [];
 
   /**
    * Selected files, and the value of a bound form control. Bind a stable
@@ -187,8 +191,8 @@ export class FileUploadComponent
    */
   readonly multiple = input(false, { transform: booleanAttribute });
   /**
-   * Keeps rejected files in the list, marked invalid, instead of discarding
-   * them.
+   * Keeps rejected files in the list, marked invalid, unless one would replace
+   * a valid file in a single-file field.
    * @default false
    */
   readonly keepRejectedFiles = input(false, { transform: booleanAttribute });
@@ -262,8 +266,9 @@ export class FileUploadComponent
    */
   protected readonly labelId = signal<string | undefined>(undefined);
   /**
-   * Summarises the rejections from the last selection. Discarded files are no
-   * longer listed, so this is the only record of why they were refused.
+   * Summarises the rejected files of the last selection that are not listed:
+   * discarded ones, and ones a single-file field kept out to hold on to a valid
+   * file. This is the only record of why they were refused.
    */
   private readonly selectionError = signal<string | undefined>(undefined);
   /** Why each rejected file was refused, kept for as long as it is listed. */
@@ -278,12 +283,16 @@ export class FileUploadComponent
    * removal or reset. A file the consumer has since marked valid drops out.
    */
   protected readonly rejectionError = computed(() => {
-    if (!this.keepRejectedFiles()) return this.selectionError();
+    const listed = this.keepRejectedFiles()
+      ? this.rejectionSummary(
+          this.files().flatMap((file) =>
+            file.isValid === false ? (this.fileRejections.get(file) ?? []) : [],
+          ),
+        )
+      : undefined;
 
-    return this.rejectionSummary(
-      this.files().flatMap((file) =>
-        file.isValid === false ? (this.fileRejections.get(file) ?? []) : [],
-      ),
+    return (
+      [listed, this.selectionError()].filter(Boolean).join(". ") || undefined
     );
   });
   private readonly fallbackId = `tedi-file-upload-${fileUploadIdCounter++}`;
@@ -356,6 +365,7 @@ export class FileUploadComponent
 
   protected readonly addLabel = this.translations.track("file-upload.add");
   protected readonly clearLabel = this.translations.track("clear");
+  protected readonly removeLabel = this.translations.track("remove");
   protected readonly failedLabel =
     this.translations.track("file-upload.failed");
 
@@ -430,6 +440,19 @@ export class FileUploadComponent
   private onTouched: () => void = () => {};
 
   constructor() {
+    effect(() => {
+      const files = this.files();
+
+      untracked(() => {
+        const message = uploadResultsMessage(
+          this.uploadStates,
+          files,
+          (key, ...args) => this.translations.translate(key, ...args),
+        );
+        if (message) this.announceUploadResult(message);
+      });
+    });
+
     effect(() => {
       const ids = this.feedbackIds();
       this.describedBy.set(
@@ -637,16 +660,32 @@ export class FileUploadComponent
     } else if (kept.length) {
       // No trim to report, unlike the dropzone: the picker returns one file
       // when `multiple` is off, and nothing can be dropped on this field.
+      const [single] = kept;
       const replaced = this.files();
-      this.commit([kept[0]]);
-      replaced.forEach((file) => this.fileRemove.emit(file));
+
+      // A rejected pick never takes the place of a valid file: the user would
+      // be left with nothing usable, and `fileRemove` could delete a good upload.
+      if (single.isValid || !replaced.some((file) => file.isValid !== false)) {
+        this.commit([single]);
+        replaced.forEach((file) => this.fileRemove.emit(file));
+      }
     }
+
+    const current = this.files();
+    this.selectionError.set(
+      this.rejectionSummary(
+        candidates.flatMap((file) =>
+          !file.isValid && !current.includes(file)
+            ? (this.fileRejections.get(file) ?? [])
+            : [],
+        ),
+      ),
+    );
 
     const messages: string[] = [];
 
     // Announced: only what this selection rejected, not every kept file again.
     const rejection = this.rejectionSummary(rejections);
-    this.selectionError.set(rejection);
     if (rejection) messages.push(rejection);
 
     if (duplicates.length) {
@@ -659,7 +698,7 @@ export class FileUploadComponent
       );
     }
 
-    const added = kept.filter((file) => file.isValid);
+    const added = kept.filter((file) => file.isValid && current.includes(file));
 
     if (added.length) {
       messages.push(
@@ -670,16 +709,28 @@ export class FileUploadComponent
       );
     }
 
-    // Assertive and delayed, because the file dialog buries this twice over:
-    // closing it leaves the screen reader reading the add button for seconds,
-    // so a polite message never gets spoken, and an assertive one inserted too
-    // early is lost in the transition. Removal needs neither — no dialog is
-    // involved there.
+    // Delayed, because a message inserted while the file dialog closes is lost
+    // in the transition. Polite, so it does not cut off the name of the control
+    // that receives focus. Removal needs no delay — no dialog is involved there.
     clearTimeout(this.addAnnounceTimeout);
+    this.pendingSelection = messages.join(". ");
     this.addAnnounceTimeout = setTimeout(
-      () => this.announce(messages.join(". "), "assertive"),
+      () => this.announce(this.pendingSelection ?? ""),
       ADD_ANNOUNCE_DELAY,
     );
+  }
+
+  /**
+   * An upload result waits behind a selection result still waiting out the file
+   * dialog. It is queued apart from it, so a newer selection or a removal
+   * replaces the selection text only.
+   */
+  private announceUploadResult(message: string): void {
+    if (this.pendingSelection === undefined) {
+      this.announce(message);
+    } else {
+      this.pendingResults.push(message);
+    }
   }
 
   /**
@@ -696,8 +747,12 @@ export class FileUploadComponent
     for (const { name, reasons, message } of rejections) {
       const quoted = `'${name}'`;
       reasons.forEach((reason) => builtIn[reason].push(quoted));
-      if (message)
-        custom.set(message, [...(custom.get(message) ?? []), quoted]);
+      if (message) {
+        const names = custom.get(message);
+
+        if (names) names.push(quoted);
+        else custom.set(message, [quoted]);
+      }
     }
 
     return (
@@ -760,11 +815,16 @@ export class FileUploadComponent
    * `multiple` is off and the file is replaced — and a live region updated in
    * the same breath as the subtree around it is dropped by screen readers.
    *
-   * Every announcement supersedes a pending "added": letting that one fire
-   * afterwards would read the two in the wrong order.
+   * A removal supersedes a pending selection result: letting that one fire
+   * afterwards would read the two in the wrong order. Upload results queued
+   * behind it are still read.
    */
-  private announce(text: string, politeness: ToastPoliteness = "polite"): void {
+  private announce(text: string): void {
+    const message = [text, ...this.pendingResults].filter(Boolean).join(". ");
+
     clearTimeout(this.addAnnounceTimeout);
-    this.announcer.announce(text, politeness);
+    this.pendingSelection = undefined;
+    this.pendingResults = [];
+    this.announcer.announce(message, "polite");
   }
 }

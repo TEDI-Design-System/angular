@@ -79,7 +79,7 @@
               (click)="clearFiles()"
             >
               <tedi-icon name="close" [size]="18" color="inherit" />
-              {{ clearLabel() }}
+              {{ removeLabel() }}
             </button>
           } @else {
             <button
@@ -105,6 +105,7 @@
         [size]="isStacked() ? 'default' : 'small'"
         [disabled]="disabled()"
         [attr.aria-labelledby]="addLabelledBy()"
+        [attr.aria-invalid]="invalid() || null"
         [attr.aria-describedby]="describedBy.attribute()"
         (click)="openPicker()"
         (blur)="handleBlur()"

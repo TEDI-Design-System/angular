@@ -22,6 +22,8 @@ export interface FileDropzoneFile extends Partial<File> {
   /**
    * Whether an upload is in flight for this file. Left to the consumer to set
    * and clear — the dropzone only selects files, it does not upload them.
+   * Clearing it announces the file as uploaded, or as failed if it is invalid
+   * by then.
    */
   isLoading?: boolean;
   /**
@@ -52,6 +54,7 @@ export interface FileDropzoneFile extends Partial<File> {
  * - `replace` — swap the listed file for the newcomer.
  *
  * `rename` and `replace` match on the file name alone, since the collision
- * they resolve is the one the user sees in the list.
+ * they resolve is the one the user sees in the list. A single-file zone has no
+ * such list, so it always skips.
  */
 export type FileDropzoneDuplicates = "skip" | "rename" | "replace";
