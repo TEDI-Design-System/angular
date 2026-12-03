@@ -1,5 +1,6 @@
 import {
   afterNextRender,
+  ApplicationRef,
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
@@ -118,6 +119,7 @@ export class SheetComponent implements OnDestroy {
    */
   readonly role = input<SheetRole>("dialog");
 
+  private readonly appRef = inject(ApplicationRef);
   private readonly overlay = inject(Overlay);
   private readonly viewContainerRef = inject(ViewContainerRef);
   private readonly focusTrapFactory = inject(FocusTrapFactory);
@@ -298,7 +300,8 @@ export class SheetComponent implements OnDestroy {
         : this.overlay.scrollStrategies.noop(),
     );
 
-    this.status.set("initial");
+    // Reopened while still closing: slide back from where it is instead of from the bottom.
+    this.status.set(this.status() === "close" ? "open" : "initial");
 
     afterNextRender(
       () => {
@@ -408,6 +411,9 @@ export class SheetComponent implements OnDestroy {
         return;
       }
       this.close();
+      // Records the closed state in the host's `[(open)]` binding before the clicked
+      // element's own handler runs, so a button that sets `open` back to true reopens the sheet.
+      this.appRef.tick();
     });
 
     this.overlayRef = overlayRef;
