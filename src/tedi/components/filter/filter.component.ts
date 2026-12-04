@@ -166,6 +166,11 @@ export class FilterComponent implements ControlValueAccessor {
    * @default false
    */
   readonly disabled = input<boolean>(false);
+  /**
+   * Max height of the option list, which scrolls when taller. Numbers are px.
+   * @default --form-select-area-max-height
+   */
+  readonly maxHeight = input<number | string | undefined>(undefined);
 
   readonly dropdown = viewChild<DropdownComponent>("dropdown");
   private readonly dropdownPanel =
@@ -230,6 +235,12 @@ export class FilterComponent implements ControlValueAccessor {
     const idx = this.activeOptionIndex();
     if (idx === -1) return null;
     return idx < this.filteredOptions().length ? this.getOptionId(idx) : null;
+  });
+
+  readonly resolvedMaxHeight = computed<string | null>(() => {
+    const value = this.maxHeight();
+    if (value === undefined || value === null || value === "") return null;
+    return typeof value === "number" ? `${value}px` : value;
   });
 
   readonly iconSize = computed(() => (this.size() === "large" ? 24 : 18));
