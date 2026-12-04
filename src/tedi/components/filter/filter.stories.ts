@@ -187,6 +187,16 @@ export default {
         defaultValue: { summary: "translated" },
       },
     },
+    maxHeight: {
+      description:
+        "Max height of the option list, which scrolls when taller. Numbers are px",
+      control: { type: "text" },
+      table: {
+        category: "inputs",
+        type: { summary: "number | string | undefined" },
+        defaultValue: { summary: "--form-select-area-max-height" },
+      },
+    },
     disabled: {
       description:
         "Whether the filter is disabled. Also set by a disabled FormControl or a disabled FilterGroup",
@@ -371,6 +381,32 @@ export const MultiValueFilter: StoryObj<FilterComponent> = {
           <tedi-filter text="Raviasutus" variant="secondary" [allowMultiple]="true" [options]="options" [(value)]="values2" [showSearch]="true" [showSelectAll]="true" [showClear]="true" />
         </tedi-col>
       </tedi-row>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * Use `maxHeight` to cap the option list per filter. The list scrolls inside the cap, while the
+ * search field and "Clear selection" stay in place. A number is treated as pixels.
+ */
+export const RestrictedHeight: StoryObj<FilterComponent> = {
+  parameters: { controls: { disable: true } },
+  render: () => ({
+    props: {
+      options: Array.from({ length: 20 }, (_, i) => ({
+        label: `Raviasutus ${i + 1}`,
+        value: `${i + 1}`,
+      })),
+      values: ["4"],
+      value: "4",
+    },
+    template: `
+      <div style="background: var(--general-surface-primary); padding: 24px; min-height: 420px;">
+        <div class="flex flex-wrap gap-2">
+          <tedi-filter text="Raviasutus" [allowMultiple]="true" [options]="options" [(value)]="values" [showSearch]="true" [showSelectAll]="true" [showClear]="true" [maxHeight]="280" />
+          <tedi-filter text="Raviasutus (single)" [options]="options" [(value)]="value" [maxHeight]="280" />
+        </div>
       </div>
     `,
   }),
