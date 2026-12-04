@@ -56,6 +56,7 @@ export type SheetHeaderHeadingLevel = HeadingModifiers;
       "titlePosition() === 'center' && !docked()",
     "[class.tedi-sheet-header--multiple]": "!!sheet.navigation() && !docked()",
     "[class.tedi-sheet-header--docked]": "docked()",
+    "[class.tedi-sheet-header--docked-center]": "dockedLayout() === 'center'",
   },
 })
 export class SheetHeaderComponent implements OnDestroy {
@@ -88,10 +89,17 @@ export class SheetHeaderComponent implements OnDestroy {
   readonly collapsible = input(false, { transform: booleanAttribute });
 
   /**
-   * Show the close button.
+   * Show the close button. While the sheet is docked in a group it is hidden unless `dockedCloseButton` is set.
    * @default false
    */
   readonly closeButton = input(false, { transform: booleanAttribute });
+
+  /**
+   * Keep the close button while the sheet is docked in a group. Hidden by default, so the user expands the
+   * sheet and sees its content before closing it. Only applies with `closeButton`.
+   * @default false
+   */
+  readonly dockedCloseButton = input(false, { transform: booleanAttribute });
 
   protected readonly sheet = inject(SheetComponent);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -104,12 +112,16 @@ export class SheetHeaderComponent implements OnDestroy {
   private readonly collapseLabel =
     this.translationService.track("sheet.collapse");
 
-  /** Docked in a group: one row with the arrows on either side of the centred title, and the buttons at the end. */
+  /** Docked in a group: one row laid out by `titlePosition`, with the arrows on the outside. */
   protected readonly docked = computed(
     () =>
       !!this.sheet.navigation() &&
       this.sheet.collapsed() &&
       !this.customContent(),
+  );
+
+  protected readonly dockedLayout = computed(() =>
+    this.docked() ? this.titlePosition() : null,
   );
 
   protected readonly collapseToggleLabel = computed(() =>
