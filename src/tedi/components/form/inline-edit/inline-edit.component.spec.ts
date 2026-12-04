@@ -9,6 +9,14 @@ import { FeedbackTextComponent } from "../feedback-text/feedback-text.component"
 import { FormFieldComponent } from "../form-field/form-field.component";
 import { SelectComponent } from "../select/select.component";
 import { TextFieldComponent } from "../text-field/text-field.component";
+import { NumberFieldComponent } from "../number-field/number-field.component";
+import { SliderComponent } from "../slider/slider.component";
+import { ToggleComponent } from "../toggle/toggle.component";
+import { SearchComponent } from "../search/search.component";
+import { RadioGroupComponent } from "../radio-group/radio-group.component";
+import { RadioComponent } from "../radio/radio.component";
+import { CheckboxGroupComponent } from "../checkbox-group/checkbox-group.component";
+import { CheckboxComponent } from "../checkbox/checkbox.component";
 import {
   InlineEditControlDirective,
   InlineEditValueDirective,
@@ -871,6 +879,121 @@ describe("InlineEditComponent feedback on a select editor", () => {
       "Vali riik",
     );
   });
+});
+
+describe("InlineEditComponent feedback on other editors", () => {
+  const editors: {
+    name: string;
+    control: string;
+    described: string;
+    ownText?: string;
+  }[] = [
+    {
+      name: "number field",
+      control: `<tedi-number-field inputId="ie-control" ariaLabel="Kogus" />`,
+      described: "input",
+    },
+    {
+      name: "slider",
+      control: `<tedi-slider inputId="ie-control" ariaLabel="Kogus" />`,
+      described: "input[type=range]",
+    },
+    {
+      name: "toggle",
+      control: `<tedi-toggle inputId="ie-control" ariaLabel="Teavitused" />`,
+      described: "[role=switch]",
+    },
+    {
+      name: "search",
+      control: `<tedi-search inputId="ie-control" ariaLabel="Otsing" />`,
+      described: "input",
+    },
+    {
+      name: "radio group",
+      control: `
+        <tedi-radio-group ariaLabel="Transport" value="bus">
+          <input tedi-radio type="radio" value="bus" aria-label="Buss" />
+        </tedi-radio-group>`,
+      described: "[role=radiogroup]",
+    },
+    {
+      name: "checkbox group",
+      control: `
+        <tedi-checkbox-group ariaLabel="Lisad" [values]="['a']">
+          <input tedi-checkbox type="checkbox" value="a" aria-label="A" />
+        </tedi-checkbox-group>`,
+      described: "[role=group]",
+    },
+    {
+      name: "text field inside a form field",
+      control: `
+        <tedi-form-field>
+          <input tedi-text-field aria-label="Nimi" />
+          <tedi-feedback-text id="own-hint" text="Oma vihje" />
+        </tedi-form-field>`,
+      described: "input",
+      ownText: "Oma vihje",
+    },
+  ];
+
+  it.each(editors)(
+    "links the feedback text to a $name",
+    async ({ control, described, ownText }) => {
+      @Component({
+        standalone: true,
+        imports: [
+          InlineEditComponent,
+          InlineEditControlDirective,
+          FeedbackTextComponent,
+          NumberFieldComponent,
+          SliderComponent,
+          ToggleComponent,
+          SearchComponent,
+          RadioGroupComponent,
+          RadioComponent,
+          CheckboxGroupComponent,
+          CheckboxComponent,
+          FormFieldComponent,
+          TextFieldComponent,
+        ],
+        template: `
+          <tedi-inline-edit
+            displayValue="1"
+            label="Väli"
+            invalid
+            [editing]="true"
+          >
+            <ng-template tediInlineEditControl>${control}</ng-template>
+            <tedi-feedback-text text="Vigane väärtus" type="error" />
+          </tedi-inline-edit>
+        `,
+      })
+      class EditorHostComponent {}
+
+      await TestBed.configureTestingModule({
+        imports: [EditorHostComponent],
+        providers: [
+          { provide: TediTranslationService, useClass: TranslationMock },
+          { provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" },
+        ],
+      }).compileComponents();
+
+      const fixture = TestBed.createComponent(EditorHostComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const dom = fixture.nativeElement as HTMLElement;
+      const ids = dom
+        .querySelector(`.tedi-inline-edit__editor ${described}`)!
+        .getAttribute("aria-describedby")!
+        .split(" ");
+      const texts = ids.map((id) => dom.querySelector(`#${id}`)!.textContent);
+
+      expect(texts[0]).toContain("Vigane väärtus");
+      if (ownText) expect(texts[1]).toContain(ownText);
+    },
+  );
 });
 
 describe("InlineEditComponent inside a form field", () => {

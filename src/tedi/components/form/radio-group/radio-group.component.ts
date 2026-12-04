@@ -14,6 +14,10 @@ import {
 } from "@angular/core";
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
 import { TextComponent } from "../../base/text/text.component";
+import {
+  controlDescribedBy,
+  TEDI_DESCRIBABLE_CONTROL,
+} from "../form-field/control-described-by";
 import type { RadioComponent } from "../radio/radio.component";
 
 export type RadioGroupDirection = "horizontal" | "vertical";
@@ -34,12 +38,17 @@ let nextGroupId = 0;
       useExisting: forwardRef(() => RadioGroupComponent),
       multi: true,
     },
+    {
+      provide: TEDI_DESCRIBABLE_CONTROL,
+      useExisting: forwardRef(() => RadioGroupComponent),
+    },
   ],
   host: {
     class: "tedi-radio-group",
     "[attr.role]": "isManaged() ? 'radiogroup' : null",
     "[attr.aria-labelledby]": "managedAriaLabelledby()",
     "[attr.aria-label]": "managedAriaLabel()",
+    "[attr.aria-describedby]": "describedBy.attribute()",
     "[attr.aria-disabled]": "isManaged() && isDisabled() ? 'true' : null",
   },
 })
@@ -92,6 +101,15 @@ export class RadioGroupComponent implements ControlValueAccessor {
   private onTouched: () => void = () => {};
 
   readonly isManaged = this.managed.asReadonly();
+
+  /** Host and external `aria-describedby` ids. */
+  readonly describedBy = controlDescribedBy();
+
+  /** Links external description ids, such as an app's own error message, to the group. */
+  setDescribedBy(ids: string[]): void {
+    this.describedBy.set(ids);
+  }
+
   readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
   protected readonly managedAriaLabelledby = computed<string | null>(() => {
     if (!this.isManaged()) return null;

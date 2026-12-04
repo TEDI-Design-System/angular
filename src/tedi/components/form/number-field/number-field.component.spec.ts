@@ -6,6 +6,7 @@ import { ButtonComponent } from "../../buttons/button/button.component";
 import { IconComponent } from "../../base/icon/icon.component";
 import { TextComponent } from "../../base/text/text.component";
 import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
+import { TEDI_DESCRIBABLE_CONTROL } from "../form-field/control-described-by";
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../tokens/translation.token";
 
 describe("NumberFieldComponent", () => {
@@ -327,5 +328,55 @@ describe("NumberFieldComponent", () => {
 
     const feedbackEl = el.querySelector("tedi-feedback-text");
     expect(feedbackEl?.getAttribute("id")).toBe("test-id-feedback");
+  });
+
+  describe("aria-describedby", () => {
+    const describedBy = () =>
+      el.querySelector("input")!.getAttribute("aria-describedby");
+
+    it("is provided as a describable control", () => {
+      expect(fixture.debugElement.injector.get(TEDI_DESCRIBABLE_CONTROL)).toBe(
+        component,
+      );
+    });
+
+    it("is absent without feedback text or external ids", () => {
+      expect(describedBy()).toBeNull();
+    });
+
+    it("includes ids passed to setDescribedBy", () => {
+      component.setDescribedBy(["external-error"]);
+      fixture.detectChanges();
+
+      expect(describedBy()).toBe("external-error");
+    });
+
+    it("lists external ids before the feedback text id", () => {
+      fixture.componentRef.setInput("feedbackText", {
+        text: "Required",
+        type: "error",
+      });
+      component.setDescribedBy(["external-error", "other"]);
+      fixture.detectChanges();
+
+      expect(describedBy()).toBe("external-error other test-id-feedback");
+    });
+
+    it("removes the ids when cleared", () => {
+      component.setDescribedBy(["external-error"]);
+      fixture.detectChanges();
+      component.setDescribedBy([]);
+      fixture.detectChanges();
+
+      expect(describedBy()).toBeNull();
+    });
+
+    it("does not repeat an id that is also the feedback id", () => {
+      fixture.componentRef.setInput("feedbackText", { text: "Required" });
+      component.setDescribedBy(["test-id-feedback"]);
+      fixture.detectChanges();
+
+      expect(describedBy()).toBe("test-id-feedback");
+    });
   });
 });

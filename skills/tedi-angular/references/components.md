@@ -195,8 +195,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   the value: your control keeps its own binding, and `displayValue` has to be bound to the same
   source. `(editCancel)` only reports that Escape was pressed; restoring the previous value is
   yours to do. Give the editor its own accessible label. A projected `tedi-feedback-text` is linked to the
-  trigger, and to the control when it is a text field, textarea, select, date field, time field or
-  file upload; other controls are not linked automatically. Use `updateOn: "change"` or
+  trigger, and to the control when it is a text field, textarea, select, date field, time field,
+  file upload, number field, slider, toggle, search, radio group or checkbox group (or a
+  `tedi-form-field` around one); other controls, such as the time picker, are not linked
+  automatically. Use `updateOn: "change"` or
   `"blur"` when persisting the bound value in `editCommit`; `"submit"` remains the parent form's
   responsibility.
 - **`tedi-attachment` has no built-in action buttons.** Project neutral `tedi-button`s inside a single

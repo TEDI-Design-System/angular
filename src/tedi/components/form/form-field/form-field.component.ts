@@ -7,6 +7,7 @@ import {
   forwardRef,
   inject,
   input,
+  signal,
   ViewEncapsulation,
   booleanAttribute,
 } from "@angular/core";
@@ -32,6 +33,7 @@ import {
   TEDI_FIELD_CONTEXT,
 } from "./field-context.token";
 import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
+import { TEDI_DESCRIBABLE_CONTROL } from "./control-described-by";
 
 export type { InputSize };
 export type InputState = "valid" | "error" | "default";
@@ -65,6 +67,10 @@ let formFieldIdCounter = 0;
   providers: [
     {
       provide: TEDI_FIELD_CONTEXT,
+      useExisting: forwardRef(() => FormFieldComponent),
+    },
+    {
+      provide: TEDI_DESCRIBABLE_CONTROL,
       useExisting: forwardRef(() => FormFieldComponent),
     },
   ],
@@ -181,10 +187,22 @@ export class FormFieldComponent implements FieldContext {
     this.characterLimit() != null ? `${this.id}-character-count` : null,
   );
 
+  private readonly externalDescribedBy = signal<string[]>([]);
+
+  /** Ids linked to the control: external ones, then the feedback text and the counter. */
   readonly describedByIds = computed(() => {
-    const ids = [this.feedback()?.elementId(), this.characterCountId()];
-    return ids.filter((id): id is string => !!id);
+    const ids = [
+      ...this.externalDescribedBy(),
+      this.feedback()?.elementId(),
+      this.characterCountId(),
+    ];
+    return [...new Set(ids.filter((id): id is string => !!id))];
   });
+
+  /** Links external description ids to the control, ahead of the field's own feedback text. */
+  setDescribedBy(ids: string[]): void {
+    this.externalDescribedBy.set(ids);
+  }
 
   readonly validationState = computed<ValidationState>(() => {
     const feedbackType = this.feedback()?.type();

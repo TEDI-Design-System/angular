@@ -505,24 +505,8 @@ export class SelectComponent<T = unknown>
     this.feedbackText() ? `${this.inputId()}-feedback` : null,
   );
 
-  /**
-   * External `aria-describedby` ids: the ones set on the host element plus
-   * those passed to `setDescribedBy`.
-   */
-  readonly describedBy = controlDescribedBy();
-
-  /**
-   * `aria-describedby` value for the combobox: the external ids followed by the
-   * feedback text id.
-   */
-  readonly describedByAttr = computed(() => {
-    const ids = new Set(
-      (this.describedBy.attribute() ?? "").split(/\s+/).filter(Boolean),
-    );
-    const feedbackId = this.feedbackId();
-    if (feedbackId) ids.add(feedbackId);
-    return ids.size ? [...ids].join(" ") : null;
-  });
+  /** Host and external `aria-describedby` ids, then the feedback text id. */
+  readonly describedBy = controlDescribedBy(() => this.feedbackId());
 
   /**
    * Links elements rendered outside the select (for example an application's
