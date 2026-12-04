@@ -110,7 +110,7 @@ export class SheetComponent implements OnDestroy {
   readonly closeOnBackdropClick = input(true, { transform: booleanAttribute });
 
   /**
-   * Close the sheet on Escape.
+   * Close the sheet on Escape. While collapsed, only when focus is inside the sheet.
    * @default true
    */
   readonly closeOnEscape = input(true, { transform: booleanAttribute });
@@ -538,11 +538,16 @@ export class SheetComponent implements OnDestroy {
     const events = new Subscription();
     events.add(
       overlayRef.keydownEvents().subscribe((event) => {
+        // While collapsed, Escape closes the sheet only from inside it, so Escape on the page leaves it open.
+        const fromInside =
+          event.target instanceof Node &&
+          !!this.panel()?.nativeElement.contains(event.target);
         if (
           event.key === "Escape" &&
           !hasModifierKey(event) &&
           this.presented() &&
-          this.closeOnEscape()
+          this.closeOnEscape() &&
+          (!this.collapsed() || fromInside)
         ) {
           event.preventDefault();
           this.close();

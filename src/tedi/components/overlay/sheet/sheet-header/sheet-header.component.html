@@ -6,8 +6,10 @@
     <ng-container [ngTemplateOutlet]="nextButton" />
   </div>
 }
-@if (docked()) {
-  <ng-container [ngTemplateOutlet]="previousButton" />
+@if (dockedLayout() === "center") {
+  <div class="tedi-sheet-header__edge">
+    <ng-container [ngTemplateOutlet]="previousButton" />
+  </div>
 }
 <div class="tedi-sheet-header__center">
   <div class="tedi-sheet-header__layout">
@@ -95,14 +97,25 @@
       </div>
     }
   </div>
-  @if (docked()) {
+  @if (dockedLayout() === "center") {
     <ng-container [ngTemplateOutlet]="positionIndicator" />
   }
 </div>
-@if (docked()) {
-  <ng-container [ngTemplateOutlet]="nextButton" />
+@if (dockedLayout() === "center") {
+  <div class="tedi-sheet-header__edge">
+    <div class="tedi-sheet-header__actions">
+      <ng-container [ngTemplateOutlet]="actionButtons" />
+    </div>
+    <ng-container [ngTemplateOutlet]="nextButton" />
+  </div>
+} @else if (dockedLayout() === "start") {
   <div class="tedi-sheet-header__actions">
     <ng-container [ngTemplateOutlet]="actionButtons" />
+  </div>
+  <div class="tedi-sheet-header__navigation-group">
+    <ng-container [ngTemplateOutlet]="previousButton" />
+    <ng-container [ngTemplateOutlet]="positionIndicator" />
+    <ng-container [ngTemplateOutlet]="nextButton" />
   </div>
 }
 <ng-content select="[tedi-sheet-header-content]" />
@@ -126,7 +139,7 @@
     ></button>
   }
   <ng-content select="[tedi-sheet-header-actions]" />
-  @if (closeButton()) {
+  @if (closeButton() && (!docked() || dockedCloseButton())) {
     <button
       tedi-closing-button
       class="tedi-sheet-header__close"

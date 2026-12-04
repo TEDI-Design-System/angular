@@ -169,7 +169,13 @@ const pointer = (
             [showOverlay]="modal()"
             [trapFocus]="modal()"
           >
-            <tedi-sheet-header [title]="tool.name" collapsible closeButton>
+            <tedi-sheet-header
+              [title]="tool.name"
+              [titlePosition]="titlePosition()"
+              collapsible
+              closeButton
+              [dockedCloseButton]="dockedCloseButton()"
+            >
               <span tedi-sheet-header-end>Count</span>
             </tedi-sheet-header>
             <tedi-sheet-body>
@@ -183,6 +189,8 @@ const pointer = (
 })
 class GroupedSheetsComponent {
   readonly modal = signal(true);
+  readonly titlePosition = signal<"start" | "center">("start");
+  readonly dockedCloseButton = signal(false);
   readonly tools = ["Measurement", "Drawing", "Layers"].map((name) => ({
     name,
     open: signal(false),
@@ -271,7 +279,7 @@ describe("SheetGroupDirective", () => {
     expect(notes.value).toBe("Keep these notes");
   }));
 
-  it("shows docked sheets as one row that keeps the header buttons", fakeAsync(() => {
+  it("docks a sheet as one row with the title first and the arrows at the end", fakeAsync(() => {
     openAll();
     const header = () => panel().querySelector(".tedi-sheet-header")!;
     const count = header().querySelector("[tedi-sheet-header-end]")!;
@@ -287,21 +295,21 @@ describe("SheetGroupDirective", () => {
         .find((name) => name.startsWith("tedi-sheet-header__")),
     );
     expect(order).toEqual([
-      undefined,
       "tedi-sheet-header__center",
-      undefined,
       "tedi-sheet-header__actions",
+      "tedi-sheet-header__navigation-group",
     ]);
-    expect(header().children[0]).toBe(
+    const navigation = header().querySelector(
+      ":scope > .tedi-sheet-header__navigation-group",
+    )!;
+    expect(navigation.firstElementChild).toBe(
       header().querySelector('[data-sheet-navigation="previous"]'),
     );
-    expect(header().children[2]).toBe(next());
+    expect(navigation.lastElementChild).toBe(next());
     expect(
-      header().querySelector(
-        ".tedi-sheet-header__center > .tedi-sheet-header__position",
-      ),
+      navigation.querySelector(".tedi-sheet-header__position"),
     ).not.toBeNull();
-    // The end slot sits next to the title; the buttons sit at the end edge.
+    // The end slot sits next to the title; the collapse button before the arrows.
     expect(count.parentElement?.className).toBe("tedi-sheet-header__end");
     const actions = header().querySelector(
       ":scope > .tedi-sheet-header__actions",
@@ -309,7 +317,8 @@ describe("SheetGroupDirective", () => {
     expect(
       actions.querySelector(".tedi-sheet-header__collapse-toggle"),
     ).not.toBeNull();
-    expect(actions.querySelector(".tedi-sheet-header__close")).not.toBeNull();
+    // The close button waits until the sheet is expanded.
+    expect(header().querySelector(".tedi-sheet-header__close")).toBeNull();
 
     actions
       .querySelector<HTMLButtonElement>(".tedi-sheet-header__collapse-toggle")!
@@ -320,7 +329,42 @@ describe("SheetGroupDirective", () => {
     expect(header().classList).toContain("tedi-sheet-header--multiple");
     expect(header().querySelector("[tedi-sheet-header-end]")).toBe(count);
     expect(count.parentElement?.className).toBe("tedi-sheet-header__actions");
+    expect(header().querySelector(".tedi-sheet-header__close")).not.toBeNull();
     expect(next()).not.toBeNull();
+  }));
+
+  it("docks a centred sheet with the arrows at the edges and the buttons before the next arrow", fakeAsync(() => {
+    fixture.componentInstance.titlePosition.set("center");
+    fixture.componentInstance.dockedCloseButton.set(true);
+    openAll();
+    const header = panel().querySelector(".tedi-sheet-header")!;
+    expect(header.classList).toContain("tedi-sheet-header--docked-center");
+    const [start, center, end] = Array.from(header.children);
+    expect(start.firstElementChild).toBe(
+      header.querySelector('[data-sheet-navigation="previous"]'),
+    );
+    expect(center.textContent).toContain("Layers");
+    expect(center.querySelector(".tedi-sheet-header__position")).not.toBeNull();
+    expect(end.lastElementChild).toBe(next());
+    expect(
+      end.querySelector(".tedi-sheet-header__collapse-toggle"),
+    ).not.toBeNull();
+    expect(end.querySelector(".tedi-sheet-header__close")).not.toBeNull();
+  }));
+
+  it("closes a docked sheet on Escape only while focus is inside it", fakeAsync(() => {
+    openAll();
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    settle();
+    expect(title()).toBe("Layers");
+
+    panel().dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    settle();
+    expect(title()).not.toBe("Layers");
   }));
 
   it("keeps focus on the collapse button when it docks or expands a sheet", fakeAsync(() => {
@@ -381,6 +425,7 @@ describe("SheetGroupDirective", () => {
   });
 
   it("dismisses only the active sheet and returns focus after the last close", fakeAsync(() => {
+    fixture.componentInstance.dockedCloseButton.set(true);
     openAll();
     next().click();
     settle();
