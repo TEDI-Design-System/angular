@@ -8,8 +8,10 @@
     {{ title() }}
   </span>
   <button
+    #barButton
     tedi-collapse-button
     aria-haspopup="dialog"
+    expandDirection="up"
     [open]="open()"
     [openText]="openLabel()"
     [closeText]="closeLabel()"
@@ -18,39 +20,35 @@
   ></button>
 </div>
 
-<ng-template #sheet>
-  <div
-    class="tedi-table-of-contents tedi-table-of-contents__sheet"
-    [class.tedi-table-of-contents--divided]="divided()"
-  >
-    <div class="tedi-table-of-contents__sheet-header">
-      <span
-        tedi-text
-        modifiers="bold"
-        class="tedi-table-of-contents__bar-title"
-      >
-        {{ title() }}
-      </span>
+<tedi-sheet [(open)]="open">
+  <ng-template tediSheetContent>
+    <tedi-sheet-header [title]="title()">
       <button
         tedi-collapse-button
+        tedi-sheet-header-actions
+        expandDirection="up"
         [open]="true"
         [openText]="openLabel()"
         [closeText]="closeLabel()"
         [underline]="false"
         (openChange)="close()"
       ></button>
-    </div>
-    <nav
-      class="tedi-table-of-contents__sheet-nav"
-      [attr.aria-label]="navLabel()"
-      (click)="onListClick($event)"
-    >
-      <ul
-        class="tedi-table-of-contents__list tedi-table-of-contents__list--headless"
-        role="list"
+    </tedi-sheet-header>
+    <tedi-sheet-body padding="none">
+      <nav
+        #sheetNav
+        class="tedi-table-of-contents tedi-table-of-contents__sheet"
+        [class.tedi-table-of-contents--divided]="divided()"
+        [attr.aria-label]="navLabel()"
+        (click)="onListClick($event)"
       >
-        <ng-content select="tedi-table-of-contents-item" />
-      </ul>
-    </nav>
-  </div>
-</ng-template>
+        <ul
+          class="tedi-table-of-contents__list tedi-table-of-contents__list--headless"
+          role="list"
+        >
+          <ng-content select="tedi-table-of-contents-item" />
+        </ul>
+      </nav>
+    </tedi-sheet-body>
+  </ng-template>
+</tedi-sheet>

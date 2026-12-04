@@ -43,11 +43,12 @@ class HostComponent {
 describe("TableOfContentsCollapsibleComponent", () => {
   let fixture: ComponentFixture<HostComponent>;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+  // Synchronous, so the fixture's zone is the test zone and `fakeAsync` controls the sheet's close timer.
+  beforeEach(() => {
+    TestBed.configureTestingModule({
       imports: [HostComponent],
       providers: [{ provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "en" }],
-    }).compileComponents();
+    });
 
     fixture = TestBed.createComponent(HostComponent);
     fixture.detectChanges();
@@ -75,7 +76,7 @@ describe("TableOfContentsCollapsibleComponent", () => {
 
   afterEach(fakeAsync(() => {
     const closeButton = document.querySelector<HTMLButtonElement>(
-      ".tedi-table-of-contents__sheet-header button[tedi-collapse-button]",
+      ".tedi-sheet-header button[tedi-collapse-button]",
     );
     closeButton?.click();
     fixture.detectChanges();
@@ -103,6 +104,33 @@ describe("TableOfContentsCollapsibleComponent", () => {
     expect(links).toContain("Andmete kogumine");
   }));
 
+  it("opens the list in a sheet labelled by the heading", fakeAsync(() => {
+    openSheet();
+
+    const dialog = document.querySelector<HTMLElement>(".tedi-sheet__panel")!;
+    expect(dialog.getAttribute("role")).toBe("dialog");
+    const titleId = dialog.getAttribute("aria-labelledby")!;
+    expect(document.getElementById(titleId)?.textContent?.trim()).toBe(
+      "Sisukord",
+    );
+    expect(sheet()!.closest(".tedi-sheet-body")).toBeTruthy();
+  }));
+
+  it("points both chevrons up, as the list opens upwards", fakeAsync(() => {
+    const iconName = (button: Element) =>
+      button.querySelector(".tedi-collapse-button__icon")?.textContent?.trim();
+
+    expect(iconName(barButton())).toBe("expand_less");
+    openSheet();
+    expect(
+      iconName(
+        document.querySelector(
+          ".tedi-sheet-header button[tedi-collapse-button]",
+        )!,
+      ),
+    ).toBe("expand_less");
+  }));
+
   it("does not apply the divided modifier to the sheet by default", fakeAsync(() => {
     openSheet();
     expect(sheet()!.classList).not.toContain("tedi-table-of-contents--divided");
@@ -120,11 +148,12 @@ describe("TableOfContentsCollapsibleComponent", () => {
     expect(sheet()).toBeTruthy();
 
     const closeButton = document.querySelector<HTMLButtonElement>(
-      ".tedi-table-of-contents__sheet-header button[tedi-collapse-button]",
+      ".tedi-sheet-header button[tedi-collapse-button]",
     )!;
     closeButton.click();
     fixture.detectChanges();
     flush();
+    fixture.detectChanges();
 
     expect(sheet()).toBeNull();
   }));
@@ -135,6 +164,7 @@ describe("TableOfContentsCollapsibleComponent", () => {
     link.click();
     fixture.detectChanges();
     flush();
+    fixture.detectChanges();
 
     expect(sheet()).toBeNull();
   }));
@@ -146,6 +176,7 @@ describe("TableOfContentsCollapsibleComponent", () => {
     collapsible().toggle(false);
     fixture.detectChanges();
     flush();
+    fixture.detectChanges();
 
     expect(sheet()).toBeNull();
   }));
@@ -159,8 +190,51 @@ describe("TableOfContentsCollapsibleComponent", () => {
     );
     fixture.detectChanges();
     flush();
+    fixture.detectChanges();
 
     expect(sheet()).toBeNull();
+  }));
+
+  it("returns focus to the bar button when it was focused on open", fakeAsync(() => {
+    barButton().focus();
+    openSheet();
+    expect(
+      document
+        .querySelector(".tedi-sheet__panel")!
+        .contains(document.activeElement),
+    ).toBe(true);
+
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    fixture.detectChanges();
+    flush();
+    fixture.detectChanges();
+
+    expect(document.activeElement === barButton()).toBe(true);
+  }));
+
+  it("returns focus to the bar button when nothing was focused on open", fakeAsync(() => {
+    // A tap in Safari opens the sheet without focusing the button.
+    (document.activeElement as HTMLElement | null)?.blur();
+    openSheet();
+    expect(
+      document
+        .querySelector(".tedi-sheet__panel")!
+        .contains(document.activeElement),
+    ).toBe(true);
+
+    document
+      .querySelector<HTMLButtonElement>(
+        ".tedi-sheet-header button[tedi-collapse-button]",
+      )!
+      .click();
+    fixture.detectChanges();
+    flush();
+    fixture.detectChanges();
+
+    expect(sheet()).toBeNull();
+    expect(document.activeElement === barButton()).toBe(true);
   }));
 
   it("falls back to the localized title when no heading is provided", () => {

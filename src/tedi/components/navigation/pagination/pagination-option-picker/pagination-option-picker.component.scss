@@ -1,17 +1,22 @@
-.tedi-pagination-option-picker-modal {
-  --_tedi-modal-body-padding: 0;
+.tedi-pagination-option-picker {
   --_tedi-pagination-option-picker-item-size: 48px;
 
-  .tedi-modal-content {
-    overflow: hidden;
-  }
+  // Shrinks with the sheet body, so the list scrolls inside the viewport
+  // rather than the body scrolling around it.
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 
   &__viewport {
     display: block;
     visibility: hidden;
+    flex: 0 1 auto;
     width: 100%;
-    height: min(calc(var(--_tedi-pagination-option-picker-count, 1) * var(--_tedi-pagination-option-picker-item-size)),
-        calc(95dvh));
+    height: calc(
+      var(--_tedi-pagination-option-picker-count) *
+        var(--_tedi-pagination-option-picker-item-size)
+    );
+    min-height: 0;
 
     &--ready {
       visibility: visible;

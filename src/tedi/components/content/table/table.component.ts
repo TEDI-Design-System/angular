@@ -81,9 +81,12 @@ import {
   BreakpointService,
   type Breakpoint,
 } from "../../../services/breakpoint/breakpoint.service";
-import { ModalService } from "../../overlay/modal/modal.service";
 import type { ModalFullscreen } from "../../overlay/modal/modal.types";
-import { TableFilterModalComponent } from "./table-filter-modal/table-filter-modal.component";
+import { SheetComponent } from "../../overlay/sheet/sheet.component";
+import { SheetContentDirective } from "../../overlay/sheet/sheet-content.directive";
+import { SheetHeaderComponent } from "../../overlay/sheet/sheet-header/sheet-header.component";
+import { SheetBodyComponent } from "../../overlay/sheet/sheet-body/sheet-body.component";
+import { SheetFooterComponent } from "../../overlay/sheet/sheet-footer/sheet-footer.component";
 import { TEDI_TABLE_CONTEXT } from "./table.context";
 import { computeGroupSpans } from "./row-span.utils";
 import {
@@ -96,7 +99,6 @@ import type {
   TableControlColumnOrder,
   TableExpandTrigger,
   TableFilterAction,
-  TableFilterModalData,
   TableFilterOptions,
   TablePaginationOptions,
   TablePersistOptions,
@@ -247,6 +249,11 @@ function slotShowsResults(slot: ResolvedPaginationSlot | null): boolean {
     PopoverComponent,
     PopoverContentComponent,
     PopoverTriggerDirective,
+    SheetComponent,
+    SheetContentDirective,
+    SheetHeaderComponent,
+    SheetBodyComponent,
+    SheetFooterComponent,
     CdkDropList,
     CdkDrag,
     CdkDragHandle,
@@ -504,15 +511,15 @@ export class TediTableComponent<TData> {
     "expand",
   ]);
   /**
-   * Below this breakpoint the column filter opens in a modal instead of the
-   * popover (which can be cramped or drift off-screen on small viewports).
+   * Below this breakpoint the column filter opens in a bottom sheet instead of
+   * the popover (which can be cramped or drift off-screen on small viewports).
    * Set `false` to always use the popover.
    * @default "sm"
    */
   readonly filterModalBreakpoint = input<Breakpoint | false>("sm");
   /**
-   * Fullscreen behaviour of the filter modal (see `filterModalBreakpoint`):
-   * `true` always fullscreen, `false` never, a breakpoint = fullscreen below it.
+   * Whether the filter sheet (see `filterModalBreakpoint`) fills the whole
+   * viewport height: `true` always, `false` never, a breakpoint = below it.
    * @default false
    */
   readonly filterModalFullscreen = input<ModalFullscreen>(false);
@@ -680,7 +687,6 @@ export class TediTableComponent<TData> {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly translation = inject(TediTranslationService);
   private readonly breakpointService = inject(BreakpointService);
-  private readonly modalService = inject(ModalService);
   private readonly currentBreakpoint =
     this.breakpointService.currentBreakpoint();
 
@@ -2595,8 +2601,8 @@ export class TediTableComponent<TData> {
 
   /**
    * Builds the filter context, wiring `apply` / `clear` / `cancel` to update
-   * the draft and the applied filter and then run `close` (hide the popover, or close the modal — whichever opened
-   * the filter). Shared by the popover and the modal renderers.
+   * the draft and the applied filter and then run `close` (hide the popover, or close the sheet — whichever opened
+   * the filter). Shared by the popover and the sheet renderers.
    */
   private buildFilterContext(
     col: Column<TData, unknown>,
@@ -2626,45 +2632,50 @@ export class TediTableComponent<TData> {
     return ctx as TediTableFilterContext<unknown, TData>;
   }
 
-  /** True when the filter should open as a modal (viewport below
+  /** True when the filter should open in a sheet (viewport below
    *  `filterModalBreakpoint`) rather than the popover. */
-  protected readonly filterUsesModal = computed<boolean>(() => {
-    const bp = this.filterModalBreakpoint();
+  protected readonly filterUsesSheet = computed<boolean>(() =>
+    this.isBelowBreakpoint(this.filterModalBreakpoint()),
+  );
+
+  /** Whether the filter sheet fills the viewport height (`filterModalFullscreen`). */
+  protected readonly filterSheetFullscreen = computed<boolean>(() => {
+    const fullscreen = this.filterModalFullscreen();
+    return typeof fullscreen === "boolean"
+      ? fullscreen
+      : this.isBelowBreakpoint(fullscreen);
+  });
+
+  protected readonly filterSheetOpen = signal(false);
+  /** Column whose filter the sheet shows. Kept after closing, so the content stays during the close animation. */
+  protected readonly filterSheetColumn = signal<Column<TData, unknown> | null>(
+    null,
+  );
+
+  private isBelowBreakpoint(bp: Breakpoint | false): boolean {
     if (!bp) return false;
     const current = this.currentBreakpoint();
     if (!current) return false;
     const order: Breakpoint[] = ["xs", "sm", "md", "lg", "xl", "xxl"];
     return order.indexOf(current) < order.indexOf(bp);
-  });
+  }
 
   /**
-   * Opens the column filter in a modal (below `filterModalBreakpoint`). Reuses
+   * Opens the column filter in a sheet (below `filterModalBreakpoint`). Reuses
    * the same draft reset (`clearOnClose`) and context as the popover, but
-   * `apply` / `clear` close the modal instead.
+   * `apply` / `clear` / `cancel` close the sheet instead.
    */
-  protected openFilterModal(col: Column<TData, unknown>): void {
-    const tpl = this.filterTemplateFor(col);
-    if (!tpl) return;
+  protected openFilterSheet(col: Column<TData, unknown>): void {
+    if (!this.filterTemplateFor(col)) return;
     this.handleFilterTriggerClick(col);
-    this.modalService.open(TableFilterModalComponent, {
-      size: "small",
-      position: "bottom",
-      fullscreen: this.filterModalFullscreen(),
-      ariaLabel: this.filterAriaLabel(col),
-      data: {
-        columnLabel: this.resolveColumnLabel(col),
-        actions: this.filterActionsFor(col).map((action) => ({
-          action,
-          label: this.filterActionLabel(action),
-        })),
-        template: tpl as TemplateRef<TediTableFilterContext<unknown, unknown>>,
-        buildContext: (close: () => void) =>
-          this.buildFilterContext(col, close) as TediTableFilterContext<
-            unknown,
-            unknown
-          >,
-      } satisfies TableFilterModalData,
-    });
+    this.filterSheetColumn.set(col);
+    this.filterSheetOpen.set(true);
+  }
+
+  protected filterSheetContextFor(
+    col: Column<TData, unknown>,
+  ): TediTableFilterContext<unknown, TData> {
+    return this.buildFilterContext(col, () => this.filterSheetOpen.set(false));
   }
 
   protected handleFilterAction(

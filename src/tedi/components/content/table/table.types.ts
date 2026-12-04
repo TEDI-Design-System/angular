@@ -222,9 +222,9 @@ export interface TediTableFilterContext<TValue = unknown, TData = unknown> {
 }
 
 /**
- * Data passed (via `MODAL_DATA`) to the filter modal rendered below the
- * `filterModalBreakpoint`. Carries the consumer's filter template plus the
- * labels and context builder the modal needs to render and commit the filter.
+ * Data that was passed (via `MODAL_DATA`) to the filter modal rendered below the
+ * `filterModalBreakpoint`.
+ * @deprecated No longer used: the filter now opens in a `tedi-sheet` rendered by the table.
  */
 export interface TableFilterModalData {
   /** Column label shown as the modal title. */
