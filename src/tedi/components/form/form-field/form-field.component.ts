@@ -119,6 +119,11 @@ export class FormFieldComponent implements FieldContext {
     descendants: true,
   });
 
+  /** Receives the ids instead when the control is not a form-field control, such as a select. */
+  private readonly describableControl = contentChild(TEDI_DESCRIBABLE_CONTROL, {
+    descendants: true,
+  });
+
   readonly feedback = contentChild(FeedbackTextComponent, {
     descendants: true,
   });
@@ -127,7 +132,11 @@ export class FormFieldComponent implements FieldContext {
   private readonly id = `tedi-form-field-${formFieldIdCounter++}`;
 
   constructor() {
-    effect(() => this.control()?.setDescribedBy?.(this.describedByIds()));
+    effect(() =>
+      (this.control() ?? this.describableControl())?.setDescribedBy?.(
+        this.describedByIds(),
+      ),
+    );
   }
 
   /**

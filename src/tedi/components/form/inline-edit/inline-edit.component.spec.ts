@@ -934,6 +934,28 @@ describe("InlineEditComponent feedback on other editors", () => {
       described: "input",
       ownText: "Oma vihje",
     },
+    {
+      name: "select inside a form field",
+      control: `
+        <tedi-form-field>
+          <tedi-select
+            inputId="ie-control"
+            ariaLabel="Riik"
+            [options]="[{ value: 'ee', label: 'Eesti' }]"
+            bindLabel="label"
+            bindValue="value"
+          />
+        </tedi-form-field>`,
+      described: "[role=combobox]",
+    },
+    {
+      name: "number field inside a form field",
+      control: `
+        <tedi-form-field>
+          <tedi-number-field inputId="ie-control" ariaLabel="Kogus" />
+        </tedi-form-field>`,
+      described: "input",
+    },
   ];
 
   it.each(editors)(
@@ -955,6 +977,7 @@ describe("InlineEditComponent feedback on other editors", () => {
           CheckboxComponent,
           FormFieldComponent,
           TextFieldComponent,
+          SelectComponent,
         ],
         template: `
           <tedi-inline-edit

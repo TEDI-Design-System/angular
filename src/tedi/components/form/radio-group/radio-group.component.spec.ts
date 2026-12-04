@@ -465,7 +465,7 @@ describe("RadioGroupComponent — missing child value", () => {
   standalone: true,
   imports: [RadioGroupComponent, RadioComponent, LabelComponent],
   template: `
-    <tedi-radio-group label="Valik" value="a">
+    <tedi-radio-group label="Valik" aria-describedby="own-hint" value="a">
       <label tedi-label>
         <input tedi-radio type="radio" value="a" />
         A
@@ -498,8 +498,8 @@ describe("RadioGroupComponent — aria-describedby", () => {
     expect(debugGroup.injector.get(TEDI_DESCRIBABLE_CONTROL)).toBe(group);
   });
 
-  it("is absent without external ids", () => {
-    expect(groupElement.hasAttribute("aria-describedby")).toBe(false);
+  it("keeps a static aria-describedby", () => {
+    expect(groupElement.getAttribute("aria-describedby")).toBe("own-hint");
   });
 
   it("puts ids passed to setDescribedBy on the labelled group", () => {
@@ -508,7 +508,7 @@ describe("RadioGroupComponent — aria-describedby", () => {
 
     expect(groupElement.getAttribute("role")).toBe("radiogroup");
     expect(groupElement.getAttribute("aria-describedby")).toBe(
-      "external-error other",
+      "own-hint external-error other",
     );
   });
 
@@ -518,6 +518,6 @@ describe("RadioGroupComponent — aria-describedby", () => {
     group.setDescribedBy([]);
     fixture.detectChanges();
 
-    expect(groupElement.hasAttribute("aria-describedby")).toBe(false);
+    expect(groupElement.getAttribute("aria-describedby")).toBe("own-hint");
   });
 });

@@ -573,7 +573,11 @@ describe("CheckboxGroupComponent — selection checks", () => {
   standalone: true,
   imports: [CheckboxGroupComponent, CheckboxComponent, LabelComponent],
   template: `
-    <tedi-checkbox-group label="Valik" [values]="['a']">
+    <tedi-checkbox-group
+      label="Valik"
+      aria-describedby="own-hint"
+      [values]="['a']"
+    >
       <label tedi-label>
         <input tedi-checkbox type="checkbox" value="a" />
         A
@@ -606,8 +610,8 @@ describe("CheckboxGroupComponent — aria-describedby", () => {
     expect(debugGroup.injector.get(TEDI_DESCRIBABLE_CONTROL)).toBe(group);
   });
 
-  it("is absent without external ids", () => {
-    expect(groupElement.hasAttribute("aria-describedby")).toBe(false);
+  it("keeps a static aria-describedby", () => {
+    expect(groupElement.getAttribute("aria-describedby")).toBe("own-hint");
   });
 
   it("puts ids passed to setDescribedBy on the labelled group", () => {
@@ -616,7 +620,7 @@ describe("CheckboxGroupComponent — aria-describedby", () => {
 
     expect(groupElement.getAttribute("role")).toBe("group");
     expect(groupElement.getAttribute("aria-describedby")).toBe(
-      "external-error other",
+      "own-hint external-error other",
     );
   });
 
@@ -626,6 +630,6 @@ describe("CheckboxGroupComponent — aria-describedby", () => {
     group.setDescribedBy([]);
     fixture.detectChanges();
 
-    expect(groupElement.hasAttribute("aria-describedby")).toBe(false);
+    expect(groupElement.getAttribute("aria-describedby")).toBe("own-hint");
   });
 });
