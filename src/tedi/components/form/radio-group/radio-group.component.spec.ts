@@ -11,6 +11,7 @@ import { RadioCardComponent } from "../radio-card/radio-card.component";
 import { RadioCardGroupComponent } from "../radio-card-group/radio-card-group.component";
 import { LabelComponent } from "../../content/label/label.component";
 import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
+import { TEDI_DESCRIBABLE_CONTROL } from "../form-field/control-described-by";
 
 @Component({
   standalone: true,
@@ -457,5 +458,66 @@ describe("RadioGroupComponent — missing child value", () => {
     expect(fixture.componentInstance.control.value).toBeNull();
 
     warnSpy.mockRestore();
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [RadioGroupComponent, RadioComponent, LabelComponent],
+  template: `
+    <tedi-radio-group label="Valik" aria-describedby="own-hint" value="a">
+      <label tedi-label>
+        <input tedi-radio type="radio" value="a" />
+        A
+      </label>
+    </tedi-radio-group>
+  `,
+})
+class DescribedByHostComponent {}
+
+describe("RadioGroupComponent — aria-describedby", () => {
+  let fixture: ComponentFixture<DescribedByHostComponent>;
+  let group: RadioGroupComponent;
+  let groupElement: HTMLElement;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [DescribedByHostComponent] });
+    fixture = TestBed.createComponent(DescribedByHostComponent);
+    fixture.detectChanges();
+    const debugGroup = fixture.debugElement.query(
+      By.directive(RadioGroupComponent),
+    );
+    group = debugGroup.componentInstance;
+    groupElement = debugGroup.nativeElement;
+  });
+
+  it("is provided as a describable control", () => {
+    const debugGroup = fixture.debugElement.query(
+      By.directive(RadioGroupComponent),
+    );
+    expect(debugGroup.injector.get(TEDI_DESCRIBABLE_CONTROL)).toBe(group);
+  });
+
+  it("keeps a static aria-describedby", () => {
+    expect(groupElement.getAttribute("aria-describedby")).toBe("own-hint");
+  });
+
+  it("puts ids passed to setDescribedBy on the labelled group", () => {
+    group.setDescribedBy(["external-error", "other"]);
+    fixture.detectChanges();
+
+    expect(groupElement.getAttribute("role")).toBe("radiogroup");
+    expect(groupElement.getAttribute("aria-describedby")).toBe(
+      "own-hint external-error other",
+    );
+  });
+
+  it("removes the ids when cleared", () => {
+    group.setDescribedBy(["external-error"]);
+    fixture.detectChanges();
+    group.setDescribedBy([]);
+    fixture.detectChanges();
+
+    expect(groupElement.getAttribute("aria-describedby")).toBe("own-hint");
   });
 });

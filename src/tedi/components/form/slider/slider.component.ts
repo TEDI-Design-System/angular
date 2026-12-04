@@ -15,6 +15,10 @@ import {
   LabelVisuallyHidden,
 } from "../../content/label/label.component";
 import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
+import {
+  controlDescribedBy,
+  TEDI_DESCRIBABLE_CONTROL,
+} from "../form-field/control-described-by";
 import { ComponentInputs } from "../../../types/inputs.type";
 import { TooltipComponent } from "../../overlay/tooltip/tooltip.component";
 import { TooltipTriggerComponent } from "../../overlay/tooltip/tooltip-trigger/tooltip-trigger.component";
@@ -41,6 +45,10 @@ export type SliderHideLabel = boolean | "keep-space";
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => SliderComponent),
       multi: true,
+    },
+    {
+      provide: TEDI_DESCRIBABLE_CONTROL,
+      useExisting: forwardRef(() => SliderComponent),
     },
   ],
   host: {
@@ -189,6 +197,14 @@ export class SliderComponent implements ControlValueAccessor, OnDestroy {
   readonly feedbackId = computed(() =>
     this.feedbackText() ? `${this.inputId()}-feedback` : null,
   );
+
+  /** Host and external `aria-describedby` ids, then the feedback text id. */
+  readonly describedBy = controlDescribedBy(() => this.feedbackId());
+
+  /** Links external description ids, such as an app's own error message, to the input. */
+  setDescribedBy(ids: string[]): void {
+    this.describedBy.set(ids);
+  }
 
   readonly canShowTooltip = computed(
     () => this.tooltip() && !this.isDisabled(),

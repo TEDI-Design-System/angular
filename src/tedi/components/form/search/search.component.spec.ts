@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { Component, viewChild } from "@angular/core";
 import { FormControl, ReactiveFormsModule, Validators } from "@angular/forms";
 import { SearchComponent } from "./search.component";
+import { TEDI_DESCRIBABLE_CONTROL } from "../form-field/control-described-by";
 import { SearchFooterTemplateDirective } from "./search-templates.directive";
 import { FormFieldComponent } from "../form-field/form-field.component";
 import { TextFieldComponent } from "../text-field/text-field.component";
@@ -1170,6 +1171,44 @@ describe("SearchComponent", () => {
       expect(liveRegion().getAttribute("role")).toBe("status");
       expect(liveRegion().getAttribute("aria-live")).toBe("polite");
       expect(liveRegion().classList).toContain("sr-only");
+    });
+  });
+  describe("aria-describedby", () => {
+    const describedBy = () => getInput().getAttribute("aria-describedby");
+
+    it("is provided as a describable control", () => {
+      expect(fixture.debugElement.injector.get(TEDI_DESCRIBABLE_CONTROL)).toBe(
+        component,
+      );
+    });
+
+    it("forwards ids passed to setDescribedBy to the input", () => {
+      component.setDescribedBy(["external-error"]);
+      fixture.detectChanges();
+
+      expect(describedBy()).toBe("external-error");
+    });
+
+    it("lists external ids before the feedback text id", () => {
+      fixture.componentRef.setInput("feedbackText", {
+        text: "Required",
+        type: "error",
+      });
+      fixture.detectChanges();
+      component.setDescribedBy(["external-error"]);
+      fixture.detectChanges();
+
+      expect(describedBy()).toBe("external-error test-id-feedback");
+    });
+
+    it("keeps the feedback text id when the external ids are cleared", () => {
+      fixture.componentRef.setInput("feedbackText", { text: "Hint" });
+      component.setDescribedBy(["external-error"]);
+      fixture.detectChanges();
+      component.setDescribedBy([]);
+      fixture.detectChanges();
+
+      expect(describedBy()).toBe("test-id-feedback");
     });
   });
 });

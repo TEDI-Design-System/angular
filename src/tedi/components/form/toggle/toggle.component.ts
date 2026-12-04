@@ -11,6 +11,10 @@ import {
 } from "@angular/core";
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
 import { IconColor, IconComponent } from "../../base/icon/icon.component";
+import {
+  controlDescribedBy,
+  TEDI_DESCRIBABLE_CONTROL,
+} from "../form-field/control-described-by";
 
 export type ToggleVariant = "primary" | "colored";
 export type ToggleType = "filled" | "outlined";
@@ -29,6 +33,10 @@ export type ToggleSize = "default" | "large";
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => ToggleComponent),
       multi: true,
+    },
+    {
+      provide: TEDI_DESCRIBABLE_CONTROL,
+      useExisting: forwardRef(() => ToggleComponent),
     },
   ],
   host: {
@@ -81,6 +89,15 @@ export class ToggleComponent implements ControlValueAccessor {
   ariaLabel = input<string>();
 
   @ViewChild("inputElement") inputRef!: ElementRef<HTMLInputElement>;
+
+  /** Host and external `aria-describedby` ids. */
+  readonly describedBy = controlDescribedBy();
+
+  /** Links external description ids, such as an app's own error message, to the switch. */
+  setDescribedBy(ids: string[]): void {
+    this.describedBy.set(ids);
+  }
+
   private onChange: (checked: boolean) => void = () => {};
   private onTouched: () => void = () => {};
 

@@ -20,6 +20,10 @@ import { IconComponent } from "../../base/icon/icon.component";
 import { TextComponent } from "../../base/text/text.component";
 import { LabelComponent } from "../../content/label/label.component";
 import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
+import {
+  controlDescribedBy,
+  TEDI_DESCRIBABLE_CONTROL,
+} from "../form-field/control-described-by";
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
 
 export type NumberFieldSize = "default" | "small";
@@ -44,6 +48,10 @@ export type NumberFieldSize = "default" | "small";
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => NumberFieldComponent),
       multi: true,
+    },
+    {
+      provide: TEDI_DESCRIBABLE_CONTROL,
+      useExisting: forwardRef(() => NumberFieldComponent),
     },
   ],
 })
@@ -148,6 +156,14 @@ export class NumberFieldComponent implements ControlValueAccessor {
   readonly feedbackId = computed(() =>
     this.feedbackText() ? `${this.inputId()}-feedback` : null,
   );
+
+  /** Host and external `aria-describedby` ids, then the feedback text id. */
+  readonly describedBy = controlDescribedBy(() => this.feedbackId());
+
+  /** Links external description ids, such as an app's own error message, to the input. */
+  setDescribedBy(ids: string[]): void {
+    this.describedBy.set(ids);
+  }
 
   writeValue(value?: number): void {
     this.value.set(value ? (isNaN(value) ? 0 : value) : 0);
