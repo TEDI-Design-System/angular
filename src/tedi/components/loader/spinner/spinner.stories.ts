@@ -13,7 +13,7 @@ import { RowComponent } from "../../helpers/grid/row/row.component";
 import { ColComponent } from "../../helpers/grid/col/col.component";
 import { TextComponent } from "../../base/text/text.component";
 
-const SIZES = [10, 16, 48];
+const SIZES = [8, 10, 12, 16, 18, 24, 36, 48];
 const COLORS = ["primary", "secondary"];
 
 /**
@@ -42,7 +42,10 @@ export default {
         defaultValue: {
           summary: "16",
         },
-        type: { summary: "SpinnerSize", detail: "10 \n16 \n48" },
+        type: {
+          summary: "SpinnerSize",
+          detail: "8 \n10 \n12 \n16 \n18 \n24 \n36 \n48",
+        },
       },
     },
     color: {
@@ -91,15 +94,12 @@ export const Size: StoryObj<SpinnerComponent> = {
     },
     template: `
       <div class="example-list">
-        <div
-          *ngFor="let size of sizes; let last = last"
-          class="padding-14-16"
-          [ngClass]="{ 'border-bottom': !last }"
-          style="display: grid; grid-template-columns: repeat(2, 1fr); align-items: center;"
-        >
-          <div>{{ size }}</div>
-          <tedi-spinner ${argsToTemplate(args)} [size]="size" />
-        </div>
+        @for (size of sizes; track size; let last = $last) {
+          <tedi-row [cols]="2" alignItems="center" class="padding-14-16" [class.border-bottom]="!last">
+            <tedi-col>{{ size }}</tedi-col>
+            <tedi-col><tedi-spinner ${argsToTemplate(args)} [size]="size" /></tedi-col>
+          </tedi-row>
+        }
       </div>
     `,
   }),
