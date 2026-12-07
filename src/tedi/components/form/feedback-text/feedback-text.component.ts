@@ -1,12 +1,17 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   input,
+  OnDestroy,
+  signal,
   ViewEncapsulation,
 } from "@angular/core";
 
 let feedbackTextIdCounter = 0;
+
+const LIVE_REGION_DELAY = 100;
 
 export type FeedbackTextType = "hint" | "valid" | "error";
 export type FeedbackTextPosition = "left" | "right";
@@ -21,10 +26,9 @@ export type FeedbackTextPosition = "left" | "right";
   host: {
     "[class]": "classes()",
     "[attr.id]": "elementId()",
-    "[attr.aria-live]": "ariaLive()",
   },
 })
-export class FeedbackTextComponent {
+export class FeedbackTextComponent implements OnDestroy {
   /**
    * Id of the element. Generated when not set, so a container can reference this
    * text from a control's `aria-describedby`.
@@ -54,13 +58,29 @@ export class FeedbackTextComponent {
   private readonly resolvedType = computed(() => this.type() ?? "hint");
   private readonly resolvedPosition = computed(() => this.position() ?? "left");
 
-  ariaLive = computed(() => {
-    if (this.resolvedType() === "error" || this.resolvedType() === "valid") {
-      return "polite";
-    }
+  // A live region only announces changes made after screen readers have seen it,
+  // so the first error or valid text of a new instance moves into it after a delay
+  private readonly rendered = signal(false);
+  private renderedTimeout?: ReturnType<typeof setTimeout>;
 
-    return null;
-  });
+  readonly announced = computed(
+    () =>
+      this.rendered() &&
+      (this.resolvedType() === "error" || this.resolvedType() === "valid"),
+  );
+
+  constructor() {
+    afterNextRender(() => {
+      this.renderedTimeout = setTimeout(
+        () => this.rendered.set(true),
+        LIVE_REGION_DELAY,
+      );
+    });
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.renderedTimeout);
+  }
 
   classes = computed(() => {
     return `tedi-feedback-text tedi-feedback-text--${this.resolvedType()} tedi-feedback-text--${this.resolvedPosition()}`;
