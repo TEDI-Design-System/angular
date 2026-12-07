@@ -1,11 +1,12 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { TooltipTriggerComponent } from "./tooltip-trigger.component";
 import { TooltipComponent } from "../tooltip.component";
-import { Component, viewChild } from "@angular/core";
+import { Component, signal, viewChild } from "@angular/core";
 import { Renderer2 } from "@angular/core";
 
 class MockTooltipComponent {
   descriptionId = "mock-tooltip-id";
+  isOpen = signal(false);
   isContentHovered = jest.fn(() => false);
   timeoutDelay = jest.fn(() => 100);
   hideTimeout?: ReturnType<typeof setTimeout>;
@@ -350,13 +351,34 @@ describe("TooltipTriggerComponent", () => {
       expect(btn.getAttribute("tabindex")).toBe("2");
     });
 
-    it("should set aria-describedby on interactive element", () => {
+    it("describes the interactive element by the tooltip only while it is open", () => {
       hostEl.innerHTML = `<button>Click me</button>`;
       const btn = hostEl.querySelector("button")!;
       component.ngAfterContentChecked();
       fixture.detectChanges();
 
+      expect(btn.hasAttribute("aria-describedby")).toBe(false);
+
+      tooltip.isOpen.set(true);
+      fixture.detectChanges();
       expect(btn.getAttribute("aria-describedby")).toBe("mock-tooltip-id");
+
+      tooltip.isOpen.set(false);
+      fixture.detectChanges();
+      expect(btn.hasAttribute("aria-describedby")).toBe(false);
+    });
+
+    it("keeps the element's own aria-describedby ids", () => {
+      hostEl.innerHTML = `<button aria-describedby="hint">Click me</button>`;
+      const btn = hostEl.querySelector("button")!;
+      component.ngAfterContentChecked();
+      tooltip.isOpen.set(true);
+      fixture.detectChanges();
+      expect(btn.getAttribute("aria-describedby")).toBe("hint mock-tooltip-id");
+
+      tooltip.isOpen.set(false);
+      fixture.detectChanges();
+      expect(btn.getAttribute("aria-describedby")).toBe("hint");
     });
 
     it("should resolve the first focusable descendant when the child is a non-focusable wrapper", () => {
@@ -368,6 +390,8 @@ describe("TooltipTriggerComponent", () => {
 
       expect(btn.classList.contains("tedi-tooltip-trigger--focus")).toBe(false);
       expect(btn.getAttribute("tabindex")).toBe("0");
+      tooltip.isOpen.set(true);
+      fixture.detectChanges();
       expect(btn.getAttribute("aria-describedby")).toBe("mock-tooltip-id");
       expect(wrapper.getAttribute("tabindex")).toBeNull();
       expect(wrapper.classList.contains("tedi-tooltip-trigger--focus")).toBe(

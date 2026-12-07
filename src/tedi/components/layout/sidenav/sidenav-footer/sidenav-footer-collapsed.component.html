@@ -1,0 +1,14 @@
+<span class="tedi-sidenav-footer-collapsed__icon">
+  <tedi-icon [name]="icon()" color="white" [size]="24" />
+  @if (caret()) {
+    <tedi-icon
+      name="chevron_right"
+      color="white"
+      [size]="18"
+      class="tedi-sidenav-footer-collapsed__caret"
+    />
+  }
+</span>
+<span class="tedi-sidenav-footer-collapsed__text">
+  <ng-content></ng-content>
+</span>

@@ -25,7 +25,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   host: {
-    class: "tedi-sidenav__list",
+    class: "tedi-sidenav-list",
   },
 })
 export class SideNavListComponent {}

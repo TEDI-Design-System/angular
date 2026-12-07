@@ -1,8 +1,10 @@
 import {
+  afterNextRender,
   computed,
   effect,
   inject,
   Injectable,
+  Injector,
   PLATFORM_ID,
   signal,
 } from "@angular/core";
@@ -11,19 +13,26 @@ import {
   Breakpoint,
   BreakpointService,
 } from "../breakpoint/breakpoint.service";
-import { SideNavItemComponent } from "../../components/layout/sidenav/sidenav-item/sidenav-item.component";
-import type { SideNavDropdownGroupComponent } from "../../components/layout/sidenav/sidenav-dropdown-group/sidenav-dropdown-group.component";
+import type { SideNavItemComponent } from "../../components/layout/sidenav/sidenav-item/sidenav-item.component";
+import type { SideNavDropdownItemComponent } from "../../components/layout/sidenav/sidenav-dropdown-item/sidenav-dropdown-item.component";
 
 @Injectable({ providedIn: "root" })
 export class SideNavService {
   private readonly breakpointService = inject(BreakpointService);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly injector = inject(Injector);
 
   items = signal<SideNavItemComponent[]>([]);
   desktopBreakpoint = signal<Breakpoint>("lg");
   isMobile = this.breakpointService.isBelowBreakpoint(this.desktopBreakpoint);
   isMobileOpen = signal(false);
   isCollapsed = signal(false);
+  // Mirrors the nav's `collapsible` input for the header's collapse toggle.
+  collapsible = signal(false);
+  // A `div[tedi-sidenav-header]` hosts the collapse toggle instead of the floating button.
+  hasHeader = signal(false);
+  // Mirrors the nav's `showMobileHeadingIcon` input for the items.
+  showMobileHeadingIcon = signal(false);
   isMobileDrawerOpen = computed(() => this.isMobile() && this.isMobileOpen());
 
   /**
@@ -45,8 +54,70 @@ export class SideNavService {
     this.isMobileDrawerOpen() ? this.offsetTop() : null,
   );
 
-  // The non-link dropdown group currently drilled open on mobile (3rd level).
-  openGroup = signal<SideNavDropdownGroupComponent | null>(null);
+  openDropdownItem = signal<SideNavDropdownItemComponent | null>(null);
+
+  isDesktopDropdownItemOpen = computed(
+    () =>
+      !this.isMobile() &&
+      !this.isCollapsed() &&
+      this.openDropdownItem() !== null,
+  );
+
+  isCollapsedItemOpen = computed(
+    () =>
+      !this.isMobile() &&
+      this.isCollapsed() &&
+      this.items().some((item) => item.dropdown?.open()),
+  );
+
+  isSecondaryOpen = computed(
+    () => this.isDesktopDropdownItemOpen() || this.isCollapsedItemOpen(),
+  );
+
+  private readonly nav = signal<HTMLElement | null>(null);
+  private readonly navRect = signal<{
+    top: number;
+    right: number;
+    bottom: number;
+    viewportHeight: number;
+    originTop: number;
+    originLeft: number;
+  } | null>(null, {
+    equal: (a, b) =>
+      a === b ||
+      (!!a &&
+        !!b &&
+        a.top === b.top &&
+        a.right === b.right &&
+        a.bottom === b.bottom &&
+        a.viewportHeight === b.viewportHeight &&
+        a.originTop === b.originTop &&
+        a.originLeft === b.originLeft),
+  });
+
+  /**
+   * Where the desktop secondary sidenav and its overlay start: right of the nav,
+   * from the nav top (clamped to the viewport top). `height` ends the secondary sidenav
+   * where the nav ends, or at the viewport bottom when the nav runs past it.
+   * `null` while no secondary sidenav is open.
+   * Relative to the containing block of `position: fixed` elements, which is the
+   * viewport unless an ancestor is transformed (e.g. a Storybook docs block).
+   */
+  secondaryPosition = computed(() => {
+    const rect = this.navRect();
+
+    if (!this.isSecondaryOpen() || !rect) {
+      return null;
+    }
+
+    const top = Math.max(0, rect.top);
+
+    return {
+      top: top - rect.originTop,
+      left: rect.right - rect.originLeft,
+      height: Math.max(0, Math.min(rect.bottom, rect.viewportHeight) - top),
+    };
+  });
 
   constructor() {
     effect(() => {
@@ -86,38 +157,108 @@ export class SideNavService {
       observer.observe(anchor);
       onCleanup(() => observer.disconnect());
     });
+
+    effect((onCleanup) => {
+      const nav = this.nav();
+
+      if (!this.isSecondaryOpen() || !nav) {
+        return;
+      }
+
+      const probe = nav.ownerDocument.createElement("div");
+      probe.style.cssText =
+        "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none";
+      nav.appendChild(probe);
+
+      const measure = () => {
+        const { top, right, bottom } = nav.getBoundingClientRect();
+        const origin = probe.getBoundingClientRect();
+        this.navRect.set({
+          top,
+          right,
+          bottom,
+          viewportHeight: nav.ownerDocument.documentElement.clientHeight,
+          originTop: origin.top,
+          originLeft: origin.left,
+        });
+      };
+
+      let frame = 0;
+      const handleScroll = () => {
+        frame ||= requestAnimationFrame(() => {
+          frame = 0;
+          measure();
+        });
+      };
+
+      measure();
+      window.addEventListener("resize", measure);
+      window.addEventListener("scroll", handleScroll, {
+        capture: true,
+        passive: true,
+      });
+
+      const observer =
+        typeof ResizeObserver === "undefined"
+          ? null
+          : new ResizeObserver(measure);
+
+      observer?.observe(nav);
+      onCleanup(() => {
+        cancelAnimationFrame(frame);
+        window.removeEventListener("resize", measure);
+        window.removeEventListener("scroll", handleScroll, { capture: true });
+        observer?.disconnect();
+        probe.remove();
+      });
+    });
   }
 
+  /** @internal */
   registerItem(item: SideNavItemComponent) {
     this.items.update((list) => [...list, item]);
   }
 
+  /** @internal */
   unregisterItem(item: SideNavItemComponent) {
     this.items.update((list) => list.filter((i) => i !== item));
   }
 
+  /** @internal */
   registerToggle(element: HTMLElement) {
     this.toggle.set(element);
   }
 
+  /** @internal */
   unregisterToggle(element: HTMLElement) {
     if (this.toggle() === element) {
       this.toggle.set(null);
     }
   }
 
-  // Drilling a non-link group replaces any previously open one (one panel deep).
-  setOpenGroup(group: SideNavDropdownGroupComponent) {
-    const current = this.openGroup();
-    if (current && current !== group) {
-      current.open.set(false);
-    }
-    this.openGroup.set(group);
+  /** @internal */
+  registerNav(element: HTMLElement) {
+    this.nav.set(element);
   }
 
-  clearOpenGroup(group: SideNavDropdownGroupComponent) {
-    if (this.openGroup() === group) {
-      this.openGroup.set(null);
+  /** @internal */
+  unregisterNav(element: HTMLElement) {
+    if (this.nav() === element) {
+      this.nav.set(null);
+    }
+  }
+
+  setOpenDropdownItem(item: SideNavDropdownItemComponent) {
+    const current = this.openDropdownItem();
+    if (current && current !== item) {
+      current.open.set(false);
+    }
+    this.openDropdownItem.set(item);
+  }
+
+  clearOpenDropdownItem(item: SideNavDropdownItemComponent) {
+    if (this.openDropdownItem() === item) {
+      this.openDropdownItem.set(null);
     }
   }
 
@@ -128,18 +269,59 @@ export class SideNavService {
   }
 
   handleGoToMainMenu() {
-    this.openGroup()?.open.set(false);
-    this.openGroup.set(null);
+    this.openDropdownItem()?.open.set(false);
+    this.openDropdownItem.set(null);
     this.items().forEach((item) => item.dropdown?.open.set(false));
   }
 
-  handleBackToParentMenu() {
-    this.openGroup()?.open.set(false);
-    this.openGroup.set(null);
+  closeOpenDropdownItem() {
+    this.openDropdownItem()?.open.set(false);
+    this.openDropdownItem.set(null);
+  }
+
+  closeSecondary() {
+    if (this.isCollapsedItemOpen()) {
+      this.handleGoToMainMenu();
+    } else {
+      this.closeOpenDropdownItem();
+    }
   }
 
   handleCollapse() {
+    this.handleGoToMainMenu();
     this.isCollapsed.update((prev) => !prev);
+
+    if (!this.isCollapsed()) {
+      this.items().forEach((item) => item.openSelectedSection());
+    }
+  }
+
+  /**
+   * Collapse toggle click: with a header, the toggle moves between the header
+   * (expanded) and the floating button (collapsed), so keep focus on whichever is shown.
+   */
+  toggleCollapse() {
+    this.handleCollapse();
+
+    afterNextRender(
+      () =>
+        this.nav()
+          ?.querySelector<HTMLElement>(
+            ".tedi-sidenav__collapse, .tedi-sidenav-header__collapse",
+          )
+          ?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  /**
+   * The collapse toggle takes focus after a click, which would open its tooltip for
+   * mouse users too, so only keyboard focus reaches the tooltip trigger.
+   */
+  keepCollapseTooltipForKeyboard(event: FocusEvent) {
+    if (!(event.target as HTMLElement).matches(":focus-visible")) {
+      event.stopPropagation();
+    }
   }
 
   isMobileItemOpen = computed(() => {
@@ -148,13 +330,13 @@ export class SideNavService {
     );
   });
 
-  // A 3rd-level (non-link group) panel is drilled open on mobile.
-  isMobileGroupOpen = computed(
-    () => this.isMobile() && this.openGroup() !== null,
+  // A 3rd-level panel is drilled open on mobile.
+  isMobileDropdownItemOpen = computed(
+    () => this.isMobile() && this.openDropdownItem() !== null,
   );
 
-  // Label for the second back button: the top-level item that owns the open
-  // group's menu (e.g. "Parent 1" → "Parent 1 menüüsse").
+  // Label for the second back button: the name of the top-level item that owns the open
+  // 3rd-level panel.
   openItemText = computed(
     () =>
       this.items()

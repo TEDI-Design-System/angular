@@ -28,20 +28,29 @@ describe("SideNavComponent", () => {
     desktopBreakpoint: ReturnType<typeof signal>;
     isMobile: ReturnType<typeof signal>;
     isMobileItemOpen: ReturnType<typeof signal>;
-    isMobileGroupOpen: ReturnType<typeof signal>;
+    isMobileDropdownItemOpen: ReturnType<typeof signal>;
     isMobileOpen: ReturnType<typeof signal>;
     isMobileDrawerOpen: Signal<boolean>;
     drawerTop: ReturnType<typeof signal>;
-    openGroup: ReturnType<typeof signal>;
+    openDropdownItem: ReturnType<typeof signal>;
     openItemText: ReturnType<typeof signal>;
+    isSecondaryOpen: ReturnType<typeof signal>;
+    collapsible: ReturnType<typeof signal>;
+    showMobileHeadingIcon: ReturnType<typeof signal>;
+    hasHeader: ReturnType<typeof signal>;
     tooltipEnabled: ReturnType<typeof signal>;
     toggleElement: WritableSignal<HTMLElement | null>;
     registerItem: jest.Mock;
     unregisterItem: jest.Mock;
+    registerNav: jest.Mock;
+    unregisterNav: jest.Mock;
     handleGoToMainMenu: jest.Mock;
-    handleBackToParentMenu: jest.Mock;
+    closeOpenDropdownItem: jest.Mock;
     handleCollapse: jest.Mock;
     closeMobileDrawer: jest.Mock;
+    toggleCollapse: jest.Mock;
+    closeSecondary: jest.Mock;
+    keepCollapseTooltipForKeyboard: jest.Mock;
   };
 
   beforeEach(() => {
@@ -54,20 +63,29 @@ describe("SideNavComponent", () => {
       desktopBreakpoint: signal("lg"),
       isMobile,
       isMobileItemOpen: signal(false),
-      isMobileGroupOpen: signal(false),
+      isMobileDropdownItemOpen: signal(false),
       isMobileOpen,
       isMobileDrawerOpen: computed(() => isMobile() && isMobileOpen()),
       drawerTop: signal<number | null>(null),
-      openGroup: signal(null),
+      openDropdownItem: signal(null),
       openItemText: signal(""),
+      isSecondaryOpen: signal(false),
+      collapsible: signal(false),
+      showMobileHeadingIcon: signal(false),
+      hasHeader: signal(false),
       tooltipEnabled: signal(false),
       toggleElement: signal<HTMLElement | null>(null),
       registerItem: jest.fn(),
       unregisterItem: jest.fn(),
+      registerNav: jest.fn(),
+      unregisterNav: jest.fn(),
       handleGoToMainMenu: jest.fn(),
-      handleBackToParentMenu: jest.fn(),
+      closeOpenDropdownItem: jest.fn(),
       handleCollapse: jest.fn(),
       closeMobileDrawer: jest.fn(),
+      toggleCollapse: jest.fn(),
+      closeSecondary: jest.fn(),
+      keepCollapseTooltipForKeyboard: jest.fn(),
     };
 
     TestBed.configureTestingModule({
@@ -95,18 +113,18 @@ describe("SideNavComponent", () => {
     expect(sidenavElement.getAttribute("aria-label")).toBe("Peamenüü");
   });
 
-  it("should have default classes (large + dividers)", () => {
+  it("should have default classes (large + divided)", () => {
     expect(sidenavElement.classList.contains("tedi-sidenav")).toBe(true);
     expect(sidenavElement.classList.contains("tedi-sidenav--large")).toBe(true);
-    expect(sidenavElement.classList.contains("tedi-sidenav--dividers")).toBe(
+    expect(sidenavElement.classList.contains("tedi-sidenav--divided")).toBe(
       true,
     );
   });
 
-  it("should omit divider class when `dividers` input is false", () => {
-    fixture.componentRef.setInput("dividers", false);
+  it("should omit divider class when `divided` input is false", () => {
+    fixture.componentRef.setInput("divided", false);
     fixture.detectChanges();
-    expect(sidenavElement.classList).not.toContain("tedi-sidenav--dividers");
+    expect(sidenavElement.classList).not.toContain("tedi-sidenav--divided");
   });
 
   it("should reflect `size` input", () => {
@@ -154,11 +172,13 @@ describe("SideNavComponent", () => {
     );
   });
 
-  it("should include mobile group open class when service.isMobileGroupOpen is true", () => {
-    sidenavService.isMobileGroupOpen.set(true);
+  it("should include mobile group open class when service.isMobileDropdownItemOpen is true", () => {
+    sidenavService.isMobileDropdownItemOpen.set(true);
     fixture.detectChanges();
     expect(
-      sidenavElement.classList.contains(`tedi-sidenav--mobile-group-open`),
+      sidenavElement.classList.contains(
+        `tedi-sidenav--mobile-dropdown-item-open`,
+      ),
     ).toBe(true);
   });
 
@@ -169,7 +189,7 @@ describe("SideNavComponent", () => {
     it("shows the translated back-to-main-menu label by default", () => {
       sidenavService.isMobileItemOpen.set(true);
       fixture.detectChanges();
-      expect(backText()).toContain("Tagasi peamenüüsse");
+      expect(backText()).toContain("Peamenüüsse");
     });
 
     it("overrides the back-to-main-menu label via backToMainMenuLabel", () => {
@@ -180,27 +200,171 @@ describe("SideNavComponent", () => {
       expect(backText()).not.toContain("peamenüüsse");
     });
 
-    it("shows the translated back-to-parent-menu label with the parent name by default", () => {
-      sidenavService.isMobileGroupOpen.set(true);
+    it("shows the parent name as the back-to-parent-menu label by default", () => {
+      sidenavService.isMobileDropdownItemOpen.set(true);
       sidenavService.openItemText.set("Tervise ajalugu");
       fixture.detectChanges();
-      expect(backText()).toContain("Tervise ajalugu menüüsse");
+      expect(backText()).toMatch(/Tervise ajalugu$/);
+      expect(backText()).not.toContain("menüüsse");
+    });
+
+    it("leads the parent name with a visually hidden back text", () => {
+      sidenavService.isMobileDropdownItemOpen.set(true);
+      sidenavService.openItemText.set("Tervise ajalugu");
+      fixture.detectChanges();
+      expect(
+        sidenavElement
+          .querySelector(".tedi-sidenav-back__prefix")
+          ?.textContent?.trim(),
+      ).toBe("Tagasi,");
+      expect(backText()?.replace(/\s+/g, " ")).toContain(
+        "Tagasi, Tervise ajalugu",
+      );
+    });
+
+    it("falls back to the parent name for an empty backToParentMenuLabel", () => {
+      sidenavService.isMobileDropdownItemOpen.set(true);
+      sidenavService.openItemText.set("Tervise ajalugu");
+      fixture.componentRef.setInput("backToParentMenuLabel", "");
+      fixture.detectChanges();
+      expect(backText()).toContain("Tervise ajalugu");
     });
 
     it("overrides the back-to-parent-menu label via backToParentMenuLabel", () => {
-      sidenavService.isMobileGroupOpen.set(true);
+      sidenavService.isMobileDropdownItemOpen.set(true);
       sidenavService.openItemText.set("Tervise ajalugu");
       fixture.componentRef.setInput("backToParentMenuLabel", "Üks tase tagasi");
       fixture.detectChanges();
       expect(backText()).toContain("Üks tase tagasi");
-      expect(backText()).not.toContain("menüüsse");
+      expect(backText()).not.toContain("Tervise ajalugu");
+      expect(backText()).not.toContain("Tagasi");
     });
   });
 
-  it("collapses on init when defaultCollapsed is true", () => {
+  it("hides the collapse button while a secondary sidenav is open", () => {
+    fixture.componentRef.setInput("collapsible", true);
+    fixture.detectChanges();
+    expect(
+      sidenavElement.querySelector(".tedi-sidenav__collapse"),
+    ).not.toBeNull();
+
+    sidenavService.isSecondaryOpen.set(true);
+    fixture.detectChanges();
+
+    expect(sidenavElement.querySelector(".tedi-sidenav__collapse")).toBeNull();
+  });
+
+  it("leaves the collapse button to the header when one is present", () => {
+    fixture.componentRef.setInput("collapsible", true);
+    fixture.detectChanges();
+    expect(sidenavService.collapsible()).toBe(true);
+
+    sidenavService.hasHeader.set(true);
+    fixture.detectChanges();
+
+    expect(sidenavElement.querySelector(".tedi-sidenav__collapse")).toBeNull();
+  });
+
+  it("shows the floating collapse button on the collapsed rail even with a header", () => {
+    fixture.componentRef.setInput("collapsible", true);
+    sidenavService.hasHeader.set(true);
+    sidenavService.isCollapsed.set(true);
+    fixture.detectChanges();
+
+    const button = sidenavElement.querySelector(
+      ".tedi-sidenav__collapse",
+    ) as HTMLElement;
+    expect(button).not.toBeNull();
+
+    button.click();
+    expect(sidenavService.toggleCollapse).toHaveBeenCalledTimes(1);
+  });
+
+  it("labels the floating collapse button by state", () => {
+    fixture.componentRef.setInput("collapsible", true);
+    fixture.detectChanges();
+    const button = () =>
+      sidenavElement.querySelector(".tedi-sidenav__collapse") as HTMLElement;
+
+    expect(button().getAttribute("aria-label")).toBe("Ahenda menüü");
+
+    sidenavService.isCollapsed.set(true);
+    fixture.detectChanges();
+
+    expect(button().getAttribute("aria-label")).toBe("Laienda menüü");
+  });
+
+  it("wraps the floating collapse button in a tooltip that is not its description", () => {
+    fixture.componentRef.setInput("collapsible", true);
+    fixture.detectChanges();
+    const button = sidenavElement.querySelector(
+      ".tedi-sidenav__collapse",
+    ) as HTMLElement;
+
+    expect(button.closest("tedi-tooltip-trigger")).not.toBeNull();
+
+    button.dispatchEvent(new Event("focusin", { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(button.hasAttribute("aria-describedby")).toBe(false);
+  });
+
+  it("closes the secondary sidenav when focus moves out of the nav", () => {
+    const outside = document.createElement("button");
+    const inside = document.createElement("button");
+    document.body.appendChild(outside);
+    sidenavElement.appendChild(inside);
+    sidenavService.isSecondaryOpen.set(true);
+    const focusOut = (relatedTarget: Element | null) =>
+      sidenavElement.dispatchEvent(
+        new FocusEvent("focusout", { bubbles: true, relatedTarget }),
+      );
+
+    focusOut(inside);
+    focusOut(null);
+    expect(sidenavService.closeSecondary).not.toHaveBeenCalled();
+
+    focusOut(outside);
+    expect(sidenavService.closeSecondary).toHaveBeenCalledTimes(1);
+
+    outside.remove();
+  });
+
+  it("adds the icons-only class while collapsed when showCollapsedLabels is false", () => {
+    fixture.componentRef.setInput("showCollapsedLabels", false);
+    fixture.detectChanges();
+    expect(sidenavElement.classList).not.toContain("tedi-sidenav--icons-only");
+
+    sidenavService.isCollapsed.set(true);
+    fixture.detectChanges();
+    expect(sidenavElement.classList).toContain("tedi-sidenav--icons-only");
+  });
+
+  it("keeps the labels on the collapsed rail by default", () => {
+    sidenavService.isCollapsed.set(true);
+    fixture.detectChanges();
+    expect(sidenavElement.classList).not.toContain("tedi-sidenav--icons-only");
+  });
+
+  it("passes showMobileHeadingIcon on to the items through the service", () => {
+    expect(sidenavService.showMobileHeadingIcon()).toBe(false);
+
+    fixture.componentRef.setInput("showMobileHeadingIcon", true);
+    fixture.detectChanges();
+    expect(sidenavService.showMobileHeadingIcon()).toBe(true);
+  });
+
+  it("collapses on init when collapsible and defaultCollapsed are true", () => {
+    fixture.componentRef.setInput("collapsible", true);
     fixture.componentRef.setInput("defaultCollapsed", true);
     fixture.componentInstance.ngOnInit();
     expect(sidenavService.isCollapsed()).toBe(true);
+  });
+
+  it("ignores defaultCollapsed without collapsible", () => {
+    fixture.componentRef.setInput("defaultCollapsed", true);
+    fixture.componentInstance.ngOnInit();
+    expect(sidenavService.isCollapsed()).toBe(false);
   });
 
   it("does not collapse on init when defaultCollapsed is false", () => {
@@ -222,7 +386,7 @@ describe("SideNavComponent", () => {
       const openSignal = signal(true);
       const mockItem = {
         dropdown: { open: openSignal },
-        host: { nativeElement: document.createElement("div") },
+        focusTrigger: jest.fn(),
       };
 
       sidenavService.items.set([mockItem as never]);
@@ -233,16 +397,10 @@ describe("SideNavComponent", () => {
 
     it("should focus the trigger of the previously open item after closing", () => {
       const openSignal = signal(true);
-      const mockHostEl = document.createElement("div");
-      const mockTriggerBtn = document.createElement("button");
-      mockTriggerBtn.className = "tedi-sidenav-item__title";
-      mockHostEl.appendChild(mockTriggerBtn);
-
-      const focusSpy = jest.spyOn(mockTriggerBtn, "focus");
-
+      const focusSpy = jest.fn();
       const mockItem = {
         dropdown: { open: openSignal },
-        host: { nativeElement: mockHostEl },
+        focusTrigger: focusSpy,
       };
 
       sidenavService.items.set([mockItem as never]);
@@ -274,21 +432,15 @@ describe("SideNavComponent", () => {
       mockCallbackHolder.callback = null;
     });
 
-    it("should call service.handleBackToParentMenu", () => {
+    it("should call service.closeOpenDropdownItem", () => {
       fixture.componentInstance.handleBackToParentMenu();
-      expect(sidenavService.handleBackToParentMenu).toHaveBeenCalled();
+      expect(sidenavService.closeOpenDropdownItem).toHaveBeenCalled();
     });
 
     it("should focus the open group's parent trigger after going back", () => {
-      const mockGroupEl = document.createElement("div");
-      const mockParent = document.createElement("a");
-      mockParent.className = "tedi-sidenav-dropdown-group__parent";
-      mockGroupEl.appendChild(mockParent);
-      const focusSpy = jest.spyOn(mockParent, "focus");
+      const focusSpy = jest.fn();
 
-      sidenavService.openGroup.set({
-        host: { nativeElement: mockGroupEl },
-      } as never);
+      sidenavService.openDropdownItem.set({ focusTrigger: focusSpy } as never);
 
       fixture.componentInstance.handleBackToParentMenu();
 
@@ -300,7 +452,7 @@ describe("SideNavComponent", () => {
     });
 
     it("should not throw when no group is open", () => {
-      sidenavService.openGroup.set(null);
+      sidenavService.openDropdownItem.set(null);
 
       fixture.componentInstance.handleBackToParentMenu();
 
@@ -308,7 +460,7 @@ describe("SideNavComponent", () => {
         mockCallbackHolder.callback();
       }
 
-      expect(sidenavService.handleBackToParentMenu).toHaveBeenCalled();
+      expect(sidenavService.closeOpenDropdownItem).toHaveBeenCalled();
     });
   });
 
@@ -464,5 +616,13 @@ describe("SideNavComponent", () => {
 
   it("should hide the sidenav when printing", () => {
     expect(sidenavElement.classList).toContain("no-print");
+  });
+
+  it("registers the nav element for the secondary sidenav and unregisters on destroy", () => {
+    expect(sidenavService.registerNav).toHaveBeenCalledWith(sidenavElement);
+
+    fixture.destroy();
+
+    expect(sidenavService.unregisterNav).toHaveBeenCalledWith(sidenavElement);
   });
 });

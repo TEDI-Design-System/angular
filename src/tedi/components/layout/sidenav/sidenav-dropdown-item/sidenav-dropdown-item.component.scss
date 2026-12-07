@@ -36,7 +36,7 @@
     &:focus-visible {
       outline: none;
       background: var(--navigation-vertical-item-background-focus);
-      box-shadow: var(--_sidenav-focus-ring);
+      box-shadow: var(--_sidenav-focus-ring-inset);
     }
   }
 
@@ -74,7 +74,7 @@
 }
 
 .tedi-sidenav-dropdown-item:last-child::before,
-.tedi-sidenav-dropdown-item:has(+ li[tedi-sidenav-dropdown-group])::before,
-.tedi-sidenav-dropdown-item:has(+ li[tedi-sidenav-group-title])::before {
+.tedi-sidenav-dropdown-item:has(+ .tedi-sidenav-dropdown-parent)::before,
+.tedi-sidenav-dropdown-item:has(+ .tedi-sidenav-group-title)::before {
   height: 50%;
 }

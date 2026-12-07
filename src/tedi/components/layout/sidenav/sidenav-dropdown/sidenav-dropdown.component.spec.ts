@@ -71,6 +71,19 @@ describe("SideNavDropdownComponent", () => {
     ).toBe(true);
   });
 
+  it("is default-sized and undivided by default, with size and divided as modifier classes", () => {
+    expect(dropdownElement.className).not.toMatch(/--small|--divided/);
+
+    fixture.componentRef.setInput("size", "small");
+    fixture.componentRef.setInput("divided", true);
+    fixture.detectChanges();
+
+    expect(dropdownElement.classList).toContain("tedi-sidenav-dropdown--small");
+    expect(dropdownElement.classList).toContain(
+      "tedi-sidenav-dropdown--divided",
+    );
+  });
+
   it("ngAfterViewInit should set the `element` signal to the host element", () => {
     fixture.componentInstance.element.set(null);
     fixture.componentInstance.ngAfterViewInit();

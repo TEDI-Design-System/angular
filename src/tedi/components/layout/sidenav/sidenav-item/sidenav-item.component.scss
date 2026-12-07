@@ -1,3 +1,5 @@
+@use "../sidenav-secondary" as secondary;
+
 .tedi-sidenav-dropdown-wrapper {
   display: grid;
   grid-template-rows: 0fr;
@@ -5,6 +7,22 @@
 
   &:has(.tedi-sidenav-dropdown--open) {
     grid-template-rows: 1fr;
+  }
+}
+
+.tedi-sidenav-dropdown-wrapper--secondary {
+  @include secondary.panel;
+
+  &.tedi-sidenav-dropdown-wrapper--open {
+    display: flex;
+  }
+
+  .tedi-sidenav-item__panel-header {
+    @include secondary.header;
+  }
+
+  .tedi-sidenav-item__panel-title {
+    @include secondary.title;
   }
 }
 
@@ -68,6 +86,7 @@
     padding: var(--_sidenav-item-padding-y) var(--_sidenav-item-padding-right)
       var(--_sidenav-item-padding-y) var(--_sidenav-item-padding-left);
     font-size: inherit;
+    line-height: inherit;
     color: var(--navigation-vertical-item-text-default);
     text-align: start;
     text-decoration: none;
@@ -106,6 +125,14 @@
     &:hover {
       .tedi-sidenav-item__caret-container {
         background-color: var(
+          --navigation-vertical-item-background-arrow-button-hover
+        );
+      }
+    }
+
+    &:active {
+      .tedi-sidenav-item__caret-container {
+        background-color: var(
           --navigation-vertical-item-background-arrow-button-active
         );
       }
@@ -140,6 +167,10 @@
     font-size: var(--_sidenav-item-caret-size) !important;
     transition: transform 0.2s ease-in-out;
 
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+
     &[data-open="true"] {
       transform: rotate(-180deg);
     }
@@ -152,11 +183,14 @@
     animation: enable-wrap 0s var(--_sidenav-transition-duration) forwards;
   }
 
-  &__collapsed-text {
+  &__collapsed-label {
     display: none;
   }
 
   &__link {
+    display: flex;
+    gap: var(--navigation-vertical-item-inner-spacing);
+    align-items: center;
     padding: var(--_sidenav-item-padding-y) var(--_sidenav-item-padding-right)
       var(--_sidenav-item-padding-y) var(--_sidenav-item-padding-left);
     color: var(--navigation-vertical-item-text-default);

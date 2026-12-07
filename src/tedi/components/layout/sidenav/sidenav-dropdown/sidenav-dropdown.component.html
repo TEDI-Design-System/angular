@@ -1,16 +1,20 @@
-@if (sidenavService.isCollapsed() && !!sidenavItem?.href()) {
-  <li
-    tedi-sidenav-dropdown-item
-    class="tedi-sidenav-dropdown-item--parent"
-    [href]="sidenavItem?.href()"
-  >
-    {{ sidenavItem?.textContent() }}
-  </li>
-} @else if (sidenavService.isCollapsed() && !!sidenavItem?.route()) {
+@if (sidenavService.isCollapsed() && !!sidenavItem?.route()) {
   <li
     tedi-sidenav-dropdown-item
     class="tedi-sidenav-dropdown-item--parent"
     [route]="sidenavItem?.route()"
+    [target]="sidenavItem?.target()"
+    [rel]="sidenavItem?.rel()"
+  >
+    {{ sidenavItem?.textContent() }}
+  </li>
+} @else if (sidenavService.isCollapsed() && !!sidenavItem?.href()) {
+  <li
+    tedi-sidenav-dropdown-item
+    class="tedi-sidenav-dropdown-item--parent"
+    [href]="sidenavItem?.href()"
+    [target]="sidenavItem?.target()"
+    [rel]="sidenavItem?.rel()"
   >
     {{ sidenavItem?.textContent() }}
   </li>

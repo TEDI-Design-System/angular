@@ -290,6 +290,26 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   dropped rather than queued. Removal involves no dialog, so it needs neither. Announcements go through
   `ToastAnnouncerService`, whose regions live on `<body>`: a live region inside the component is
   silently dropped when the rows around it re-render, which is what happens on every selection.
+- **The sidenav is native lists with attribute selectors, nested in a fixed order.**
+  `nav[tedi-sidenav]` > optional `div[tedi-sidenav-header]`, then `ul[tedi-sidenav-list]` >
+  `li[tedi-sidenav-item]` > `ul[tedi-sidenav-dropdown]` > `li[tedi-sidenav-dropdown-item]`, then
+  optional `div[tedi-sidenav-footer]`. An element selector (`<tedi-sidenav-item>`) is a build error
+  (NG8001).
+- **A group title goes in three places:** `li[tedi-sidenav-group-title]` between the items of
+  `ul[tedi-sidenav-list]` or of `ul[tedi-sidenav-dropdown]`, and `div[tedi-sidenav-group-title]`
+  above the actions in the footer.
+- **A `li[tedi-sidenav-dropdown-item]` becomes a 3rd-level parent with a nested
+  `ul[tedi-sidenav-dropdown-list]`.** Its `href` or `route` picks the desktop behaviour: a link
+  parent stays a link and gets a separate toggle, a parent without them makes the whole row the
+  toggle. On mobile every parent drills from its whole row; a link parent leads its drilled view.
+  There is no separate group component or parent element.
+- **One sidenav per page.** `tedi-sidenav-overlay` and `button[tedi-sidenav-toggle]` sit outside the
+  nav and reach it through the root `SideNavService`, which is also where a layout reads
+  `isCollapsed()`; the nav has no collapse output.
+- **On the collapsed rail the footer shows only its `[tedi-sidenav-footer-collapsed]` child.**
+- **The footer item's `caret` is visual only.** On a menu or popover trigger, `aria-haspopup` and
+  `aria-expanded` still have to come from that trigger.
+- **The mobile nav has no secondary sidenav**, and subitems (2nd and 3rd level) have no icon.
 
 ### File upload
 

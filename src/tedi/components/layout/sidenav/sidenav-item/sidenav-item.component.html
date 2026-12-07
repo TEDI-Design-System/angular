@@ -3,15 +3,35 @@
     @if (!href() && !route()) {
       <div class="tedi-sidenav-group-title">
         <div class="tedi-sidenav-group-title__text">
+          @if (sidenavService.showMobileHeadingIcon() && icon(); as icon) {
+            <tedi-icon
+              class="tedi-sidenav-group-title__icon"
+              [name]="icon"
+              [size]="16"
+              color="inherit"
+            />
+          }
           <ng-container *ngTemplateOutlet="content"></ng-container>
         </div>
       </div>
     } @else if (route()) {
-      <a class="tedi-sidenav-item__link" [routerLink]="route()">
+      <a
+        class="tedi-sidenav-item__link"
+        [routerLink]="route()"
+        [target]="target()"
+        [attr.rel]="linkRel()"
+        [attr.aria-current]="selected() ? 'page' : null"
+      >
         <ng-container *ngTemplateOutlet="content"></ng-container>
       </a>
     } @else {
-      <a class="tedi-sidenav-item__link" [href]="href()">
+      <a
+        class="tedi-sidenav-item__link"
+        [href]="href()"
+        [attr.target]="target() ?? null"
+        [attr.rel]="linkRel()"
+        [attr.aria-current]="selected() ? 'page' : null"
+      >
         <ng-container *ngTemplateOutlet="content"></ng-container>
       </a>
     }
@@ -26,7 +46,7 @@
     [openWith]="sidenavService.tooltipEnabled() ? 'both' : 'none'"
     [open]="sidenavService.tooltipEnabled() ? undefined : false"
   >
-    <tedi-tooltip-trigger>
+    <tedi-tooltip-trigger class="tedi-sidenav-item__tooltip-trigger">
       <div class="tedi-sidenav-item__trigger">
         <ng-container *ngTemplateOutlet="buttonOrLink"></ng-container>
       </div>
@@ -41,16 +61,48 @@
   </div>
 }
 
-<div class="tedi-sidenav-dropdown-wrapper">
+<div
+  class="tedi-sidenav-dropdown-wrapper"
+  [class.tedi-sidenav-dropdown-wrapper--secondary]="isCollapsedSecondary()"
+  [class.tedi-sidenav-dropdown-wrapper--open]="
+    isCollapsedSecondary() && dropdown?.open()
+  "
+  [attr.id]="isCollapsedSecondary() ? panelId : null"
+  [attr.role]="isCollapsedSecondary() ? 'group' : null"
+  [attr.aria-label]="isCollapsedSecondary() ? textContent() : null"
+  [style.top.px]="
+    isCollapsedSecondary() ? sidenavService.secondaryPosition()?.top : null
+  "
+  [style.left.px]="
+    isCollapsedSecondary() ? sidenavService.secondaryPosition()?.left : null
+  "
+  [style.height.px]="
+    isCollapsedSecondary() ? sidenavService.secondaryPosition()?.height : null
+  "
+>
+  @if (isCollapsedSecondary() && dropdown) {
+    <div class="tedi-sidenav-item__panel-header">
+      @if (!href() && !route()) {
+        <span class="tedi-sidenav-item__panel-title">{{ textContent() }}</span>
+      }
+      <button
+        tedi-closing-button
+        size="small"
+        (click)="toggleDropdown()"
+      ></button>
+    </div>
+  }
   <ng-content select="ul[tedi-sidenav-dropdown]"></ng-content>
 </div>
 
 <ng-template #buttonOrLink>
   @if (!href() && !route()) {
     <button
+      type="button"
       class="tedi-sidenav-item__title"
       (click)="toggleDropdown()"
       [attr.aria-expanded]="dropdown?.open()"
+      [attr.aria-controls]="isCollapsedSecondary() && dropdown ? panelId : null"
     >
       <ng-container *ngTemplateOutlet="content"></ng-container>
       @if (dropdown) {
@@ -67,9 +119,11 @@
     (dropdown && sidenavService.isMobile())
   ) {
     <button
+      type="button"
       class="tedi-sidenav-item__title"
       (click)="toggleDropdown()"
       [attr.aria-expanded]="dropdown.open()"
+      [attr.aria-controls]="isCollapsedSecondary() ? panelId : null"
     >
       <ng-container *ngTemplateOutlet="content"></ng-container>
       <tedi-icon
@@ -81,16 +135,29 @@
     </button>
   } @else {
     @if (route()) {
-      <a class="tedi-sidenav-item__title" [routerLink]="route()">
+      <a
+        class="tedi-sidenav-item__title"
+        [routerLink]="route()"
+        [target]="target()"
+        [attr.rel]="linkRel()"
+        [attr.aria-current]="selected() ? 'page' : null"
+      >
         <ng-container *ngTemplateOutlet="content"></ng-container>
       </a>
     } @else {
-      <a class="tedi-sidenav-item__title" [href]="href()">
+      <a
+        class="tedi-sidenav-item__title"
+        [href]="href()"
+        [attr.target]="target() ?? null"
+        [attr.rel]="linkRel()"
+        [attr.aria-current]="selected() ? 'page' : null"
+      >
         <ng-container *ngTemplateOutlet="content"></ng-container>
       </a>
     }
     @if (dropdown) {
       <button
+        type="button"
         class="tedi-sidenav-item__caret-button"
         (click)="toggleDropdown()"
         [attr.aria-expanded]="dropdown.open()"
@@ -113,14 +180,19 @@
 
 <ng-template #content>
   @if (icon(); as icon) {
-    @if (!(sidenavService.isMobileItemOpen() && dropdown?.open())) {
+    @if (
+      !(sidenavService.isMobileItemOpen() && dropdown?.open()) ||
+      (sidenavService.showMobileHeadingIcon() && (href() || route()))
+    ) {
       <tedi-icon [name]="icon" color="white" class="tedi-sidenav-item__icon" />
     }
+  }
+  @if (collapsedLabel()) {
+    <span class="tedi-sidenav-item__collapsed-label">{{
+      collapsedLabel()
+    }}</span>
   }
   <span class="tedi-sidenav-item__text">
     <ng-content></ng-content>
   </span>
-  @if (collapsedText()) {
-    <span class="tedi-sidenav-item__collapsed-text">{{ collapsedText() }}</span>
-  }
 </ng-template>

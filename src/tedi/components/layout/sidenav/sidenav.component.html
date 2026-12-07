@@ -1,26 +1,61 @@
-@if (!sidenavService.isMobile() && collapsible()) {
-  <button
-    class="tedi-sidenav__collapse"
-    (click)="sidenavService.handleCollapse()"
-    [attr.aria-label]="'toggle' | tediTranslate: !sidenavService.isCollapsed()"
-  >
-    <tedi-icon
-      [name]="
-        sidenavService.isCollapsed() ? 'left_panel_open' : 'right_panel_open'
-      "
-      color="brand"
-    />
-  </button>
+@if (
+  !sidenavService.isMobile() &&
+  collapsible() &&
+  (!sidenavService.hasHeader() || sidenavService.isCollapsed()) &&
+  !sidenavService.isSecondaryOpen()
+) {
+  <tedi-tooltip position="right" openWith="hover" [trackPosition]="true">
+    <tedi-tooltip-trigger
+      [interactive]="false"
+      class="tedi-sidenav__collapse-anchor"
+    >
+      <button
+        type="button"
+        class="tedi-sidenav__collapse"
+        (click)="sidenavService.toggleCollapse()"
+        (focusin)="sidenavService.keepCollapseTooltipForKeyboard($event)"
+        [attr.aria-label]="
+          'sidenav.collapse' | tediTranslate: sidenavService.isCollapsed()
+        "
+      >
+        <tedi-icon
+          [name]="
+            sidenavService.isCollapsed()
+              ? 'left_panel_open'
+              : 'right_panel_open'
+          "
+          color="brand"
+          [size]="18"
+        />
+      </button>
+    </tedi-tooltip-trigger>
+    <tedi-tooltip-content>
+      {{ "sidenav.collapse" | tediTranslate: sidenavService.isCollapsed() }}
+    </tedi-tooltip-content>
+  </tedi-tooltip>
 }
 @if (sidenavService.isMobileItemOpen()) {
-  <button class="tedi-sidenav-back" (click)="handleBackToMainMenu()">
+  <button
+    type="button"
+    class="tedi-sidenav-back"
+    (click)="handleBackToMainMenu()"
+  >
     <tedi-icon name="arrow_back" color="white" />
     {{ backToMainText() }}
   </button>
 }
-@if (sidenavService.isMobileGroupOpen()) {
-  <button class="tedi-sidenav-back" (click)="handleBackToParentMenu()">
+@if (sidenavService.isMobileDropdownItemOpen()) {
+  <button
+    type="button"
+    class="tedi-sidenav-back"
+    (click)="handleBackToParentMenu()"
+  >
     <tedi-icon name="arrow_back" color="white" />
+    @if (!backToParentMenuLabel()) {
+      <span class="tedi-sidenav-back__prefix"
+        >{{ "sidenav.back" | tediTranslate }},
+      </span>
+    }
     {{ backToParentText() }}
   </button>
 }

@@ -1,3 +1,11 @@
 <div class="tedi-sidenav-group-title__text">
+  @if (icon(); as icon) {
+    <tedi-icon
+      class="tedi-sidenav-group-title__icon"
+      [name]="icon"
+      [size]="16"
+      color="inherit"
+    />
+  }
   <ng-content></ng-content>
 </div>

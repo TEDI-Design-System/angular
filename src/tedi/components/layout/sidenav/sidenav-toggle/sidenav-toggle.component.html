@@ -2,3 +2,6 @@
   [name]="sidenavService.isMobileOpen() ? 'close' : 'menu'"
   class="tedi-sidenav-toggle__icon"
 />
+@if (showLabel()) {
+  <span class="tedi-sidenav-toggle__label">{{ resolvedLabel() }}</span>
+}

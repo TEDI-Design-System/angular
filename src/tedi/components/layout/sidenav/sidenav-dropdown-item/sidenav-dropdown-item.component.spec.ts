@@ -1,4 +1,7 @@
+import { Component } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
+import { provideRouter } from "@angular/router";
 import { SideNavDropdownItemComponent } from "./sidenav-dropdown-item.component";
 
 describe("SideNavDropdownItemComponent", () => {
@@ -8,6 +11,7 @@ describe("SideNavDropdownItemComponent", () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [SideNavDropdownItemComponent],
+      providers: [provideRouter([])],
     });
 
     fixture = TestBed.createComponent(SideNavDropdownItemComponent);
@@ -33,11 +37,74 @@ describe("SideNavDropdownItemComponent", () => {
     ).toBe(true);
   });
 
-  it("should set textContent value in ngAfterViewInit when text exists", () => {
-    fixture.nativeElement.textContent = "Test Item Text";
+  describe("target and rel", () => {
+    const link = () => liElement.querySelector("a") as HTMLAnchorElement;
 
-    fixture.componentInstance.ngAfterViewInit();
+    it("has neither by default", () => {
+      fixture.componentRef.setInput("href", "/plain");
+      fixture.detectChanges();
 
-    expect(fixture.componentInstance.textContent()).toBe("Test Item Text");
+      expect(link().hasAttribute("target")).toBe(false);
+      expect(link().hasAttribute("rel")).toBe(false);
+    });
+
+    it("opens a plain link in a new tab with a safe rel", () => {
+      fixture.componentRef.setInput("href", "https://example.com");
+      fixture.componentRef.setInput("target", "_blank");
+      fixture.detectChanges();
+
+      expect(link().getAttribute("target")).toBe("_blank");
+      expect(link().getAttribute("rel")).toBe("noopener noreferrer");
+    });
+
+    it("uses the given rel and applies both to a router link too", () => {
+      fixture.componentRef.setInput("route", "/routed");
+      fixture.componentRef.setInput("target", "_blank");
+      fixture.componentRef.setInput("rel", "noopener");
+      fixture.detectChanges();
+
+      expect(link().getAttribute("target")).toBe("_blank");
+      expect(link().getAttribute("rel")).toBe("noopener");
+    });
+  });
+
+  it("marks the selected link as the current page", () => {
+    fixture.componentRef.setInput("href", "#");
+    fixture.detectChanges();
+    expect(liElement.querySelector("a")?.hasAttribute("aria-current")).toBe(
+      false,
+    );
+
+    fixture.componentRef.setInput("selected", true);
+    fixture.detectChanges();
+    expect(liElement.querySelector("a")?.getAttribute("aria-current")).toBe(
+      "page",
+    );
+  });
+
+  it("prefers `route` over `href` when both are set", () => {
+    fixture.componentRef.setInput("href", "/plain");
+    fixture.componentRef.setInput("route", "/routed");
+    fixture.detectChanges();
+
+    expect(liElement.querySelector("a")?.getAttribute("href")).toBe("/routed");
+  });
+
+  it("reads its label from the projected content", () => {
+    @Component({
+      standalone: true,
+      imports: [SideNavDropdownItemComponent],
+      template: `<li tedi-sidenav-dropdown-item href="#">Test Item Text</li>`,
+    })
+    class LabelHost {}
+
+    const host = TestBed.createComponent(LabelHost);
+    host.detectChanges();
+
+    const item = host.debugElement.query(
+      By.directive(SideNavDropdownItemComponent),
+    ).componentInstance as SideNavDropdownItemComponent;
+
+    expect(item.textContent()).toBe("Test Item Text");
   });
 });

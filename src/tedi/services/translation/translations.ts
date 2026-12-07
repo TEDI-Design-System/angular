@@ -1055,27 +1055,37 @@ export const translationsMap = {
     ru: (count: string | number, suffix?: string) =>
       suffix ? `${count} ${suffix}` : `${count}`,
   },
+  "sidenav.back": {
+    description:
+      "Visually hidden text before the parent's name on the side navigation's back-to-parent button",
+    components: ["Sidenav"],
+    et: "Tagasi",
+    en: "Back",
+    ru: "Назад",
+  },
   "sidenav.backToMainMenu": {
     description: "Side navigation label",
     components: ["Sidenav"],
-    et: "Tagasi peamenüüsse",
+    et: "Peamenüüsse",
     en: "Back to main menu",
     ru: "Назад в главное меню",
   },
-  "sidenav.backToParentMenu": {
-    description:
-      "Side navigation label for going back one level to the parent menu",
+  "sidenav.collapse": {
+    description: "Label for the desktop sidenav collapse/expand button",
     components: ["Sidenav"],
-    et: (parent: string) => `${parent} menüüsse`,
-    en: (parent: string) => `Back to ${parent} menu`,
-    ru: (parent: string) => `Назад в меню ${parent}`,
+    et: (isCollapsed: boolean) =>
+      isCollapsed ? "Laienda menüü" : "Ahenda menüü",
+    en: (isCollapsed: boolean) =>
+      isCollapsed ? "Expand menu" : "Collapse menu",
+    ru: (isCollapsed: boolean) =>
+      isCollapsed ? "Развернуть меню" : "Свернуть меню",
   },
   "sidenav.toggle": {
     description: "Label for sidenav toggle on mobile",
     components: ["Sidenav"],
-    et: (isOpen: boolean) => (isOpen ? "Sulge menüü" : "Ava menüü"),
-    en: (isOpen: boolean) => (isOpen ? "Close menu" : "Open menu"),
-    ru: (isOpen: boolean) => (isOpen ? "Закрыть меню" : "Открыть меню"),
+    et: "Menüü",
+    en: "Menu",
+    ru: "Меню",
   },
   "sidenav.toggleSubmenu": {
     description: "Label for sidenav submenu toggle",

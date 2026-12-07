@@ -1079,7 +1079,7 @@ export const Collapsible: Story = {
         <div style="display: flex; flex-direction: column; flex: 1 1 auto; padding: var(--layout-page-spacing-top) var(--layout-page-spacing-x) 0 var(--layout-page-spacing-x);">
           <div style="display: flex; flex-direction: column; gap: 1rem;">
             <a tedi-link href="#" [underline]="false">
-              <tedi-icon name="arrow_back" [size]="18" />Tervisetõendid ja -deklaratsioonid
+              <tedi-icon name="arrow_back" [size]="18" />Tervisetõendid ja -\u2060deklaratsioonid
             </a>
 
             <div>
@@ -1145,7 +1145,7 @@ export const CollapsibleHideOnScroll: Story = {
         <div #scroll style="height: 100%; overflow-y: auto; padding: var(--layout-page-spacing-top) var(--layout-page-spacing-x) 5rem;">
           <div style="display: flex; flex-direction: column; gap: 1rem;">
             <a tedi-link href="#" [underline]="false">
-              <tedi-icon name="arrow_back" [size]="18" />Tervisetõendid ja -deklaratsioonid
+              <tedi-icon name="arrow_back" [size]="18" />Tervisetõendid ja -\u2060deklaratsioonid
             </a>
             <div>
               <h2 tedi-text modifiers="h1">Tervisedeklaratsioon</h2>

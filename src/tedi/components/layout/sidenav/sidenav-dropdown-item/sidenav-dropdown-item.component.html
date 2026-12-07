@@ -1,16 +1,123 @@
-@if (href()) {
-  <a [href]="href()" class="tedi-sidenav-dropdown-item__trigger">
-    <ng-container *ngTemplateOutlet="content"></ng-container>
-  </a>
-} @else if (route()) {
-  <a [routerLink]="route()" class="tedi-sidenav-dropdown-item__trigger">
-    <ng-container *ngTemplateOutlet="content"></ng-container>
-  </a>
-} @else {
-  <div class="tedi-sidenav-dropdown-item__trigger">
-    <ng-container *ngTemplateOutlet="content"></ng-container>
+@if (hasChildren()) {
+  <div
+    class="tedi-sidenav-dropdown-item tedi-sidenav-dropdown-parent__row"
+    [class.tedi-sidenav-dropdown-parent__row--drillable]="isDrillable()"
+    [class.tedi-sidenav-dropdown-parent__row--secondary]="hasSecondary()"
+    [class.tedi-sidenav-dropdown-parent__row--inline]="isInlineToggle()"
+    [class.tedi-sidenav-dropdown-item--selected]="
+      selected() || (isSecondaryOpen() && !isLink())
+    "
+    [attr.role]="isRowTrigger() ? 'button' : null"
+    [attr.tabindex]="isRowTrigger() ? 0 : null"
+    [attr.aria-expanded]="isRowTrigger() ? open() : null"
+    [attr.aria-controls]="isRowTrigger() && hasSecondary() ? panelId : null"
+    (click)="handleRowClick()"
+    (keydown.enter)="handleRowKeydown($event)"
+    (keydown.space)="handleRowKeydown($event)"
+  >
+    <ng-container *ngTemplateOutlet="triggerTemplate"></ng-container>
+    @if (hasToggleButton()) {
+      <button
+        type="button"
+        class="tedi-sidenav-dropdown-parent__toggle"
+        [attr.aria-expanded]="open()"
+        [attr.aria-controls]="hasSecondary() ? panelId : null"
+        [attr.aria-label]="
+          'sidenav.toggleSubmenu' | tediTranslate: textContent()
+        "
+        (click)="toggle()"
+      >
+        <tedi-icon
+          [name]="isInlineToggle() ? 'expand_more' : 'chevron_right'"
+          class="tedi-sidenav-item__caret"
+          color="inherit"
+          [attr.data-open]="isInlineToggle() ? open() : null"
+        />
+      </button>
+    } @else if (isDrillable() && !open()) {
+      <tedi-icon
+        name="chevron_right"
+        class="tedi-sidenav-item__caret"
+        color="inherit"
+      />
+    } @else if (isInlineToggle()) {
+      <tedi-icon
+        name="expand_more"
+        class="tedi-sidenav-item__caret"
+        color="inherit"
+        [attr.data-open]="open()"
+      />
+    } @else if (hasSecondary()) {
+      <tedi-icon
+        name="chevron_right"
+        class="tedi-sidenav-item__caret"
+        color="inherit"
+      />
+    }
   </div>
+  <div
+    class="tedi-sidenav-dropdown-parent__panel"
+    [class.tedi-sidenav-dropdown-parent__panel--secondary]="hasSecondary()"
+    [class.tedi-sidenav-dropdown-parent__panel--open]="isSecondaryOpen()"
+    [attr.id]="hasSecondary() ? panelId : null"
+    [attr.role]="hasSecondary() ? 'group' : null"
+    [attr.aria-label]="hasSecondary() ? textContent() : null"
+    [style.top.px]="
+      isSecondaryOpen() ? sidenavService.secondaryPosition()?.top : null
+    "
+    [style.left.px]="
+      isSecondaryOpen() ? sidenavService.secondaryPosition()?.left : null
+    "
+    [style.height.px]="
+      isSecondaryOpen() ? sidenavService.secondaryPosition()?.height : null
+    "
+    (click)="handlePanelClick($event)"
+  >
+    @if (hasSecondary()) {
+      <div class="tedi-sidenav-dropdown-parent__panel-header">
+        @if (!isLink()) {
+          <span class="tedi-sidenav-dropdown-parent__panel-title">{{
+            textContent()
+          }}</span>
+        }
+        <button tedi-closing-button size="small" (click)="close(true)"></button>
+      </div>
+    }
+    <ng-content select="[tedi-sidenav-dropdown-list]"></ng-content>
+  </div>
+} @else {
+  <ng-container *ngTemplateOutlet="triggerTemplate"></ng-container>
 }
+
+<ng-template #triggerTemplate>
+  @if (rendersLink() && route()) {
+    <a
+      #trigger
+      [routerLink]="route()"
+      [target]="target()"
+      [attr.rel]="linkRel()"
+      class="tedi-sidenav-dropdown-item__trigger"
+      [attr.aria-current]="selected() ? 'page' : null"
+    >
+      <ng-container *ngTemplateOutlet="content"></ng-container>
+    </a>
+  } @else if (rendersLink() && href()) {
+    <a
+      #trigger
+      [href]="href()"
+      [attr.target]="target() ?? null"
+      [attr.rel]="linkRel()"
+      class="tedi-sidenav-dropdown-item__trigger"
+      [attr.aria-current]="selected() ? 'page' : null"
+    >
+      <ng-container *ngTemplateOutlet="content"></ng-container>
+    </a>
+  } @else {
+    <div #trigger class="tedi-sidenav-dropdown-item__trigger">
+      <ng-container *ngTemplateOutlet="content"></ng-container>
+    </div>
+  }
+</ng-template>
 
 <ng-template #content>
   <ng-content></ng-content>

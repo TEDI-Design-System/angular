@@ -6,6 +6,7 @@ import {
   ElementRef,
   HostListener,
   inject,
+  input,
   ViewEncapsulation,
 } from "@angular/core";
 import { IconComponent } from "../../../base/icon/icon.component";
@@ -22,11 +23,19 @@ import { TediTranslationService } from "../../../../services/translation/transla
   imports: [IconComponent],
   host: {
     "[class]": "classes()",
-    "[attr.aria-label]": "ariaLabel()",
+    "[attr.aria-label]": "showLabel() ? null : resolvedLabel()",
     "[attr.aria-expanded]": "sidenavService.isMobileOpen()",
   },
 })
 export class SideNavToggleComponent {
+  /**
+   * Shows the label below the icon.
+   * @default false
+   */
+  showLabel = input<boolean>(false);
+  /** Label text; defaults to the `sidenav.toggle` translation. */
+  label = input<string>();
+
   sidenavService = inject(SideNavService);
   translationService = inject(TediTranslationService);
 
@@ -47,13 +56,24 @@ export class SideNavToggleComponent {
     this.sidenavService.handleGoToMainMenu();
   }
 
-  ariaLabel = this.translationService.track("sidenav.toggle");
+  private readonly defaultLabel =
+    this.translationService.track("sidenav.toggle");
+
+  resolvedLabel = computed(() => this.label() ?? this.defaultLabel());
 
   classes = computed(() => {
     const classList = ["tedi-sidenav-toggle"];
 
     if (!this.sidenavService.isMobile()) {
       classList.push("tedi-sidenav-toggle--hidden");
+    }
+
+    if (this.showLabel()) {
+      classList.push("tedi-sidenav-toggle--with-label");
+    }
+
+    if (this.sidenavService.isMobileDrawerOpen()) {
+      classList.push("tedi-sidenav-toggle--open");
     }
 
     return classList.join(" ");

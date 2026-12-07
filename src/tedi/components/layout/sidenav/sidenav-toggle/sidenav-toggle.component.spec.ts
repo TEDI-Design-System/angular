@@ -13,6 +13,7 @@ describe("SideNavToggleComponent", () => {
     isMobile: ReturnType<typeof signal>;
     isMobileItemOpen: ReturnType<typeof signal>;
     isMobileOpen: ReturnType<typeof signal>;
+    isMobileDrawerOpen: ReturnType<typeof signal>;
     tooltipEnabled: ReturnType<typeof signal>;
     registerItem: jest.Mock;
     unregisterItem: jest.Mock;
@@ -36,6 +37,7 @@ describe("SideNavToggleComponent", () => {
       isMobile: signal(false),
       isMobileItemOpen: signal(false),
       isMobileOpen: signal(false),
+      isMobileDrawerOpen: signal(false),
       tooltipEnabled: signal(false),
       registerItem: jest.fn(),
       unregisterItem: jest.fn(),
@@ -76,6 +78,16 @@ describe("SideNavToggleComponent", () => {
     expect(sidenavService.unregisterToggle).toHaveBeenCalledWith(toggleElement);
   });
 
+  it("should have the open class while the mobile drawer is open", () => {
+    const button = fixture.nativeElement as HTMLElement;
+    expect(button.classList).not.toContain("tedi-sidenav-toggle--open");
+
+    sidenavService.isMobileDrawerOpen.set(true);
+    fixture.detectChanges();
+
+    expect(button.classList).toContain("tedi-sidenav-toggle--open");
+  });
+
   it("should toggle isMobileOpen and call handleGoToMainMenu on click", () => {
     toggleElement.click();
     fixture.detectChanges();
@@ -95,5 +107,47 @@ describe("SideNavToggleComponent", () => {
     fixture.detectChanges();
 
     expect(toggleElement.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  describe("label", () => {
+    const labelText = () =>
+      toggleElement
+        .querySelector(".tedi-sidenav-toggle__label")
+        ?.textContent?.trim();
+
+    it("is icon-only by default", () => {
+      expect(labelText()).toBeUndefined();
+      expect(toggleElement.classList).not.toContain(
+        "tedi-sidenav-toggle--with-label",
+      );
+    });
+
+    it("shows the label and drops aria-label with showLabel", () => {
+      fixture.componentRef.setInput("showLabel", true);
+      fixture.detectChanges();
+
+      expect(labelText()).toBe("Translated Label");
+      expect(toggleElement.classList).toContain(
+        "tedi-sidenav-toggle--with-label",
+      );
+      expect(toggleElement.hasAttribute("aria-label")).toBe(false);
+    });
+
+    it("uses a text label as the accessible name while icon-only", () => {
+      fixture.componentRef.setInput("label", "Menüü");
+      fixture.detectChanges();
+
+      expect(toggleElement.getAttribute("aria-label")).toBe("Menüü");
+    });
+
+    it("keeps the label the same while the menu is open", () => {
+      fixture.componentRef.setInput("showLabel", true);
+      fixture.componentRef.setInput("label", "Menüü");
+      fixture.detectChanges();
+
+      toggleElement.click();
+      fixture.detectChanges();
+      expect(labelText()).toBe("Menüü");
+    });
   });
 });

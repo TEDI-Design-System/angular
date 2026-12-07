@@ -7,9 +7,7 @@ import { SideNavListComponent } from "./sidenav-list/sidenav-list.component";
 import { SideNavItemComponent } from "./sidenav-item/sidenav-item.component";
 import { SideNavDropdownComponent } from "./sidenav-dropdown/sidenav-dropdown.component";
 import { SideNavDropdownItemComponent } from "./sidenav-dropdown-item/sidenav-dropdown-item.component";
-import { SideNavDropdownGroupComponent } from "./sidenav-dropdown-group/sidenav-dropdown-group.component";
-import { SideNavDropdownGroupParentDirective } from "./sidenav-dropdown-group/sidenav-dropdown-group-parent.directive";
-import { SideNavDropdownGroupListComponent } from "./sidenav-dropdown-group/sidenav-dropdown-group-list.component";
+import { SideNavDropdownListComponent } from "./sidenav-dropdown-list/sidenav-dropdown-list.component";
 import { SideNavGroupTitleComponent } from "./sidenav-group-title/sidenav-group-title.component";
 import { SideNavService } from "../../../services/sidenav/sidenav.service";
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../tokens/translation.token";
@@ -22,13 +20,11 @@ import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../tokens/translation.toke
     SideNavItemComponent,
     SideNavDropdownComponent,
     SideNavDropdownItemComponent,
-    SideNavDropdownGroupComponent,
-    SideNavDropdownGroupParentDirective,
-    SideNavDropdownGroupListComponent,
+    SideNavDropdownListComponent,
     SideNavGroupTitleComponent,
   ],
   template: `
-    <nav tedi-sidenav>
+    <nav tedi-sidenav aria-label="Peamenüü">
       <div class="brand">Brand</div>
       <ul tedi-sidenav-list>
         <li tedi-sidenav-group-title>Main</li>
@@ -37,11 +33,9 @@ import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../tokens/translation.toke
           Clinical
           <ul tedi-sidenav-dropdown>
             <li tedi-sidenav-dropdown-item href="/vitals">Vitals</li>
-            <li tedi-sidenav-dropdown-group>
-              <a tedi-sidenav-dropdown-group-parent href="/treatments"
-                >Treatments</a
-              >
-              <ul tedi-sidenav-dropdown-group-list>
+            <li tedi-sidenav-dropdown-item href="/treatments">
+              Treatments
+              <ul tedi-sidenav-dropdown-list>
                 <li tedi-sidenav-dropdown-item href="/active">Active</li>
                 <li tedi-sidenav-dropdown-item href="/history">History</li>
               </ul>
@@ -65,21 +59,30 @@ const desktopService = () => {
     desktopBreakpoint: signal("lg"),
     isMobile,
     isMobileItemOpen: signal(false),
-    isMobileGroupOpen: signal(false),
+    isMobileDropdownItemOpen: signal(false),
     isMobileOpen,
     isMobileDrawerOpen: computed(() => isMobile() && isMobileOpen()),
     drawerTop: signal<number | null>(null),
-    openGroup: signal(null),
+    openDropdownItem: signal(null),
+    isDesktopDropdownItemOpen: signal(false),
+    isSecondaryOpen: signal(false),
+    collapsible: signal(false),
+    showMobileHeadingIcon: signal(false),
+    hasHeader: signal(false),
+    secondaryPosition: signal(null),
     openItemText: signal(""),
     tooltipEnabled: signal(false),
     registerItem: jest.fn(),
     unregisterItem: jest.fn(),
     registerToggle: jest.fn(),
     unregisterToggle: jest.fn(),
-    setOpenGroup: jest.fn(),
-    clearOpenGroup: jest.fn(),
+    registerNav: jest.fn(),
+    unregisterNav: jest.fn(),
+    setOpenDropdownItem: jest.fn(),
+    clearOpenDropdownItem: jest.fn(),
+    closeOpenDropdownItem: jest.fn(),
+    closeSecondary: jest.fn(),
     handleGoToMainMenu: jest.fn(),
-    handleBackToParentMenu: jest.fn(),
     handleCollapse: jest.fn(),
   };
 };
@@ -104,8 +107,12 @@ describe("SideNav native API", () => {
     nav = fixture.debugElement.query(By.css("nav.tedi-sidenav")).nativeElement;
   });
 
+  it("keeps a plain aria-label attribute on the nav", () => {
+    expect(nav.getAttribute("aria-label")).toBe("Peamenüü");
+  });
+
   it("renders a single semantic list of real <li> items (no auto-wrapper duplicate)", () => {
-    const lists = nav.querySelectorAll("ul.tedi-sidenav__list");
+    const lists = nav.querySelectorAll("ul.tedi-sidenav-list");
     expect(lists).toHaveLength(1);
     const directChildren = Array.from(lists[0].children);
     expect(directChildren.length).toBeGreaterThan(0);
@@ -123,16 +130,14 @@ describe("SideNav native API", () => {
     ).toBe(true);
   });
 
-  it("renders a native dropdown-group as parent link + nested list (no re-render mirror)", () => {
-    const group = nav.querySelector("li.tedi-sidenav-dropdown-group")!;
+  it("renders a dropdown item with children as parent link + nested list (no re-render mirror)", () => {
+    const group = nav.querySelector("li.tedi-sidenav-dropdown-parent")!;
     expect(
       group.querySelector(
-        ".tedi-sidenav-dropdown-group__parent a.tedi-sidenav-dropdown-item__trigger",
+        ".tedi-sidenav-dropdown-parent__row a.tedi-sidenav-dropdown-item__trigger",
       ),
     ).toBeTruthy();
-    const nestedList = group.querySelector(
-      "ul.tedi-sidenav-dropdown-group__list",
-    )!;
+    const nestedList = group.querySelector("ul.tedi-sidenav-dropdown-list")!;
     expect(
       nestedList.querySelectorAll("li.tedi-sidenav-dropdown-item"),
     ).toHaveLength(2);

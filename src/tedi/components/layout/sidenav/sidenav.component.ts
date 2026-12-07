@@ -1,5 +1,6 @@
 import { FocusTrapFactory } from "@angular/cdk/a11y";
 import {
+  HostAttributeToken,
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
@@ -10,6 +11,7 @@ import {
   inject,
   Injector,
   input,
+  OnDestroy,
   OnInit,
   PLATFORM_ID,
   untracked,
@@ -17,6 +19,11 @@ import {
 } from "@angular/core";
 import { DOCUMENT, isPlatformBrowser } from "@angular/common";
 
+import {
+  TooltipComponent,
+  TooltipContentComponent,
+  TooltipTriggerComponent,
+} from "../../overlay/tooltip";
 import { IconComponent } from "../../base/icon/icon.component";
 import { TediTranslationPipe } from "../../../services/translation/translation.pipe";
 import { TediTranslationService } from "../../../services/translation/translation.service";
@@ -71,22 +78,28 @@ const hideOutside = (keep: HTMLElement[]): (() => void) => {
   styleUrl: "./sidenav.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  imports: [IconComponent, TediTranslationPipe],
+  imports: [
+    IconComponent,
+    TediTranslationPipe,
+    TooltipComponent,
+    TooltipTriggerComponent,
+    TooltipContentComponent,
+  ],
   host: {
     "[class]": "classes()",
-    "[attr.aria-label]": "ariaLabel()",
+    "[attr.aria-label]": "ariaLabel() ?? staticAriaLabel",
     "[style.top.px]": "sidenavService.drawerTop()",
   },
 })
-export class SideNavComponent implements OnInit {
+export class SideNavComponent implements OnInit, OnDestroy {
   sidenavService = inject(SideNavService);
   private readonly translationService = inject(TediTranslationService);
 
   /**
-   * Show dividers between items
+   * Draws a divider line between items.
    * @default true
    */
-  dividers = input<boolean>(true);
+  divided = input<boolean>(true);
   /**
    * Size of navigation item
    * @default large
@@ -98,44 +111,44 @@ export class SideNavComponent implements OnInit {
    */
   collapsible = input<boolean>(false);
   /**
-   * Whether the (collapsible) nav starts collapsed on desktop. Requires
-   * `collapsible` to be able to expand it again via the toggle.
+   * Whether the nav starts collapsed on desktop; needs `collapsible`.
    * @default false
    */
   defaultCollapsed = input<boolean>(false);
-  /** Breakpoint when to show desktop navigation
-   * @default lg
+  /**
+   * Shows item labels under the icons while collapsed.
+   * @default true
+   */
+  showCollapsedLabels = input<boolean>(true);
+  /**
+   * Shows an item's icon in the heading of its mobile subitem view.
+   * @default false
+   */
+  showMobileHeadingIcon = input<boolean>(false);
+  /**
+   * Breakpoint from which the desktop navigation shows.
+   * @default "lg"
    */
   desktopBreakpoint = input<Breakpoint>("lg");
-  /**
-   * Accessible name for the `<nav>` landmark. Recommended when the page has more
-   * than one navigation landmark (e.g. a header nav and this sidenav).
-   */
+  /** Accessible name of the nav landmark. */
   ariaLabel = input<string>();
-  /**
-   * Overrides the mobile "back to main menu" button text. When omitted, falls
-   * back to the translated `sidenav.backToMainMenu` label.
-   */
+  // A plain `aria-label="…"` attribute keeps working beside the input.
+  protected readonly staticAriaLabel = inject(
+    new HostAttributeToken("aria-label"),
+    { optional: true },
+  );
+  /** Text of the mobile "back to main menu" button; defaults to the translated label. */
   backToMainMenuLabel = input<string>();
-  /**
-   * Overrides the mobile "back to parent menu" button text shown when a group is
-   * drilled open. When omitted, falls back to the translated
-   * `sidenav.backToParentMenu` label (which includes the parent item's name).
-   */
+  /** Text of the mobile "back to parent menu" button; defaults to the parent item's text. */
   backToParentMenuLabel = input<string>();
 
   protected readonly backToMainText = computed(
     () =>
-      this.backToMainMenuLabel() ??
+      this.backToMainMenuLabel() ||
       this.translationService.translate("sidenav.backToMainMenu"),
   );
   protected readonly backToParentText = computed(
-    () =>
-      this.backToParentMenuLabel() ??
-      this.translationService.translate(
-        "sidenav.backToParentMenu",
-        this.sidenavService.openItemText(),
-      ),
+    () => this.backToParentMenuLabel() || this.sidenavService.openItemText(),
   );
 
   private readonly injector = inject(Injector);
@@ -147,6 +160,16 @@ export class SideNavComponent implements OnInit {
   constructor() {
     effect(() => {
       this.sidenavService.desktopBreakpoint.set(this.desktopBreakpoint());
+    });
+
+    effect(() => {
+      this.sidenavService.collapsible.set(this.collapsible());
+    });
+
+    effect(() => {
+      this.sidenavService.showMobileHeadingIcon.set(
+        this.showMobileHeadingIcon(),
+      );
     });
 
     if (!isPlatformBrowser(this.platformId)) {
@@ -187,6 +210,20 @@ export class SideNavComponent implements OnInit {
     });
   }
 
+  /** Closes the secondary sidenav when keyboard focus moves out of the nav. */
+  @HostListener("focusout", ["$event"])
+  onFocusOut(event: FocusEvent) {
+    const next = event.relatedTarget as Node | null;
+
+    if (
+      next &&
+      this.sidenavService.isSecondaryOpen() &&
+      !this.host.nativeElement.contains(next)
+    ) {
+      this.sidenavService.closeSecondary();
+    }
+  }
+
   @HostListener("document:keydown.escape")
   onEscape() {
     if (this.sidenavService.isMobileDrawerOpen()) {
@@ -195,9 +232,18 @@ export class SideNavComponent implements OnInit {
   }
 
   ngOnInit() {
-    if (this.defaultCollapsed()) {
+    this.sidenavService.registerNav(this.host.nativeElement);
+
+    // Before collapsing: the service expands a collapsed nav it still takes for mobile.
+    this.sidenavService.desktopBreakpoint.set(this.desktopBreakpoint());
+
+    if (this.collapsible() && this.defaultCollapsed()) {
       this.sidenavService.isCollapsed.set(true);
     }
+  }
+
+  ngOnDestroy() {
+    this.sidenavService.unregisterNav(this.host.nativeElement);
   }
 
   handleBackToMainMenu() {
@@ -208,35 +254,19 @@ export class SideNavComponent implements OnInit {
 
     this.sidenavService.handleGoToMainMenu();
 
-    afterNextRender(
-      () => {
-        if (openItem) {
-          const itemEl = openItem["host"]?.nativeElement as HTMLElement;
-          const trigger = itemEl?.querySelector(
-            ".tedi-sidenav-item__title",
-          ) as HTMLElement | null;
-          trigger?.focus();
-        }
-      },
-      { injector: this.injector },
-    );
+    afterNextRender(() => openItem?.focusTrigger(), {
+      injector: this.injector,
+    });
   }
 
   handleBackToParentMenu() {
-    const groupEl = this.sidenavService.openGroup()?.["host"]?.nativeElement as
-      HTMLElement | undefined;
+    const dropdownItem = this.sidenavService.openDropdownItem();
 
-    this.sidenavService.handleBackToParentMenu();
+    this.sidenavService.closeOpenDropdownItem();
 
-    afterNextRender(
-      () => {
-        const trigger = groupEl?.querySelector(
-          ".tedi-sidenav-dropdown-group__parent",
-        ) as HTMLElement | null;
-        trigger?.focus();
-      },
-      { injector: this.injector },
-    );
+    afterNextRender(() => dropdownItem?.focusTrigger(), {
+      injector: this.injector,
+    });
   }
 
   classes = computed(() => {
@@ -246,12 +276,16 @@ export class SideNavComponent implements OnInit {
       `tedi-sidenav--${this.size()}`,
     ];
 
-    if (this.dividers()) {
-      classList.push("tedi-sidenav--dividers");
+    if (this.divided()) {
+      classList.push("tedi-sidenav--divided");
     }
 
     if (this.sidenavService.isCollapsed()) {
       classList.push("tedi-sidenav--collapsed");
+
+      if (!this.showCollapsedLabels()) {
+        classList.push("tedi-sidenav--icons-only");
+      }
     }
 
     if (this.sidenavService.isMobile()) {
@@ -262,8 +296,8 @@ export class SideNavComponent implements OnInit {
       classList.push("tedi-sidenav--mobile-item-open");
     }
 
-    if (this.sidenavService.isMobileGroupOpen()) {
-      classList.push("tedi-sidenav--mobile-group-open");
+    if (this.sidenavService.isMobileDropdownItemOpen()) {
+      classList.push("tedi-sidenav--mobile-dropdown-item-open");
     }
 
     if (
