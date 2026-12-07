@@ -194,6 +194,9 @@ jobs:
 
   build-and-deploy:
     needs: [lint, test]
+    concurrency:
+      group: angular-release-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -209,12 +212,12 @@ jobs:
           node-version: "lts/*"
       - name: Build and publish npm package
         run: |
-          HUSKY=0
+          git pull
           npm ci
           npm run build
-          git pull
           npm run release
         env:
+          HUSKY: 0
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   merge-to-rc:
