@@ -69,7 +69,8 @@ export class SideNavDropdownItemComponent implements OnInit, OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly injector = inject(Injector);
-  private readonly item = inject(SideNavItemComponent, { optional: true });
+  /** @internal */
+  readonly item = inject(SideNavItemComponent, { optional: true });
   protected readonly sidenavService = inject(SideNavService);
   private readonly trigger = viewChild<ElementRef<HTMLElement>>("trigger");
   private readonly children = contentChild(SideNavDropdownListComponent);
@@ -192,6 +193,12 @@ export class SideNavDropdownItemComponent implements OnInit, OnDestroy {
 
       if (this.isSecondaryOpen() && dropdown && !dropdown.open()) {
         this.close();
+      }
+    });
+
+    effect(() => {
+      if (!this.hasChildren()) {
+        untracked(() => this.close());
       }
     });
 

@@ -142,8 +142,6 @@ export const UsageExample: StoryObj<SkipLinksComponent> = {
   parameters: {
     docs: { story: { height: "800px" } },
     controls: { disable: true },
-    // TODO(a11y): the sidenav projects its items straight into a <ul>, failing the "list" rule; fixed by #307.
-    a11y: { test: "todo" },
   },
   render: () => ({
     styles: [usageStyles],

@@ -9,6 +9,7 @@
   display: none;
   flex-direction: column;
   width: var(--navigation-vertical-item-width-default);
+  max-width: 100vw;
   overflow-y: auto;
   color: var(--general-text-primary);
   background: var(--general-surface-primary);

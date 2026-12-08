@@ -83,6 +83,24 @@ class SelectedLinkParentHost {}
 })
 class RouteParentHost {}
 
+@Component({
+  standalone: true,
+  imports,
+  template: `
+    <li tedi-sidenav-dropdown-item>
+      Haiguslugu
+      @if (hasList()) {
+        <ul tedi-sidenav-dropdown-list>
+          <li tedi-sidenav-dropdown-item href="#2026">2026</li>
+        </ul>
+      }
+    </li>
+  `,
+})
+class RemovableListHost {
+  hasList = signal(true);
+}
+
 describe("SideNavDropdownItemComponent with children", () => {
   let isMobile: ReturnType<typeof signal<boolean>>;
 
@@ -281,15 +299,20 @@ describe("SideNavDropdownItemComponent with children", () => {
       expect(group(fixture).open()).toBe(false);
     });
 
-    it("stops listening for Escape once closed", () => {
+    it("removes the Escape listener it added once closed", () => {
+      const add = jest.spyOn(document, "addEventListener");
+      const remove = jest.spyOn(document, "removeEventListener");
+
       openSecondary();
+      const handler = add.mock.calls.find(([type]) => type === "keydown")?.[1];
       group(fixture).close();
       fixture.detectChanges();
-      const focusSpy = jest.spyOn(parent(fixture), "focus");
 
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      expect(handler).toBeDefined();
+      expect(remove).toHaveBeenCalledWith("keydown", handler);
 
-      expect(focusSpy).not.toHaveBeenCalled();
+      add.mockRestore();
+      remove.mockRestore();
     });
   });
 
@@ -305,6 +328,22 @@ describe("SideNavDropdownItemComponent with children", () => {
     fixture.detectChanges();
 
     expect(group(fixture).open()).toBe(false);
+  });
+
+  it("closes a drilled-open parent whose nested list is removed", () => {
+    const fixture = setup(RemovableListHost, { mobile: true });
+    const service = TestBed.inject(SideNavService);
+    const item = group(fixture);
+
+    parent(fixture).click();
+    fixture.detectChanges();
+    expect(service.openDropdownItem()).toBe(item);
+
+    fixture.componentInstance.hasList.set(false);
+    fixture.detectChanges();
+
+    expect(item.open()).toBe(false);
+    expect(service.openDropdownItem()).toBeNull();
   });
 
   it("moves focus into the panel when a non-link parent is drilled open on mobile", () => {

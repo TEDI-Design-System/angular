@@ -74,7 +74,7 @@ type SideNavStoryArgs = SideNavComponent & {
   itemTarget: string;
   itemRel: string;
   itemCollapsedLabel: string;
-  itemDefaultOpen?: boolean;
+  itemDefaultOpen: "unset" | "true" | "false";
   dropdownItemSelected: boolean;
   dropdownItemHref: string;
   dropdownItemRoute: string;
@@ -164,7 +164,8 @@ export default {
       },
     },
     defaultCollapsed: {
-      description: "Start collapsed on desktop (requires `collapsible`).",
+      description:
+        "Start collapsed on desktop (requires `collapsible`). Read once, so the story renders the nav again when it changes.",
       control: "boolean",
       table: {
         category: "sidenav",
@@ -287,8 +288,9 @@ export default {
     itemDefaultOpen: {
       name: "defaultOpen",
       description:
-        "Whether the dropdown starts expanded on the expanded desktop nav; unset, it follows `selected`.",
-      control: false,
+        "Whether the dropdown starts expanded on the expanded desktop nav; unset, it follows `selected`. Read once, so the story renders the nav again when it changes.",
+      control: "radio",
+      options: ["unset", "true", "false"],
       table: {
         category: "sidenav-item",
         type: { summary: "boolean" },
@@ -851,10 +853,14 @@ How each level opens on desktop, on the collapsed rail and on mobile is shown in
       },
     },
   },
+  argTypes: {
+    groupTitleIcon: { control: false },
+  },
   args: {
     divided: true,
     size: "large",
     collapsible: false,
+    defaultCollapsed: false,
     showCollapsedLabels: true,
     showMobileHeadingIcon: false,
     desktopBreakpoint: "lg",
@@ -865,6 +871,7 @@ How each level opens on desktop, on the collapsed rail and on mobile is shown in
     itemTarget: "",
     itemRel: "",
     itemCollapsedLabel: "Ajalugu",
+    itemDefaultOpen: "unset",
     dropdownItemSelected: false,
     dropdownItemHref: "#",
     dropdownItemRoute: "",
@@ -884,8 +891,13 @@ How each level opens on desktop, on the collapsed rail and on mobile is shown in
     // The `sidenav-item` / `sidenav-dropdown-item` / footer controls drive the
     // configurable parts below; the surrounding items are static for context.
     // `showFooter` is a story-only switch for the footer its controls apply to.
-    template: storyLayout(
-      `
+    // `defaultCollapsed` and `defaultOpen` are read once, so a change renders the nav again with
+    // its own service.
+    template: `
+      @for (initial of [defaultCollapsed + "|" + itemDefaultOpen]; track initial) {
+        <div tedi-sidenav-story-scope>
+          ${storyLayout(
+            `
       <nav tedi-sidenav ${argsToTemplate(args, {
         include: [
           "ariaLabel",
@@ -913,6 +925,7 @@ How each level opens on desktop, on the collapsed rail and on mobile is shown in
             [rel]="itemRel || undefined"
             [selected]="itemSelected"
             [collapsedLabel]="itemCollapsedLabel"
+            [defaultOpen]="itemDefaultOpen === 'unset' ? undefined : itemDefaultOpen === 'true'"
           >
             Minu tervise ajalugu
             <ul tedi-sidenav-dropdown [size]="dropdownSize" [divided]="dropdownDivided">
@@ -957,9 +970,12 @@ How each level opens on desktop, on the collapsed rail and on mobile is shown in
         }
       </nav>
     `,
-      true,
-      '[showLabel]="toggleShowLabel" [label]="toggleLabel || undefined"',
-    ),
+            true,
+            '[showLabel]="toggleShowLabel" [label]="toggleLabel || undefined"',
+          )}
+        </div>
+      }
+    `,
   }),
 };
 
@@ -1677,7 +1693,23 @@ export const SecondarySidenavOnScrolledPage: StoryObj<SideNavComponent> = {
   render: (args) => ({
     props: args,
     template: desktopOnly(
-      storyLayout(`
+      `
+      <style>
+        .tedi-sidenav-scrolled-page__top,
+        .tedi-sidenav-scrolled-page__main {
+          padding: var(--layout-grid-gutters-24) var(--layout-grid-gutters-16);
+        }
+
+        .tedi-sidenav-scrolled-page__main {
+          flex: 1;
+          min-height: 150dvh;
+        }
+      </style>
+      <div class="tedi-sidenav-scrolled-page__top">
+        <p tedi-text>Page content above the nav. Scroll down and open "Minu seaded".</p>
+      </div>
+      ` +
+        storyLayout(`
       <nav tedi-sidenav ${argsToTemplate(args)}>
         <ul tedi-sidenav-list>
           ${collapsedItems(
@@ -1693,6 +1725,9 @@ export const SecondarySidenavOnScrolledPage: StoryObj<SideNavComponent> = {
           )}
         </ul>
       </nav>
+      <main class="tedi-sidenav-scrolled-page__main">
+        <p tedi-text>Page content</p>
+      </main>
     `),
       "The mobile nav has no secondary sidenav. Open this story on a screen at least 992px wide.",
       true,

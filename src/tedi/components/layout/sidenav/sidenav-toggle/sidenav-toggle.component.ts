@@ -59,7 +59,11 @@ export class SideNavToggleComponent {
   private readonly defaultLabel =
     this.translationService.track("sidenav.toggle");
 
-  resolvedLabel = computed(() => this.label() ?? this.defaultLabel());
+  resolvedLabel = computed(() => {
+    const label = this.label();
+
+    return label?.trim() ? label : this.defaultLabel();
+  });
 
   classes = computed(() => {
     const classList = ["tedi-sidenav-toggle"];

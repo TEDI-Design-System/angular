@@ -3,7 +3,17 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { SideNavHeaderComponent } from "./sidenav-header.component";
 import { SideNavHeaderLogoDirective } from "./sidenav-header-logo.directive";
 import { SideNavService } from "../../../../services/sidenav/sidenav.service";
+import { TediTranslationService } from "../../../../services/translation/translation.service";
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../../tokens/translation.token";
+
+class TranslationMock {
+  translate(key: string): string {
+    return key;
+  }
+  track(key: string) {
+    return () => key;
+  }
+}
 
 @Component({
   standalone: true,
@@ -51,6 +61,7 @@ describe("SideNavHeaderComponent", () => {
       imports: [HeaderHost],
       providers: [
         { provide: SideNavService, useValue: service },
+        { provide: TediTranslationService, useClass: TranslationMock },
         { provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" },
       ],
     });
@@ -98,7 +109,9 @@ describe("SideNavHeaderComponent", () => {
     service.collapsible.set(true);
     fixture.detectChanges();
 
-    expect(collapseButton()?.getAttribute("aria-label")).toBe("Ahenda menüü");
+    expect(collapseButton()?.getAttribute("aria-label")).toBe(
+      "sidenav.collapse",
+    );
 
     collapseButton()?.click();
 

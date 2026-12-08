@@ -80,6 +80,8 @@ export class SideNavService {
     right: number;
     bottom: number;
     viewportHeight: number;
+    viewportWidth: number;
+    panelWidth: number;
     originTop: number;
     originLeft: number;
   } | null>(null, {
@@ -91,13 +93,16 @@ export class SideNavService {
         a.right === b.right &&
         a.bottom === b.bottom &&
         a.viewportHeight === b.viewportHeight &&
+        a.viewportWidth === b.viewportWidth &&
+        a.panelWidth === b.panelWidth &&
         a.originTop === b.originTop &&
         a.originLeft === b.originLeft),
   });
 
   /**
    * Where the desktop secondary sidenav and its overlay start: right of the nav,
-   * from the nav top (clamped to the viewport top). `height` ends the secondary sidenav
+   * from the nav top (clamped to the viewport top). Without room beside the nav the
+   * secondary sidenav moves left over it, so it stays in the viewport. `height` ends it
    * where the nav ends, or at the viewport bottom when the nav runs past it.
    * `null` while no secondary sidenav is open.
    * Relative to the containing block of `position: fixed` elements, which is the
@@ -111,10 +116,17 @@ export class SideNavService {
     }
 
     const top = Math.max(0, rect.top);
+    const left =
+      rect.viewportWidth && rect.panelWidth
+        ? Math.max(
+            0,
+            Math.min(rect.right, rect.viewportWidth - rect.panelWidth),
+          )
+        : rect.right;
 
     return {
       top: top - rect.originTop,
-      left: rect.right - rect.originLeft,
+      left: left - rect.originLeft,
       height: Math.max(0, Math.min(rect.bottom, rect.viewportHeight) - top),
     };
   });
@@ -165,9 +177,10 @@ export class SideNavService {
         return;
       }
 
+      // As wide as a secondary sidenav, to measure the room it needs.
       const probe = nav.ownerDocument.createElement("div");
       probe.style.cssText =
-        "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none";
+        "position:fixed;top:0;left:0;width:var(--navigation-vertical-item-width-default);height:0;visibility:hidden;pointer-events:none";
       nav.appendChild(probe);
 
       const measure = () => {
@@ -178,6 +191,8 @@ export class SideNavService {
           right,
           bottom,
           viewportHeight: nav.ownerDocument.documentElement.clientHeight,
+          viewportWidth: nav.ownerDocument.documentElement.clientWidth,
+          panelWidth: origin.width,
           originTop: origin.top,
           originLeft: origin.left,
         });
@@ -204,6 +219,8 @@ export class SideNavService {
           : new ResizeObserver(measure);
 
       observer?.observe(nav);
+      // The nav also moves when the page around it changes size, e.g. a banner above it.
+      observer?.observe(nav.ownerDocument.body);
       onCleanup(() => {
         cancelAnimationFrame(frame);
         window.removeEventListener("resize", measure);
@@ -339,9 +356,10 @@ export class SideNavService {
   // 3rd-level panel.
   openItemText = computed(
     () =>
-      this.items()
-        .find((item) => item.dropdown?.open())
-        ?.textContent() ?? "",
+      (
+        this.openDropdownItem()?.item ??
+        this.items().find((item) => item.dropdown?.open())
+      )?.textContent() ?? "",
   );
 
   tooltipEnabled = computed(() => {

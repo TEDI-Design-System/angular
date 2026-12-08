@@ -25,7 +25,7 @@ export type SideNavSecondarySize = "default" | "small";
   styleUrl: "./sidenav-dropdown.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  imports: [SideNavDropdownItemComponent],
+  imports: [forwardRef(() => SideNavDropdownItemComponent)],
   host: {
     "[class]": "classes()",
   },

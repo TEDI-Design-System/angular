@@ -80,7 +80,12 @@
             textContent()
           }}</span>
         }
-        <button tedi-closing-button size="small" (click)="close(true)"></button>
+        <button
+          type="button"
+          tedi-closing-button
+          size="small"
+          (click)="close(true)"
+        ></button>
       </div>
     }
     <ng-content select="[tedi-sidenav-dropdown-list]"></ng-content>

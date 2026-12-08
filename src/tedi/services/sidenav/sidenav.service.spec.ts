@@ -252,6 +252,26 @@ describe("SideNavService", () => {
 
       expect(service.openItemText()).toBe("Parent 1");
     });
+
+    it("openItemText names the item that owns the drilled menu when several are open", () => {
+      const first = {
+        dropdown: { open: signal(true) },
+        textContent: signal("Parent 1"),
+      } as unknown as SideNavItemComponent;
+      const second = {
+        dropdown: { open: signal(true) },
+        textContent: signal("Parent 2"),
+      } as unknown as SideNavItemComponent;
+      service.registerItem(first);
+      service.registerItem(second);
+
+      service.setOpenDropdownItem({
+        open: signal(true),
+        item: second,
+      } as unknown as Parameters<SideNavService["setOpenDropdownItem"]>[0]);
+
+      expect(service.openItemText()).toBe("Parent 2");
+    });
   });
 
   describe("tooltipEnabled", () => {
@@ -628,6 +648,24 @@ describe("SideNavService", () => {
         left: 240,
         height: 700,
       });
+    });
+
+    it("should move left over the nav when there is no room beside it", () => {
+      jest
+        .spyOn(nav, "getBoundingClientRect")
+        .mockReturnValue({ top: 0, right: 240, bottom: 800 } as DOMRect);
+      jest
+        .spyOn(document.documentElement, "clientWidth", "get")
+        .mockReturnValue(320);
+      const probeRect = jest
+        .spyOn(HTMLDivElement.prototype, "getBoundingClientRect")
+        .mockReturnValue({ top: 0, left: 0, width: 240 } as DOMRect);
+      service.registerNav(nav);
+
+      openDropdownItem();
+
+      expect(service.secondaryPosition()?.left).toBe(80);
+      probeRect.mockRestore();
     });
 
     it("should re-measure on scroll, once per frame, and stop once the group closes", () => {

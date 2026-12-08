@@ -560,7 +560,10 @@
   }
 }
 
-.tedi-sidenav {
+// Each list sets its own size, so a nested list does not take the size of the list around it.
+.tedi-sidenav,
+.tedi-sidenav-dropdown,
+.tedi-sidenav-dropdown-list {
   --_sidenav-secondary-font-size: var(--navigation-vertical-text-size);
   --_sidenav-secondary-line-height: var(--body-regular-line-height);
 }
@@ -572,6 +575,9 @@
 }
 
 .tedi-sidenav-dropdown-parent__panel--secondary
+  .tedi-sidenav-dropdown-list--divided
+  > .tedi-sidenav-dropdown-item,
+.tedi-sidenav-dropdown-wrapper--secondary
   .tedi-sidenav-dropdown-list--divided
   > .tedi-sidenav-dropdown-item,
 .tedi-sidenav-dropdown-wrapper--secondary

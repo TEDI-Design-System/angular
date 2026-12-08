@@ -140,6 +140,16 @@ describe("SideNavToggleComponent", () => {
       expect(toggleElement.getAttribute("aria-label")).toBe("Menüü");
     });
 
+    it("falls back to the translated label for a blank label", () => {
+      fixture.componentRef.setInput("label", "  ");
+      fixture.detectChanges();
+      expect(toggleElement.getAttribute("aria-label")).toBe("Translated Label");
+
+      fixture.componentRef.setInput("showLabel", true);
+      fixture.detectChanges();
+      expect(labelText()).toBe("Translated Label");
+    });
+
     it("keeps the label the same while the menu is open", () => {
       fixture.componentRef.setInput("showLabel", true);
       fixture.componentRef.setInput("label", "Menüü");
