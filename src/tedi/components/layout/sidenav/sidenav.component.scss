@@ -282,7 +282,9 @@
       }
 
       &:focus-visible {
-        outline: none;
+        // Transparent, so it only shows in forced-colors mode, which drops the shadow.
+        outline: var(--tedi-borders-02) solid transparent;
+        outline-offset: calc(-1 * var(--tedi-borders-02));
         box-shadow: var(--_sidenav-focus-ring);
       }
     }

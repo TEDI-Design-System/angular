@@ -95,7 +95,9 @@
     border: 0;
 
     &:focus-visible {
-      outline: none;
+      // Transparent, so it only shows in forced-colors mode, which drops the shadow.
+      outline: var(--tedi-borders-02) solid transparent;
+      outline-offset: calc(-1 * var(--tedi-borders-02));
     }
 
     &:not(:only-child) {
@@ -141,7 +143,8 @@
     &:focus-visible {
       position: relative;
       z-index: 1;
-      outline: none;
+      outline: var(--tedi-borders-02) solid transparent;
+      outline-offset: calc(-1 * var(--tedi-borders-02));
 
       .tedi-sidenav-item__caret-container {
         box-shadow: var(--_sidenav-focus-ring);
@@ -203,7 +206,8 @@
     &:focus-visible {
       position: relative;
       z-index: 1;
-      outline: none;
+      outline: var(--tedi-borders-02) solid transparent;
+      outline-offset: calc(-1 * var(--tedi-borders-02));
       background: var(--navigation-vertical-item-background-focus);
       box-shadow: var(--_sidenav-focus-ring);
     }
