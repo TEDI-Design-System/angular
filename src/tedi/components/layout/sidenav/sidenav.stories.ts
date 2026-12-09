@@ -394,6 +394,7 @@ export default {
       table: {
         category: "sidenav-item",
         type: { summary: "boolean" },
+        defaultValue: { summary: "undefined", detail: "follows `selected`" },
       },
     },
     itemCollapsedLabel: {
@@ -491,7 +492,7 @@ export default {
     headerSeparator: {
       name: "separator",
       description: "Draws a line below the header.",
-      control: false,
+      control: "boolean",
       table: {
         category: "sidenav-header",
         type: { summary: "boolean" },
@@ -670,7 +671,7 @@ const footerUserMenuCollapsible = `
 // mobile menu's token values and show a state that does not exist in the product.
 const desktopOnly = (
   content: string,
-  note = "This story shows the desktop side navigation. Open it on a screen at least 992px wide.",
+  note = "This story shows the desktop side navigation. Open it on a screen at least 62rem wide (992px at a 16px base font size).",
   fullscreen = false,
 ) => `
   <style>
@@ -1043,7 +1044,7 @@ export const Default: StoryObj<SideNavStoryArgs> = {
         story: `
 The sidenav displays the left-side navigation. Author it with semantic list markup: a \`nav[tedi-sidenav]\` containing a \`ul[tedi-sidenav-list]\` of \`li[tedi-sidenav-item]\`s. Items may contain a nested \`ul[tedi-sidenav-dropdown]\` of \`li[tedi-sidenav-dropdown-item]\`s, and a dropdown item becomes the parent of a 3rd level with a nested \`ul[tedi-sidenav-dropdown-list]\`. The \`nav\` can also hold a \`div[tedi-sidenav-header]\` and a \`div[tedi-sidenav-footer]\` around the list.
 
-To test the mobile layout, resize the window or use Storybook's viewport tools; toggle the drawer with \`button[tedi-sidenav-toggle]\`. The stories that show the desktop nav's properties and states need a screen at least 992px wide; on a smaller one they show a note instead.
+To test the mobile layout, resize the window or use Storybook's viewport tools; toggle the drawer with \`button[tedi-sidenav-toggle]\`. The stories that show the desktop nav's properties and states need a screen at least 62rem wide (992px at a 16px base font size); on a smaller one they show a note instead.
 
 It consists of several sub-components:
 - \`SideNavListComponent\` (\`ul[tedi-sidenav-list]\`): the menu container that holds the items.
@@ -1063,6 +1064,7 @@ How each level opens on desktop, on the collapsed rail and on mobile is shown in
   },
   argTypes: {
     groupTitleIcon: { control: false },
+    headerSeparator: { control: false },
   },
   args: {
     divided: true,
@@ -1322,6 +1324,7 @@ export const ThirdLevelParentHasItsOwnPage: StoryObj<SideNavComponent> = {
  * for the `medium` and `compact` density. The mobile menu has a density of its own.
  */
 export const Density: StoryObj<SideNavComponent> = {
+  parameters: { controls: { disable: true } },
   render: () => ({
     template: `
       ${variationStyles}
@@ -1424,13 +1427,17 @@ export const CollapsedParentHasItsOwnPage: StoryObj<SideNavComponent> = {
  * <a href="./?path=/docs/tedi-ready-layout-header--docs" target="_top">Header</a> component.
  * With a Header on the page, the logo belongs there.
  */
-export const Header: StoryObj<SideNavComponent> = {
-  render: () => ({
+export const Header: StoryObj<SideNavStoryArgs> = {
+  args: {
+    headerSeparator: true,
+  },
+  render: (args) => ({
+    props: args,
     template: `
       ${variationStyles}
       ${desktopOnly(`
       <div class="tedi-sidenav-variations">
-        ${variationNav("Logo", headerLogo, footerUserMenuCollapsible, true, "medium", false)}
+        ${variationNav("Logo", headerLogo, footerUserMenuCollapsible, true, "medium", false, standardItems, "640px", "default", '[separator]="headerSeparator"')}
         ${variationNav("Logo and slot", headerLogo + headerSlot, footerUserMenuCollapsible, true, "medium", false)}
       </div>
       <div class="tedi-sidenav-variations tedi-sidenav-variations--next">
@@ -1593,6 +1600,7 @@ const footerNav = (example: FooterExample, index: number, mobile: boolean) => {
  * With a Header on the page, the user actions belong there.
  */
 export const Footer: StoryObj<SideNavComponent> = {
+  parameters: { controls: { disable: true } },
   render: () => ({
     template: `
       ${variationStyles}
@@ -1614,7 +1622,7 @@ export const Footer: StoryObj<SideNavComponent> = {
           .join("")}
       </div>
       `,
-        "These examples are shown side by side. Open this story on a screen at least 992px wide.",
+        "These examples are shown side by side. Open this story on a screen at least 62rem wide (992px at a 16px base font size).",
       )}
     `,
   }),
@@ -1736,7 +1744,7 @@ export const MobileHeadingIcon: StoryObj<SideNavComponent> = {
           ${mobileNav("Parent has its own page – True", true, true)}
         </div>
           `,
-          "These examples are shown side by side. Open this story on a screen at least 992px wide.",
+          "These examples are shown side by side. Open this story on a screen at least 62rem wide (992px at a 16px base font size).",
         )}
       `,
     };
@@ -1746,11 +1754,14 @@ export const MobileHeadingIcon: StoryObj<SideNavComponent> = {
 /**
  * Text size of the items in a secondary sidenav comes from the `textSize` of their
  * `ul[tedi-sidenav-dropdown]` (and `ul[tedi-sidenav-dropdown-list]` for a 3rd level):
- * `default` (16px) or `small` (14px). Open "Minu tervise ajalugu" on each rail to compare.
- * The mobile nav has no secondary sidenav, so the story needs a screen at least 992px wide.
+ * `default` (16px) or `small` (14px). Open "Minu tervise ajalugu" on one rail, then on the
+ * other, to compare: only one secondary sidenav is open at a time.
+ * The mobile nav has no secondary sidenav, so the story needs a screen at least 62rem wide
+ * (992px at a 16px base font size).
  */
 export const SecondaryItemTextSize: StoryObj<SideNavComponent> = {
   name: "Secondary item text size",
+  parameters: { controls: { disable: true } },
   render: () => ({
     template: `
       ${variationStyles}
@@ -1761,7 +1772,7 @@ export const SecondaryItemTextSize: StoryObj<SideNavComponent> = {
         ${collapsedNav("Small", true, secondaryTextSizeItems("small"), "")}
       </div>
         `,
-        "The mobile nav has no secondary sidenav. Open this story on a screen at least 992px wide.",
+        "The mobile nav has no secondary sidenav. Open this story on a screen at least 62rem wide (992px at a 16px base font size).",
       )}
     `,
   }),
@@ -1775,6 +1786,7 @@ export const SecondaryItemTextSize: StoryObj<SideNavComponent> = {
 export const ItemStates: StoryObj<SideNavComponent> = {
   name: "States",
   parameters: {
+    controls: { disable: true },
     pseudo: {
       hover: [
         '[data-state="Hover"] .tedi-sidenav-item__trigger',
@@ -2028,9 +2040,10 @@ export const ItemStates: StoryObj<SideNavComponent> = {
           ? ""
           : `data-${isSecondary ? "arrow" : "button"}="${state.split(" ")[0].toLowerCase()}"`;
 
+      // Styling samples only: `inert` keeps the buttons out of the tab order and the accessibility tree.
       return isSecondary
         ? `
-      <div tedi-sidenav-story-collapsed class="tedi-sidenav tedi-sidenav--collapsed tedi-sidenav-states__secondary tedi-sidenav-states__arrow">
+      <div tedi-sidenav-story-collapsed inert class="tedi-sidenav tedi-sidenav--collapsed tedi-sidenav-states__secondary tedi-sidenav-states__arrow">
         <div class="tedi-sidenav-dropdown-wrapper tedi-sidenav-dropdown-wrapper--secondary tedi-sidenav-dropdown-wrapper--open" ${attr}>
           <button type="button" class="tedi-sidenav-dropdown-parent__toggle" aria-label="Toggle submenu">
             <tedi-icon name="expand_more" class="tedi-sidenav-item__caret" color="inherit" />
@@ -2038,7 +2051,7 @@ export const ItemStates: StoryObj<SideNavComponent> = {
         </div>
       </div>`
         : `
-      <div class="tedi-sidenav tedi-sidenav--medium tedi-sidenav-states__arrow" ${attr}>
+      <div inert class="tedi-sidenav tedi-sidenav--medium tedi-sidenav-states__arrow" ${attr}>
         <div class="tedi-sidenav-item${state.endsWith("selected") ? " tedi-sidenav-item--selected" : ""}">
           <div class="tedi-sidenav-item__trigger">
             <button type="button" class="tedi-sidenav-item__caret-button" aria-label="Toggle submenu">
@@ -2278,7 +2291,7 @@ export const ItemStates: StoryObj<SideNavComponent> = {
         ${secondaryTable("Has child items and is separate page", secondarySplitRows, 2)}
         ${arrowTable}
           `,
-          "The item states are shown on the desktop side navigation. Open this story on a screen at least 992px wide.",
+          "The item states are shown on the desktop side navigation. Open this story on a screen at least 62rem wide (992px at a 16px base font size).",
         )}
         ${table("Side navigation toggle", (state) => toggle(state), ["Default", "Hover", "Active", "Focus", "Selected"])}
       `,
@@ -2342,7 +2355,7 @@ export const SecondarySidenavOnScrolledPage: StoryObj<SideNavComponent> = {
         <p tedi-text>Page content</p>
       </main>
     `),
-      "The mobile nav has no secondary sidenav. Open this story on a screen at least 992px wide.",
+      "The mobile nav has no secondary sidenav. Open this story on a screen at least 62rem wide (992px at a 16px base font size).",
       true,
     ),
   }),
