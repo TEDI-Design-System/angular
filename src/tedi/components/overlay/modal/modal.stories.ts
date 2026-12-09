@@ -2076,6 +2076,21 @@ export const OpenPositionDrawerForVisualTest: StoryObj = {
   play: vrPlay,
 };
 
+/** Visual-regression only. A drawer with content taller than the viewport scrolls its content. */
+export const OpenPositionDrawerScrollForVisualTest: StoryObj = {
+  tags: ["!dev", "!autodocs"],
+  decorators: [
+    moduleMetadata({
+      imports: [ButtonComponent, StoryScrollableContentComponent],
+    }),
+  ],
+  render: vrRender(
+    { ...VR_CONFIG, width: "sm", position: "right" },
+    StoryScrollableContentComponent,
+  ),
+  play: vrPlay,
+};
+
 /**
  * Visual-regression only. Fullscreen drops the backdrop padding and the radius, so it changes
  * more than the dialog's size.
