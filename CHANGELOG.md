@@ -1,3 +1,10 @@
+# [10.1.0-rc.2](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.1...angular-10.1.0-rc.2) (2026-12-09)
+
+
+### Features
+
+* **table-of-contents:** add scroll-spy helper for the active item [#963](https://github.com/TEDI-Design-System/angular/issues/963) ([#971](https://github.com/TEDI-Design-System/angular/issues/971)) ([9911a65](https://github.com/TEDI-Design-System/angular/commit/9911a6515fd0bba3a15661e59054174250c86dae))
+
 # [10.1.0-rc.1](https://github.com/TEDI-Design-System/angular/compare/angular-10.0.0...angular-10.1.0-rc.1) (2026-11-30)
 
 
