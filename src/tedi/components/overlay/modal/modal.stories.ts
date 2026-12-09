@@ -2089,6 +2089,10 @@ export const OpenPositionDrawerScrollForVisualTest: StoryObj = {
     StoryScrollableContentComponent,
   ),
   play: vrPlay,
+  parameters: {
+    // TODO(a11y): the content skips from the <h1> title to <h3> sections, failing "heading-order"; fixed by #1002.
+    a11y: { test: "todo" },
+  },
 };
 
 /**
