@@ -1,3 +1,10 @@
+# [10.1.0-rc.3](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.2...angular-10.1.0-rc.3) (2026-12-09)
+
+
+### Features
+
+* **card,icon,pagination,horizontal-stepper:** deprecate background for backgroundColor [#950](https://github.com/TEDI-Design-System/angular/issues/950) ([#951](https://github.com/TEDI-Design-System/angular/issues/951)) ([7e34da5](https://github.com/TEDI-Design-System/angular/commit/7e34da59d360af1f4a3400da20c89c2e8902d4a0))
+
 # [10.1.0-rc.2](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.1...angular-10.1.0-rc.2) (2026-12-09)
 
 
