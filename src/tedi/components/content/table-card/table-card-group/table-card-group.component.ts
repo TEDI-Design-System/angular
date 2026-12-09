@@ -61,7 +61,16 @@ export class TableCardGroupComponent implements BreakpointInputs<TableCardInputs
    * `primary` keeps it on the card surface.
    * @default tertiary
    */
-  background = input<CardBackground>("tertiary");
+  backgroundColor = input<CardBackground | undefined>(undefined);
+  /**
+   * **Deprecated.** Use `backgroundColor` instead.
+   * @deprecated Use `backgroundColor` instead.
+   */
+  background = input<CardBackground | undefined>(undefined);
+
+  readonly resolvedBackgroundColor = computed<CardBackground>(
+    () => this.backgroundColor() ?? this.background() ?? "tertiary",
+  );
 
   layout = input<TableCardLayout>();
   columns = input<number>();

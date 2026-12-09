@@ -124,7 +124,8 @@ class TestHostComponent {
       <tedi-table-card-group
         [layout]="groupLayout"
         [columns]="groupColumns"
-        [background]="groupBackground"
+        [backgroundColor]="groupBackground"
+        [background]="groupDeprecatedBackground"
       >
         <div
           tedi-table-card-row
@@ -150,7 +151,8 @@ class TestSlotsHostComponent {
   columns = 1;
   groupLayout?: TableCardLayout;
   groupColumns?: number;
-  groupBackground: CardBackground = "tertiary";
+  groupBackground: CardBackground | undefined = "tertiary";
+  groupDeprecatedBackground: CardBackground | undefined = undefined;
   padding: CardPadding = 1;
   showRows = true;
 }
@@ -922,6 +924,22 @@ describe("TableCard slots", () => {
     );
 
     host.groupBackground = "primary";
+    fixture.detectChanges();
+
+    expect(groupContent().classList).toContain(
+      "tedi-card-content--background--primary",
+    );
+    expect(groupFooter().classList).toContain(
+      "tedi-card-content--background--primary",
+    );
+  });
+
+  it("supports the deprecated background input on the group", () => {
+    const groupContent = () => query(".tedi-table-card-group__rows-content")!;
+    const groupFooter = () => queryAll(".tedi-table-card-actions__content")[0];
+
+    host.groupBackground = undefined;
+    host.groupDeprecatedBackground = "primary";
     fixture.detectChanges();
 
     expect(groupContent().classList).toContain(
