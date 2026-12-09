@@ -20,7 +20,6 @@ import { BaseButtonDirective } from "./base-button.directive";
 import { TooltipComponent } from "../../overlay/tooltip/tooltip.component";
 import { TooltipTriggerComponent } from "../../overlay/tooltip/tooltip-trigger/tooltip-trigger.component";
 import { TooltipContentComponent } from "../../overlay/tooltip/tooltip-content/tooltip-content.component";
-import { VerticalSpacingDirective } from "../../../directives/vertical-spacing/vertical-spacing.directive";
 
 const PSEUDO_STATE = ["Default", "Hover", "Active", "Focus", "Disabled"];
 
@@ -44,7 +43,6 @@ const meta: Meta<ButtonType> = {
         TooltipComponent,
         TooltipTriggerComponent,
         TooltipContentComponent,
-        VerticalSpacingDirective,
       ],
     }),
   ],
