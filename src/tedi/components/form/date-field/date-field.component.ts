@@ -620,12 +620,16 @@ export class DateFieldComponent
   );
 
   private initialOpenEmit = true;
+  // A calendar pick must not move the open calendar away from the page being
+  // picked on, so the re-anchor to it waits for the next open.
+  private calendarPick: DateFieldValue | undefined;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.cleanupScrollListener());
 
     effect(() => {
       const v = this.value();
+      if (v === this.calendarPick) return;
       const anchor = this.deriveAnchor(v) ?? this.initialMonth() ?? null;
       if (anchor) {
         this.currentMonth.set(startOfMonth(anchor));
@@ -723,6 +727,7 @@ export class DateFieldComponent
       this.overlayOpen.set(false);
       this.onTouched();
     } else {
+      this.anchorToCalendarPick();
       this.openedBy.set(trigger);
       this.overlayOpen.set(true);
     }
@@ -782,6 +787,7 @@ export class DateFieldComponent
     const calendar = this.calendar();
     if (!calendar) return;
     const newValue = calendar.value();
+    this.calendarPick = newValue;
     this.typedText.set(null);
     this.value.set(newValue);
     this.onChange(newValue);
@@ -896,7 +902,15 @@ export class DateFieldComponent
     inputEl.focus();
   }
 
+  private anchorToCalendarPick(): void {
+    if (this.calendarPick === undefined) return;
+    this.calendarPick = undefined;
+    const anchor = this.deriveAnchor(this.value());
+    if (anchor) this.currentMonth.set(startOfMonth(anchor));
+  }
+
   private openModal(): void {
+    this.anchorToCalendarPick();
     this.overlayOpen.set(true);
     const data: DateFieldModalData = {
       value: this.value(),

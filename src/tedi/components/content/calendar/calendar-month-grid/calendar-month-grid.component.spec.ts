@@ -97,6 +97,73 @@ describe("CalendarMonthGridComponent", () => {
     });
   });
 
+  describe("range highlighting", () => {
+    const rangeClasses = (b: HTMLButtonElement) =>
+      Array.from(b.classList).filter((c) => c.includes("--range-"));
+
+    it("marks the start, end and months between them", () => {
+      fixture.componentRef.setInput("range", {
+        from: new Date(YEAR, 2, 1),
+        to: new Date(YEAR, 6, 1),
+      });
+      fixture.detectChanges();
+
+      const all = buttons();
+      expect(rangeClasses(all[2])).toEqual([
+        "tedi-calendar-month-grid__month--range-start",
+      ]);
+      expect(rangeClasses(all[6])).toEqual([
+        "tedi-calendar-month-grid__month--range-end",
+      ]);
+      for (const i of [3, 4, 5]) {
+        expect(rangeClasses(all[i])).toEqual([
+          "tedi-calendar-month-grid__month--range-middle",
+        ]);
+        expect(all[i].hasAttribute("aria-selected")).toBe(false);
+      }
+      expect(rangeClasses(all[1])).toEqual([]);
+      expect(rangeClasses(all[7])).toEqual([]);
+      expect(all[2].getAttribute("aria-selected")).toBe("true");
+      expect(all[6].getAttribute("aria-selected")).toBe("true");
+    });
+
+    it("marks every month as middle when the range spans the whole year", () => {
+      fixture.componentRef.setInput("range", {
+        from: new Date(YEAR - 1, 10, 1),
+        to: new Date(YEAR + 1, 1, 1),
+      });
+      fixture.detectChanges();
+
+      expect(
+        buttons().every((b) =>
+          b.classList.contains("tedi-calendar-month-grid__month--range-middle"),
+        ),
+      ).toBe(true);
+    });
+
+    it("selects only the start of a partial range", () => {
+      fixture.componentRef.setInput("range", { from: new Date(YEAR, 4, 1) });
+      fixture.detectChanges();
+
+      const all = buttons();
+      expect(all[4].classList).toContain(
+        "tedi-calendar-month-grid__month--selected",
+      );
+      expect(all.flatMap(rangeClasses)).toEqual([]);
+    });
+
+    it("adds no range modifiers when both ends are the same month", () => {
+      fixture.componentRef.setInput("range", {
+        from: new Date(YEAR, 4, 1),
+        to: new Date(YEAR, 4, 20),
+      });
+      fixture.detectChanges();
+
+      expect(buttons().flatMap(rangeClasses)).toEqual([]);
+      expect(buttons()[4].getAttribute("aria-selected")).toBe("true");
+    });
+  });
+
   describe("selectedMonth highlighting", () => {
     it("highlights only the matching month with --selected", () => {
       fixture.componentRef.setInput("selectedMonth", new Date(YEAR, 4, 15));

@@ -11,6 +11,15 @@
             type="button"
             class="tedi-calendar-month-grid__month"
             [class.tedi-calendar-month-grid__month--selected]="isSelected(i)"
+            [class.tedi-calendar-month-grid__month--range-start]="
+              rangePosition(i) === 'start'
+            "
+            [class.tedi-calendar-month-grid__month--range-middle]="
+              rangePosition(i) === 'middle'
+            "
+            [class.tedi-calendar-month-grid__month--range-end]="
+              rangePosition(i) === 'end'
+            "
             [class.tedi-calendar-month-grid__month--current]="isCurrent(i)"
             [class.tedi-calendar-month-grid__month--disabled]="isDisabled(i)"
             [attr.aria-label]="monthLongNames()[i]"

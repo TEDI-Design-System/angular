@@ -7,12 +7,13 @@ import {
   output,
   ViewEncapsulation,
 } from "@angular/core";
-import { isSameYear } from "../../../../utils/date.util";
+import { DateRange, isSameYear } from "../../../../utils/date.util";
 import { TediTranslationService } from "../../../../services/translation/translation.service";
 
 type YearPredicate = (year: Date) => boolean;
 
 type YearEntry = { year: number; yearDate: Date };
+type RangePosition = "start" | "middle" | "end";
 
 @Component({
   selector: "tedi-calendar-year-grid",
@@ -26,6 +27,7 @@ export class CalendarYearGridComponent {
   readonly pageStart = input.required<number>();
   readonly pageSize = input<number>(12);
   readonly selectedYear = input<Date | null>(null);
+  readonly range = input<DateRange | null>(null);
   readonly isYearDisabled = input<YearPredicate>(() => false);
   readonly inputDisabled = input<boolean>(false);
 
@@ -64,9 +66,26 @@ export class CalendarYearGridComponent {
   }
 
   isSelected(year: number): boolean {
+    const date = this.yearDate(year);
     const selected = this.selectedYear();
-    if (!selected) return false;
-    return isSameYear(selected, this.yearDate(year));
+    if (selected && isSameYear(selected, date)) return true;
+    const range = this.range();
+    if (!range) return false;
+    return (
+      isSameYear(range.from, date) || (!!range.to && isSameYear(range.to, date))
+    );
+  }
+
+  rangePosition(year: number): RangePosition | null {
+    const range = this.range();
+    if (!range?.to) return null;
+    const a = range.from.getFullYear();
+    const b = range.to.getFullYear();
+    const start = Math.min(a, b);
+    const end = Math.max(a, b);
+    if (start === end || year < start || year > end) return null;
+    if (year === start) return "start";
+    return year === end ? "end" : "middle";
   }
 
   isCurrent(year: number): boolean {

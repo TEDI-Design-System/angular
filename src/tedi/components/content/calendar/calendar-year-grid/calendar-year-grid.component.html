@@ -13,6 +13,15 @@
             [class.tedi-calendar-year-grid__year--selected]="
               isSelected(entry.year)
             "
+            [class.tedi-calendar-year-grid__year--range-start]="
+              rangePosition(entry.year) === 'start'
+            "
+            [class.tedi-calendar-year-grid__year--range-middle]="
+              rangePosition(entry.year) === 'middle'
+            "
+            [class.tedi-calendar-year-grid__year--range-end]="
+              rangePosition(entry.year) === 'end'
+            "
             [class.tedi-calendar-year-grid__year--current]="
               isCurrent(entry.year)
             "

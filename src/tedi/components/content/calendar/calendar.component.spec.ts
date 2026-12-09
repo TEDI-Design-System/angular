@@ -252,6 +252,129 @@ describe("CalendarComponent", () => {
     });
   });
 
+  describe("range selection in the year and month grids", () => {
+    function createRange(
+      selectionLevel: "months" | "years",
+    ): ComponentFixture<CalendarComponent> {
+      configureBaseModule();
+      const fixture = TestBed.createComponent(CalendarComponent);
+      fixture.componentRef.setInput("mode", "range");
+      fixture.componentRef.setInput("selectionLevel", selectionLevel);
+      fixture.componentRef.setInput("monthYearSelectType", "grid");
+      fixture.componentRef.setInput("currentMonth", new Date(2026, 0, 1));
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    const yearButton = (
+      fixture: ComponentFixture<CalendarComponent>,
+      year: number,
+    ) =>
+      fixture.debugElement
+        .queryAll(By.css(".tedi-calendar-year-grid__year"))
+        .map((d) => d.nativeElement as HTMLButtonElement)
+        .find((b) => b.textContent?.trim() === `${year}`);
+
+    it("keeps the year page when currentMonth moves to a year on it", () => {
+      const fixture = createRange("years");
+      const component = fixture.componentInstance;
+      expect(component.yearPageStart()).toBe(2021);
+
+      yearButton(fixture, 2023)!.click();
+      fixture.componentRef.setInput("currentMonth", new Date(2023, 0, 1));
+      fixture.detectChanges();
+      expect(component.yearPageStart()).toBe(2021);
+    });
+
+    it("moves the year page when currentMonth moves off it", () => {
+      const fixture = createRange("years");
+      fixture.componentRef.setInput("currentMonth", new Date(2040, 0, 1));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.yearPageStart()).toBe(2035);
+    });
+
+    it("keeps a paged year page through picks", () => {
+      const fixture = createRange("years");
+      const component = fixture.componentInstance;
+      component.handleNext();
+      fixture.detectChanges();
+      expect(component.yearPageStart()).toBe(2033);
+
+      yearButton(fixture, 2034)!.click();
+      fixture.detectChanges();
+      yearButton(fixture, 2036)!.click();
+      fixture.detectChanges();
+      expect(component.yearPageStart()).toBe(2033);
+      expect(component.value()).toEqual({
+        from: new Date(2034, 0, 1),
+        to: new Date(2036, 0, 1),
+      });
+    });
+
+    it("moves a paged year page when writeValue lands off it", () => {
+      const fixture = createRange("years");
+      const component = fixture.componentInstance;
+      component.handleNext();
+      component.writeValue({
+        from: new Date(2010, 0, 1),
+        to: new Date(2012, 0, 1),
+      });
+      fixture.detectChanges();
+      expect(component.yearPageStart()).toBe(2005);
+      expect(yearButton(fixture, 2011)!.classList).toContain(
+        "tedi-calendar-year-grid__year--range-middle",
+      );
+    });
+
+    it("forwards the range to the year grid", () => {
+      const fixture = createRange("years");
+      yearButton(fixture, 2028)!.click();
+      fixture.detectChanges();
+      yearButton(fixture, 2024)!.click();
+      fixture.detectChanges();
+
+      expect(yearButton(fixture, 2024)!.classList).toContain(
+        "tedi-calendar-year-grid__year--range-start",
+      );
+      expect(yearButton(fixture, 2026)!.classList).toContain(
+        "tedi-calendar-year-grid__year--range-middle",
+      );
+      expect(yearButton(fixture, 2028)!.classList).toContain(
+        "tedi-calendar-year-grid__year--range-end",
+      );
+    });
+
+    it("forwards the range to the month grid and keeps the year while picking", () => {
+      const fixture = createRange("months");
+      const component = fixture.componentInstance;
+      monthButtons(fixture)[9].click();
+      component.handleNext();
+      fixture.detectChanges();
+      monthButtons(fixture)[2].click();
+      fixture.detectChanges();
+
+      expect(component.currentMonth().getFullYear()).toBe(2027);
+      const months = monthButtons(fixture);
+      expect(months[2].classList).toContain(
+        "tedi-calendar-month-grid__month--range-end",
+      );
+      expect(months[0].classList).toContain(
+        "tedi-calendar-month-grid__month--range-middle",
+      );
+    });
+
+    it("forwards no range outside range mode", () => {
+      const fixture = createRange("years");
+      fixture.componentRef.setInput("mode", "single");
+      fixture.componentRef.setInput("value", new Date(2024, 0, 1));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.selectedRange()).toBeNull();
+      expect(yearButton(fixture, 2024)!.classList).toContain(
+        "tedi-calendar-year-grid__year--selected",
+      );
+    });
+  });
+
   describe("header month/year change", () => {
     let fixture: ComponentFixture<CalendarComponent>;
     let component: CalendarComponent;
