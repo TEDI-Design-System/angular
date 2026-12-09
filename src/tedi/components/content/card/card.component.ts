@@ -21,6 +21,7 @@ import {
 
 export type CardInputs = {
   backgroundColor?: CardBackground;
+  /** @deprecated Use `backgroundColor` instead. */
   background?: CardBackground;
   padding?: CardPadding;
   borderRadius?: CardBorderRadius;

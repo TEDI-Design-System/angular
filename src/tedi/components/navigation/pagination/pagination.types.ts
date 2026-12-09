@@ -40,6 +40,7 @@ export interface PaginationBreakpointInputs {
   arrowVariant?: ButtonVariant;
   dividerPosition?: PaginationDividerPosition;
   backgroundColor?: PaginationBackground;
+  /** @deprecated Use `backgroundColor` instead. */
   background?: PaginationBackground;
 }
 

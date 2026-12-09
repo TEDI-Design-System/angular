@@ -19,6 +19,7 @@ import {
 
 export type CardContentInputs = {
   backgroundColor?: CardBackground;
+  /** @deprecated Use `backgroundColor` instead. */
   background?: CardBackground;
   padding?: CardPadding;
   backgroundImage?: string;
