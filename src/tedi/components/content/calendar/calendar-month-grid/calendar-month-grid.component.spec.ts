@@ -109,12 +109,14 @@ describe("CalendarMonthGridComponent", () => {
       fixture.detectChanges();
 
       const all = buttons();
-      expect(rangeClasses(all[2])).toEqual([
-        "tedi-calendar-month-grid__month--range-start",
-      ]);
-      expect(rangeClasses(all[6])).toEqual([
-        "tedi-calendar-month-grid__month--range-end",
-      ]);
+      expect(rangeClasses(all[2])).toEqual([]);
+      expect(all[2].classList).toContain(
+        "tedi-calendar-month-grid__month--selected",
+      );
+      expect(rangeClasses(all[6])).toEqual([]);
+      expect(all[6].classList).toContain(
+        "tedi-calendar-month-grid__month--selected",
+      );
       for (const i of [3, 4, 5]) {
         expect(rangeClasses(all[i])).toEqual([
           "tedi-calendar-month-grid__month--range-middle",

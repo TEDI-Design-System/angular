@@ -13,9 +13,9 @@ import {
   isSameMonth,
 } from "../../../../utils/date.util";
 import { TediTranslationService } from "../../../../services/translation/translation.service";
+import { isStrictlyBetween } from "../calendar-range.util";
 
 type MonthPredicate = (month: Date) => boolean;
-type RangePosition = "start" | "middle" | "end";
 
 const monthKey = (date: Date) => date.getFullYear() * 12 + date.getMonth();
 
@@ -79,17 +79,14 @@ export class CalendarMonthGridComponent {
     );
   }
 
-  rangePosition(index: number): RangePosition | null {
+  isRangeMiddle(index: number): boolean {
     const range = this.range();
-    if (!range?.to) return null;
-    const a = monthKey(range.from);
-    const b = monthKey(range.to);
-    const start = Math.min(a, b);
-    const end = Math.max(a, b);
-    const key = monthKey(this.monthDate(index));
-    if (start === end || key < start || key > end) return null;
-    if (key === start) return "start";
-    return key === end ? "end" : "middle";
+    if (!range?.to) return false;
+    return isStrictlyBetween(
+      monthKey(this.monthDate(index)),
+      monthKey(range.from),
+      monthKey(range.to),
+    );
   }
 
   isCurrent(index: number): boolean {

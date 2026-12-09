@@ -117,12 +117,14 @@ describe("CalendarYearGridComponent", () => {
       fixture.detectChanges();
 
       const all = buttons();
-      expect(rangeClasses(all[2])).toEqual([
-        "tedi-calendar-year-grid__year--range-start",
-      ]);
-      expect(rangeClasses(all[6])).toEqual([
-        "tedi-calendar-year-grid__year--range-end",
-      ]);
+      expect(rangeClasses(all[2])).toEqual([]);
+      expect(all[2].classList).toContain(
+        "tedi-calendar-year-grid__year--selected",
+      );
+      expect(rangeClasses(all[6])).toEqual([]);
+      expect(all[6].classList).toContain(
+        "tedi-calendar-year-grid__year--selected",
+      );
       for (const i of [3, 4, 5]) {
         expect(rangeClasses(all[i])).toEqual([
           "tedi-calendar-year-grid__year--range-middle",

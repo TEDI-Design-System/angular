@@ -9,11 +9,11 @@ import {
 } from "@angular/core";
 import { DateRange, isSameYear } from "../../../../utils/date.util";
 import { TediTranslationService } from "../../../../services/translation/translation.service";
+import { isStrictlyBetween } from "../calendar-range.util";
 
 type YearPredicate = (year: Date) => boolean;
 
 type YearEntry = { year: number; yearDate: Date };
-type RangePosition = "start" | "middle" | "end";
 
 @Component({
   selector: "tedi-calendar-year-grid",
@@ -76,16 +76,14 @@ export class CalendarYearGridComponent {
     );
   }
 
-  rangePosition(year: number): RangePosition | null {
+  isRangeMiddle(year: number): boolean {
     const range = this.range();
-    if (!range?.to) return null;
-    const a = range.from.getFullYear();
-    const b = range.to.getFullYear();
-    const start = Math.min(a, b);
-    const end = Math.max(a, b);
-    if (start === end || year < start || year > end) return null;
-    if (year === start) return "start";
-    return year === end ? "end" : "middle";
+    if (!range?.to) return false;
+    return isStrictlyBetween(
+      year,
+      range.from.getFullYear(),
+      range.to.getFullYear(),
+    );
   }
 
   isCurrent(year: number): boolean {

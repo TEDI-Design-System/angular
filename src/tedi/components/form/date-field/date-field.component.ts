@@ -81,6 +81,29 @@ type DateFieldValue = Date | Date[] | DateRange | null;
 type DateFieldFormatter = (value: DateFieldValue) => string;
 type DateFieldParser = (value: string) => DateFieldValue | undefined;
 type DayAvailabilityInput = Date[] | ((d: Date) => boolean) | undefined;
+
+const sameOptionalDay = (a?: Date, b?: Date): boolean =>
+  a && b ? isSameDay(a, b) : !a && !b;
+
+function sameDateFieldValue(
+  a: DateFieldValue | undefined,
+  b: DateFieldValue | undefined,
+): boolean {
+  if (a == null || b == null) return a === b;
+  if (a instanceof Date || b instanceof Date) {
+    return a instanceof Date && b instanceof Date && isSameDay(a, b);
+  }
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((d, i) => isSameDay(d, b[i]))
+    );
+  }
+  return isSameDay(a.from, b.from) && sameOptionalDay(a.to, b.to);
+}
+
 type MonthPredicate = (month: Date) => boolean;
 type YearPredicate = (year: Date) => boolean;
 type DateFieldCalendarTrigger = "input" | "button";
@@ -620,16 +643,18 @@ export class DateFieldComponent
   );
 
   private initialOpenEmit = true;
-  // A calendar pick must not move the open calendar away from the page being
-  // picked on, so the re-anchor to it waits for the next open.
-  private calendarPick: DateFieldValue | undefined;
+  // Calendar picks re-anchor on the next open so the page doesn't move mid-pick.
+  private calendarPick: { value: DateFieldValue } | null = null;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.cleanupScrollListener());
 
     effect(() => {
       const v = this.value();
-      if (v === this.calendarPick) return;
+      if (this.calendarPick && sameDateFieldValue(v, this.calendarPick.value)) {
+        return;
+      }
+      this.calendarPick = null;
       const anchor = this.deriveAnchor(v) ?? this.initialMonth() ?? null;
       if (anchor) {
         this.currentMonth.set(startOfMonth(anchor));
@@ -787,7 +812,7 @@ export class DateFieldComponent
     const calendar = this.calendar();
     if (!calendar) return;
     const newValue = calendar.value();
-    this.calendarPick = newValue;
+    this.calendarPick = { value: newValue };
     this.typedText.set(null);
     this.value.set(newValue);
     this.onChange(newValue);
@@ -903,8 +928,8 @@ export class DateFieldComponent
   }
 
   private anchorToCalendarPick(): void {
-    if (this.calendarPick === undefined) return;
-    this.calendarPick = undefined;
+    if (!this.calendarPick) return;
+    this.calendarPick = null;
     const anchor = this.deriveAnchor(this.value());
     if (anchor) this.currentMonth.set(startOfMonth(anchor));
   }

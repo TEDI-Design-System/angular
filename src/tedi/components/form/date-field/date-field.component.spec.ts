@@ -1072,10 +1072,22 @@ describe("DateFieldComponent", () => {
   });
 
   describe("range picking in the month and year grids", () => {
+    let opened: {
+      fixture: ComponentFixture<DateFieldComponent>;
+      component: DateFieldComponent;
+    } | null = null;
+
+    afterEach(() => {
+      if (opened?.component.overlayOpen())
+        close(opened.fixture, opened.component);
+      opened = null;
+    });
+
     function open(
       fixture: ComponentFixture<DateFieldComponent>,
       component: DateFieldComponent,
     ): void {
+      opened = { fixture, component };
       component.handleIconClick();
       fixture.detectChanges();
     }
@@ -1164,11 +1176,11 @@ describe("DateFieldComponent", () => {
       const start = yearCell(2023);
       const end = yearCell(2030);
       expect(start.classList).toContain(
-        "tedi-calendar-year-grid__year--range-start",
+        "tedi-calendar-year-grid__year--selected",
       );
       expect(start.getAttribute("aria-selected")).toBe("true");
       expect(end.classList).toContain(
-        "tedi-calendar-year-grid__year--range-end",
+        "tedi-calendar-year-grid__year--selected",
       );
       expect(end.getAttribute("aria-selected")).toBe("true");
       for (let y = 2024; y <= 2029; y++) {
@@ -1198,6 +1210,31 @@ describe("DateFieldComponent", () => {
       close(fixture, component);
     });
 
+    it("keeps the page when the host echoes an equal copy of the pick", () => {
+      const { fixture, component } = createRange("years");
+      component.registerOnChange((v) =>
+        component.writeValue({ ...(v as DateRange) }),
+      );
+      open(fixture, component);
+      yearCell(2025).click();
+      fixture.detectChanges();
+
+      clickNav(fixture, "next");
+      yearCell(2035).click();
+      fixture.detectChanges();
+      expect(years()[0].textContent?.trim()).toBe("2033");
+    });
+
+    it("falls back to initialMonth when the value becomes undefined", () => {
+      const { fixture, component } = createRange("years");
+      component.writeValue({ from: new Date(2060, 0, 1) });
+      fixture.detectChanges();
+      component.writeValue(undefined as unknown as DateRange);
+      fixture.detectChanges();
+      open(fixture, component);
+      expect(years()[0].textContent?.trim()).toBe("2021");
+    });
+
     it("moves the year page when the value changes from outside", () => {
       const { fixture, component } = createRange("years");
       open(fixture, component);
@@ -1208,7 +1245,7 @@ describe("DateFieldComponent", () => {
       fixture.detectChanges();
       expect(yearCell(2060)).toBeTruthy();
       expect(yearCell(2060).classList).toContain(
-        "tedi-calendar-year-grid__year--range-start",
+        "tedi-calendar-year-grid__year--selected",
       );
       close(fixture, component);
     });
@@ -1230,7 +1267,7 @@ describe("DateFieldComponent", () => {
         to: new Date(2027, 1, 1),
       });
       expect(months()[1].classList).toContain(
-        "tedi-calendar-month-grid__month--range-end",
+        "tedi-calendar-month-grid__month--selected",
       );
       expect(months()[0].classList).toContain(
         "tedi-calendar-month-grid__month--range-middle",
@@ -1239,7 +1276,7 @@ describe("DateFieldComponent", () => {
 
       clickNav(fixture, "prev");
       expect(months()[2].classList).toContain(
-        "tedi-calendar-month-grid__month--range-start",
+        "tedi-calendar-month-grid__month--selected",
       );
       expect(months()[1].className).not.toContain("range");
       for (let m = 3; m < 12; m++) {

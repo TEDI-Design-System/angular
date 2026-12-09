@@ -334,13 +334,13 @@ describe("CalendarComponent", () => {
       fixture.detectChanges();
 
       expect(yearButton(fixture, 2024)!.classList).toContain(
-        "tedi-calendar-year-grid__year--range-start",
+        "tedi-calendar-year-grid__year--selected",
       );
       expect(yearButton(fixture, 2026)!.classList).toContain(
         "tedi-calendar-year-grid__year--range-middle",
       );
       expect(yearButton(fixture, 2028)!.classList).toContain(
-        "tedi-calendar-year-grid__year--range-end",
+        "tedi-calendar-year-grid__year--selected",
       );
     });
 
@@ -356,7 +356,7 @@ describe("CalendarComponent", () => {
       expect(component.currentMonth().getFullYear()).toBe(2027);
       const months = monthButtons(fixture);
       expect(months[2].classList).toContain(
-        "tedi-calendar-month-grid__month--range-end",
+        "tedi-calendar-month-grid__month--selected",
       );
       expect(months[0].classList).toContain(
         "tedi-calendar-month-grid__month--range-middle",
