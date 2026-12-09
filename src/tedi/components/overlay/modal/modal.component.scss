@@ -160,7 +160,7 @@ $modal-widths: (
     .tedi-modal__dialog {
       top: 0;
       left: 0;
-      min-height: 100dvh;
+      height: 100dvh;
       border-radius: 0;
       animation: tedi-modal-slide-left 200ms ease-out;
     }
@@ -170,7 +170,7 @@ $modal-widths: (
     .tedi-modal__dialog {
       top: 0;
       right: 0;
-      min-height: 100dvh;
+      height: 100dvh;
       border-radius: 0;
       animation: tedi-modal-slide-right 200ms ease-out;
     }
@@ -230,12 +230,10 @@ $modal-widths: (
     }
   }
 
-  &--center {
-    max-height: var(--_tedi-modal-max-height);
-  }
-
   &--left,
   &--right {
+    --_tedi-modal-max-height: 100dvh;
+
     min-height: 100dvh;
 
     // cdk-dialog-container: third-party, can't add host class
@@ -256,9 +254,12 @@ $modal-widths: (
     animation: tedi-modal-slide-right 200ms ease-out;
   }
 
-  &--center {
-    // cdk-dialog-container: third-party, can't add host class
+  &--center,
+  &--left,
+  &--right {
+    max-height: var(--_tedi-modal-max-height);
 
+    // cdk-dialog-container: third-party, can't add host class
     cdk-dialog-container {
       display: flex;
       flex-direction: column;
