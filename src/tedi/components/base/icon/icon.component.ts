@@ -74,7 +74,16 @@ export class IconComponent {
   /**
    * Background color for the icon (adds a circular background).
    */
+  backgroundColor = input<IconBackgroundColor>();
+  /**
+   * **Deprecated.** Use `backgroundColor` instead.
+   * @deprecated Use `backgroundColor` instead.
+   */
   background = input<IconBackgroundColor>();
+
+  readonly resolvedBackgroundColor = computed(
+    () => this.backgroundColor() ?? this.background(),
+  );
   /**
    * Whether the icon should be filled or outlined.
    * @default outlined
@@ -96,7 +105,7 @@ export class IconComponent {
   iconSizeVar = computed<string | null>(() => {
     const size = this.size();
 
-    if (this.background()) {
+    if (this.resolvedBackgroundColor()) {
       const bgSize =
         size !== undefined &&
         size !== "inherit" &&
@@ -114,7 +123,7 @@ export class IconComponent {
   });
 
   iconBgPadding = computed<string | null>(() => {
-    if (!this.background()) {
+    if (!this.resolvedBackgroundColor()) {
       return null;
     }
 
@@ -140,8 +149,11 @@ export class IconComponent {
       `tedi-icon--color-${this.color()}`,
     ];
 
-    if (this.background()) {
-      classes.push("tedi-icon--bg", `tedi-icon--bg-${this.background()}`);
+    if (this.resolvedBackgroundColor()) {
+      classes.push(
+        "tedi-icon--bg",
+        `tedi-icon--bg-${this.resolvedBackgroundColor()}`,
+      );
     } else if (this.size() === "inherit") {
       classes.push("tedi-icon--size-inherit");
     }

@@ -104,7 +104,8 @@
       color: var(--button-group-secondary-selected-text);
       background: var(--button-group-secondary-selected-background);
       border-color: var(--button-group-secondary-selected-border);
-      box-shadow: inset 0 0 0 var(--tedi-borders-01) var(--button-group-secondary-selected-border);
+      box-shadow: inset 0 0 0 var(--tedi-borders-01)
+        var(--button-group-secondary-selected-border);
     }
   }
 
@@ -158,6 +159,10 @@
 
     &.tedi-button--small {
       @include button-icon-size("sm");
+    }
+
+    &.tedi-button--extra-small {
+      @include button-icon-size("xs", "sm");
     }
   }
 }

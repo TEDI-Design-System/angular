@@ -18,6 +18,8 @@ import {
 } from "../card.utils";
 
 export type CardContentInputs = {
+  backgroundColor?: CardBackground;
+  /** @deprecated Use `backgroundColor` instead. */
   background?: CardBackground;
   padding?: CardPadding;
   backgroundImage?: string;
@@ -28,7 +30,7 @@ export type CardContentInputs = {
 };
 
 /**
- * Content block of a card. Inherits unset `background` and `padding`
+ * Content block of a card. Inherits unset `backgroundColor` and `padding`
  * from the parent `tedi-card`.
  */
 @Component({
@@ -45,8 +47,13 @@ export type CardContentInputs = {
 })
 export class CardContentComponent implements BreakpointInputs<CardContentInputs> {
   /**
-   * Background color.
-   * @default primary
+   * Background color. `tedi-card-content` inherits it from the parent `tedi-card` and falls back to
+   * `primary`; `tedi-card-header` defaults to `brand-primary` and `tedi-card-icon` to `secondary`.
+   */
+  backgroundColor = input<CardBackground>();
+  /**
+   * **Deprecated.** Use `backgroundColor` instead.
+   * @deprecated Use `backgroundColor` instead.
    */
   background = input<CardBackground>();
   /**
@@ -94,6 +101,7 @@ export class CardContentComponent implements BreakpointInputs<CardContentInputs>
 
   breakpointInputs = computed(() => {
     return this.breakpointService.getBreakpointInputs<CardContentInputs>({
+      backgroundColor: this.backgroundColor(),
       background: this.background(),
       padding: this.padding(),
       backgroundImage: this.backgroundImage(),
@@ -112,9 +120,12 @@ export class CardContentComponent implements BreakpointInputs<CardContentInputs>
   });
 
   classes = computed(() => {
-    const { background, autoWidth } = this.breakpointInputs();
+    const { backgroundColor, background, autoWidth } = this.breakpointInputs();
     const resolvedBackground =
-      background ?? this.inheritedBackground() ?? this.defaultBackground;
+      backgroundColor ??
+      background ??
+      this.inheritedBackground() ??
+      this.defaultBackground;
     const classList = [
       this.blockClass,
       `${this.blockClass}--background--${resolvedBackground}`,
@@ -160,7 +171,8 @@ export class CardContentComponent implements BreakpointInputs<CardContentInputs>
   });
 
   protected inheritedBackground(): CardBackground | undefined {
-    return this.card?.breakpointInputs().background;
+    const { backgroundColor, background } = this.card?.breakpointInputs() ?? {};
+    return backgroundColor ?? background;
   }
 
   protected defaultPadding(): CardPadding {
