@@ -68,6 +68,7 @@ const desktopService = () => {
     isSecondaryOpen: signal(false),
     collapsible: signal(false),
     showMobileHeadingIcon: signal(false),
+    tooltipDelay: signal(300),
     hasHeader: signal(false),
     secondaryPosition: signal(null),
     openItemText: signal(""),

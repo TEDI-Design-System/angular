@@ -71,10 +71,10 @@ describe("SideNavDropdownComponent", () => {
     ).toBe(true);
   });
 
-  it("is default-sized and undivided by default, with size and divided as modifier classes", () => {
+  it("is default-sized and undivided by default, with textSize and divided as modifier classes", () => {
     expect(dropdownElement.className).not.toMatch(/--small|--divided/);
 
-    fixture.componentRef.setInput("size", "small");
+    fixture.componentRef.setInput("textSize", "small");
     fixture.componentRef.setInput("divided", true);
     fixture.detectChanges();
 

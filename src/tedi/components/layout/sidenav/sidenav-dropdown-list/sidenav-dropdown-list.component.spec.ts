@@ -18,8 +18,8 @@ describe("SideNavDropdownListComponent", () => {
     expect(list.className).toBe("tedi-sidenav-dropdown-list");
   });
 
-  it("adds size and divided as modifier classes", () => {
-    fixture.componentRef.setInput("size", "small");
+  it("adds textSize and divided as modifier classes", () => {
+    fixture.componentRef.setInput("textSize", "small");
     fixture.componentRef.setInput("divided", true);
     fixture.detectChanges();
 

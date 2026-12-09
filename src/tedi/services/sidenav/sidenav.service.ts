@@ -33,6 +33,8 @@ export class SideNavService {
   hasHeader = signal(false);
   // Mirrors the nav's `showMobileHeadingIcon` input for the items.
   showMobileHeadingIcon = signal(false);
+  // Mirrors the nav's `tooltipDelay` input for the items' tooltips on the collapsed rail.
+  tooltipDelay = signal<0 | 100 | 200 | 300>(300);
   isMobileDrawerOpen = computed(() => this.isMobile() && this.isMobileOpen());
 
   /**

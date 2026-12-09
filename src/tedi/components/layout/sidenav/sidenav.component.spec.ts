@@ -1,7 +1,13 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { SideNavComponent, SideNavItemSize } from "./sidenav.component";
+import { SideNavComponent, SideNavDensity } from "./sidenav.component";
 import { SideNavService } from "../../../services/sidenav/sidenav.service";
-import { computed, signal, Signal, WritableSignal } from "@angular/core";
+import {
+  computed,
+  PLATFORM_ID,
+  signal,
+  Signal,
+  WritableSignal,
+} from "@angular/core";
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../tokens/translation.token";
 
 const mockCallbackHolder: { callback: (() => void) | null } = {
@@ -37,6 +43,7 @@ describe("SideNavComponent", () => {
     isSecondaryOpen: ReturnType<typeof signal>;
     collapsible: ReturnType<typeof signal>;
     showMobileHeadingIcon: ReturnType<typeof signal>;
+    tooltipDelay: ReturnType<typeof signal>;
     hasHeader: ReturnType<typeof signal>;
     tooltipEnabled: ReturnType<typeof signal>;
     toggleElement: WritableSignal<HTMLElement | null>;
@@ -72,6 +79,7 @@ describe("SideNavComponent", () => {
       isSecondaryOpen: signal(false),
       collapsible: signal(false),
       showMobileHeadingIcon: signal(false),
+      tooltipDelay: signal(300),
       hasHeader: signal(false),
       tooltipEnabled: signal(false),
       toggleElement: signal<HTMLElement | null>(null),
@@ -113,9 +121,12 @@ describe("SideNavComponent", () => {
     expect(sidenavElement.getAttribute("aria-label")).toBe("Peamenüü");
   });
 
-  it("should have default classes (large + divided)", () => {
+  it("should have default classes (default density + divided)", () => {
     expect(sidenavElement.classList.contains("tedi-sidenav")).toBe(true);
-    expect(sidenavElement.classList.contains("tedi-sidenav--large")).toBe(true);
+    expect(sidenavElement.classList.contains("tedi-sidenav--default")).toBe(
+      true,
+    );
+    expect(sidenavElement.classList).not.toContain("tedi-sidenav--text-small");
     expect(sidenavElement.classList.contains("tedi-sidenav--divided")).toBe(
       true,
     );
@@ -127,16 +138,37 @@ describe("SideNavComponent", () => {
     expect(sidenavElement.classList).not.toContain("tedi-sidenav--divided");
   });
 
-  it("should reflect `size` input", () => {
-    const sizes: SideNavItemSize[] = ["large", "medium", "small"];
+  it("should leave density and text size out in the mobile view", () => {
+    fixture.componentRef.setInput("density", "compact");
+    fixture.componentRef.setInput("textSize", "small");
+    fixture.detectChanges();
+    expect(sidenavElement.classList).toContain("tedi-sidenav--compact");
+    expect(sidenavElement.classList).toContain("tedi-sidenav--text-small");
 
-    for (const size of sizes) {
-      fixture.componentRef.setInput("size", size);
+    sidenavService.isMobile.set(true);
+    fixture.detectChanges();
+
+    expect(sidenavElement.classList).toContain("tedi-sidenav--default");
+    expect(sidenavElement.classList).not.toContain("tedi-sidenav--compact");
+    expect(sidenavElement.classList).not.toContain("tedi-sidenav--text-small");
+  });
+
+  it("should reflect `density` input", () => {
+    const densities: SideNavDensity[] = ["default", "medium", "compact"];
+
+    for (const density of densities) {
+      fixture.componentRef.setInput("density", density);
       fixture.detectChanges();
-      expect(sidenavElement.classList.contains(`tedi-sidenav--${size}`)).toBe(
-        true,
-      );
+      expect(
+        sidenavElement.classList.contains(`tedi-sidenav--${density}`),
+      ).toBe(true);
     }
+  });
+
+  it("should reflect `textSize` input", () => {
+    fixture.componentRef.setInput("textSize", "small");
+    fixture.detectChanges();
+    expect(sidenavElement.classList).toContain("tedi-sidenav--text-small");
   });
 
   it("should include collapsed class when service.isCollapsed is true", () => {
@@ -330,8 +362,8 @@ describe("SideNavComponent", () => {
     outside.remove();
   });
 
-  it("adds the icons-only class while collapsed when showCollapsedLabels is false", () => {
-    fixture.componentRef.setInput("showCollapsedLabels", false);
+  it("adds the icons-only class while collapsed when collapsedIconsOnly is set", () => {
+    fixture.componentRef.setInput("collapsedIconsOnly", true);
     fixture.detectChanges();
     expect(sidenavElement.classList).not.toContain("tedi-sidenav--icons-only");
 
@@ -352,6 +384,14 @@ describe("SideNavComponent", () => {
     fixture.componentRef.setInput("showMobileHeadingIcon", true);
     fixture.detectChanges();
     expect(sidenavService.showMobileHeadingIcon()).toBe(true);
+  });
+
+  it("passes tooltipDelay on to the items through the service", () => {
+    expect(sidenavService.tooltipDelay()).toBe(300);
+
+    fixture.componentRef.setInput("tooltipDelay", 100);
+    fixture.detectChanges();
+    expect(sidenavService.tooltipDelay()).toBe(100);
   });
 
   it("collapses on init when collapsible and defaultCollapsed are true", () => {
@@ -490,6 +530,27 @@ describe("SideNavComponent", () => {
 
       sidenavService.isMobileOpen.set(false);
       fixture.detectChanges();
+
+      expect(document.body.style.overflow).toBe("scroll");
+      document.body.style.overflow = "";
+    });
+
+    it("should leave the page alone when rendered on the server", () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [SideNavComponent],
+        providers: [
+          { provide: SideNavService, useValue: sidenavService },
+          { provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" },
+          { provide: PLATFORM_ID, useValue: "server" },
+        ],
+      });
+      const serverFixture = TestBed.createComponent(SideNavComponent);
+      document.body.style.overflow = "scroll";
+
+      sidenavService.isMobile.set(true);
+      sidenavService.isMobileOpen.set(true);
+      serverFixture.detectChanges();
 
       expect(document.body.style.overflow).toBe("scroll");
       document.body.style.overflow = "";

@@ -1,4 +1,4 @@
-import { Component } from "@angular/core";
+import { Component, CUSTOM_ELEMENTS_SCHEMA, PLATFORM_ID } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { provideRouter } from "@angular/router";
@@ -90,21 +90,78 @@ describe("SideNavDropdownItemComponent", () => {
     expect(liElement.querySelector("a")?.getAttribute("href")).toBe("/routed");
   });
 
-  it("reads its label from the projected content", () => {
-    @Component({
-      standalone: true,
-      imports: [SideNavDropdownItemComponent],
-      template: `<li tedi-sidenav-dropdown-item href="#">Test Item Text</li>`,
-    })
-    class LabelHost {}
+  describe("label", () => {
+    const createItem = () => {
+      @Component({
+        standalone: true,
+        imports: [SideNavDropdownItemComponent],
+        template: `<li tedi-sidenav-dropdown-item href="#">Test Item Text</li>`,
+      })
+      class LabelHost {}
 
-    const host = TestBed.createComponent(LabelHost);
-    host.detectChanges();
+      const host = TestBed.createComponent(LabelHost);
+      host.detectChanges();
 
-    const item = host.debugElement.query(
-      By.directive(SideNavDropdownItemComponent),
-    ).componentInstance as SideNavDropdownItemComponent;
+      return host.debugElement.query(By.directive(SideNavDropdownItemComponent))
+        .componentInstance as SideNavDropdownItemComponent;
+    };
 
-    expect(item.textContent()).toBe("Test Item Text");
+    it("is read from the projected content", () => {
+      expect(createItem().textContent()).toBe("Test Item Text");
+    });
+
+    it("leaves out an icon and a comment in the content", () => {
+      @Component({
+        standalone: true,
+        imports: [SideNavDropdownItemComponent],
+        schemas: [CUSTOM_ELEMENTS_SCHEMA],
+        template: `<li tedi-sidenav-dropdown-item href="#">
+          <tedi-icon>home</tedi-icon>
+          <span>Test Item Text</span>
+        </li>`,
+      })
+      class IconHost {}
+
+      const host = TestBed.createComponent(IconHost);
+      host.detectChanges();
+
+      const item = host.debugElement.query(
+        By.directive(SideNavDropdownItemComponent),
+      ).componentInstance as SideNavDropdownItemComponent;
+
+      expect(item.textContent()).toBe("Test Item Text");
+    });
+
+    it("is read once where MutationObserver is missing", () => {
+      const original = globalThis.MutationObserver;
+      Object.defineProperty(globalThis, "MutationObserver", {
+        value: undefined,
+        configurable: true,
+        writable: true,
+      });
+
+      try {
+        expect(createItem().textContent()).toBe("Test Item Text");
+      } finally {
+        Object.defineProperty(globalThis, "MutationObserver", {
+          value: original,
+          configurable: true,
+          writable: true,
+        });
+      }
+    });
+
+    it("is not read when rendered on the server", () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [SideNavDropdownItemComponent],
+        providers: [
+          provideRouter([]),
+          { provide: PLATFORM_ID, useValue: "server" },
+        ],
+      });
+
+      expect(createItem().textContent()).toBe("");
+    });
   });
 });

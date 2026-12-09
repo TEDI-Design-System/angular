@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { computed, signal } from "@angular/core";
+import { By } from "@angular/platform-browser";
 import { provideRouter } from "@angular/router";
 import { SideNavItemComponent } from "./sidenav-item.component";
 import { SideNavService } from "../../../../services/sidenav/sidenav.service";
+import { TooltipComponent } from "../../../overlay/tooltip/tooltip.component";
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../../tokens/translation.token";
 
 const mockCallbackHolder: { callback: (() => void) | null } = {
@@ -34,6 +36,7 @@ describe("SideNavItemComponent", () => {
     isMobile: ReturnType<typeof signal>;
     isMobileItemOpen: ReturnType<typeof signal>;
     showMobileHeadingIcon: ReturnType<typeof signal>;
+    tooltipDelay: ReturnType<typeof signal>;
     isMobileOpen: ReturnType<typeof signal>;
     tooltipEnabled: ReturnType<typeof signal>;
     secondaryPosition: ReturnType<typeof signal>;
@@ -50,6 +53,7 @@ describe("SideNavItemComponent", () => {
       isMobile: signal(false),
       isMobileItemOpen: signal(false),
       showMobileHeadingIcon: signal(false),
+      tooltipDelay: signal(300),
       isMobileOpen: signal(false),
       tooltipEnabled: signal(false),
       secondaryPosition: signal<{ top: number; left: number } | null>(null),
@@ -310,6 +314,17 @@ describe("SideNavItemComponent", () => {
     expect(dropdownStub.open()).toBe(false);
   });
 
+  it("gives the collapsed item's tooltip the nav's delay", () => {
+    sidenavService.tooltipDelay.set(100);
+    sidenavService.isCollapsed.set(true);
+    fixture.detectChanges();
+
+    const tooltip = fixture.debugElement.query(By.directive(TooltipComponent))
+      .componentInstance as TooltipComponent;
+
+    expect(tooltip.delay()).toBe(100);
+  });
+
   it("toggleDropdown should do nothing when no dropdown", () => {
     setDropdown(undefined);
     expect(() => fixture.componentInstance.toggleDropdown()).not.toThrow();
@@ -351,6 +366,22 @@ describe("SideNavItemComponent", () => {
 
     expect(focusSpy).toHaveBeenCalled();
     document.body.removeChild(mockDropdownEl);
+  });
+
+  it("toggleDropdown should open a collapsed dropdown that has no element yet", () => {
+    const openSignal = signal(false);
+    const dropdownStub = { open: openSignal, element: () => undefined };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    setDropdown(dropdownStub as any);
+
+    sidenavService.isCollapsed.set(true);
+    fixture.detectChanges();
+
+    fixture.componentInstance.toggleDropdown();
+
+    expect(mockCallbackHolder.callback).not.toBeNull();
+    expect(() => mockCallbackHolder.callback?.()).not.toThrow();
+    expect(openSignal()).toBe(true);
   });
 
   it("toggleDropdown should focus trigger when closing in collapsed mode", () => {

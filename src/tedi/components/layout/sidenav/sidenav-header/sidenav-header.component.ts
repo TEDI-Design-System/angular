@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   inject,
+  input,
   OnDestroy,
   OnInit,
   ViewEncapsulation,
@@ -21,6 +22,8 @@ import { SideNavService } from "../../../../services/sidenav/sidenav.service";
  * Header of `nav[tedi-sidenav]`: an optional logo (`[tedi-sidenav-header-logo]`),
  * the collapse toggle when the nav is `collapsible`, and any other content below them.
  * Hidden while the nav is collapsed.
+ *
+ * Use it only when the page has no Header component; with a Header, the logo belongs there.
  *
  * ```html
  * <nav tedi-sidenav collapsible>
@@ -49,9 +52,16 @@ import { SideNavService } from "../../../../services/sidenav/sidenav.service";
   ],
   host: {
     class: "tedi-sidenav-header",
+    "[class.tedi-sidenav-header--no-separator]": "!separator()",
   },
 })
 export class SideNavHeaderComponent implements OnInit, OnDestroy {
+  /**
+   * Draws a line below the header.
+   * @default true
+   */
+  separator = input<boolean>(true);
+
   protected readonly sidenavService = inject(SideNavService);
 
   protected readonly showCollapse = computed(

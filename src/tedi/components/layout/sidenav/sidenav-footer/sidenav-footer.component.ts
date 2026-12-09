@@ -11,6 +11,8 @@ import {
  * While the nav is collapsed it shows only its `[tedi-sidenav-footer-collapsed]` item,
  * and is hidden when it has none.
  *
+ * Use it only when the page has no Header component; with a Header, the user actions belong there.
+ *
  * ```html
  * <nav tedi-sidenav>
  *   <ul tedi-sidenav-list>…</ul>

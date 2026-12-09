@@ -20,7 +20,7 @@ class TranslationMock {
   imports: [SideNavHeaderComponent, SideNavHeaderLogoDirective],
   template: `
     @if (show()) {
-      <div tedi-sidenav-header>
+      <div tedi-sidenav-header [separator]="separator()">
         <img tedi-sidenav-header-logo src="logo.svg" alt="Logo" />
         <button class="slot">Metsavedu OÜ</button>
       </div>
@@ -29,6 +29,7 @@ class TranslationMock {
 })
 class HeaderHost {
   show = signal(true);
+  separator = signal(true);
 }
 
 describe("SideNavHeaderComponent", () => {
@@ -77,6 +78,17 @@ describe("SideNavHeaderComponent", () => {
       "tedi-sidenav-header__logo",
     );
     expect(header().querySelector(":scope > .slot")).not.toBeNull();
+  });
+
+  it("draws the separator unless it is turned off", () => {
+    expect(header().classList).not.toContain(
+      "tedi-sidenav-header--no-separator",
+    );
+
+    fixture.componentInstance.separator.set(false);
+    fixture.detectChanges();
+
+    expect(header().classList).toContain("tedi-sidenav-header--no-separator");
   });
 
   it("registers itself while rendered so the nav drops its floating collapse button", () => {

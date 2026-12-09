@@ -5,7 +5,7 @@ import {
   input,
   ViewEncapsulation,
 } from "@angular/core";
-import { SideNavSecondarySize } from "../sidenav-dropdown/sidenav-dropdown.component";
+import { SideNavSecondaryTextSize } from "../sidenav-dropdown/sidenav-dropdown.component";
 
 /**
  * Nested list that makes a `li[tedi-sidenav-dropdown-item]` the parent of a 3rd level.
@@ -19,7 +19,7 @@ import { SideNavSecondarySize } from "../sidenav-dropdown/sidenav-dropdown.compo
   encapsulation: ViewEncapsulation.None,
   host: {
     class: "tedi-sidenav-dropdown-list",
-    "[class.tedi-sidenav-dropdown-list--small]": 'size() === "small"',
+    "[class.tedi-sidenav-dropdown-list--small]": 'textSize() === "small"',
     "[class.tedi-sidenav-dropdown-list--divided]": "divided()",
   },
 })
@@ -29,7 +29,7 @@ export class SideNavDropdownListComponent {
    * `small` (14px).
    * @default "default"
    */
-  size = input<SideNavSecondarySize>("default");
+  textSize = input<SideNavSecondaryTextSize>("default");
   /**
    * Draw a line between the items when they show in a secondary sidenav.
    * @default false

@@ -1,6 +1,6 @@
 .tedi-sidenav-dropdown-item {
   --_padding-left: var(--navigation-vertical-item-padding-left-level-2);
-  --_gap: var(--navigation-vertical-item-inner-spacing);
+  --_gap: var(--_sidenav-item-gap);
 
   position: relative;
   display: block;
@@ -26,8 +26,8 @@
 
   &__trigger {
     display: block;
-    padding: var(--_sidenav-item-padding-y) var(--_sidenav-item-padding-right)
-      var(--_sidenav-item-padding-y)
+    padding: var(--_sidenav-subitem-padding-y)
+      var(--_sidenav-item-padding-right) var(--_sidenav-subitem-padding-y)
       calc(var(--_padding-left) + var(--_sidenav-tree-container) + var(--_gap));
     color: inherit;
     text-decoration: none;

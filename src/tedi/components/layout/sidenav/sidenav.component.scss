@@ -13,6 +13,7 @@
     2;
   --_sidenav-dropdown-item-collapsed-height: 40px;
   --_sidenav-collapsed-label-width: 5rem;
+  --_sidenav-icons-only-width: 4rem;
   --_sidenav-transition-duration: 300ms;
   --_sidenav-focus-ring:
     0 0 0 1px var(--general-effect-colors-focus-outset-inner-shadow),
@@ -22,6 +23,10 @@
   --_sidenav-focus-ring-inset:
     inset 0 0 0 2px var(--general-effect-colors-focus-outset-outer-shadow),
     inset 0 0 0 3px var(--general-effect-colors-focus-outset-inner-shadow);
+
+  // A single line, for the link and the arrow button of a parent with its own page.
+  --_sidenav-focus-ring-link: inset 0 0 0 var(--tedi-borders-02)
+    var(--navigation-vertical-item-text-focus);
 
   @media (prefers-reduced-motion: reduce) {
     --_sidenav-transition-duration: 0ms;
@@ -42,7 +47,37 @@
   list-style: none;
 }
 
+// TODO(core#189): remove once core has the `selected-hover` tokens. In the dark theme the selected
+// hover is not derived from the selected background (primary) or the hover background (secondary).
+.tedi-theme--dark .tedi-sidenav {
+  --_sidenav-item-background-selected-hover: var(--tedi-neutral-750);
+  --_sidenav-secondary-background-selected-hover: var(--tedi-primary-600);
+}
+
 .tedi-sidenav {
+  // Figma's `selected-hover` colour. Core has no token for it yet, so it is derived from the
+  // selected background, here where the theme's colours are in reach. Replace it with the token
+  // once core ships one.
+  --_sidenav-item-background-selected-hover: color-mix(
+    in srgb,
+    var(--navigation-vertical-item-background-active) 66.5%,
+    black
+  );
+
+  // TODO(core#189): the secondary `selected-hover` token; in the default theme the hover
+  // background has the same value.
+  --_sidenav-secondary-background-selected-hover: var(
+    --navigation-vertical-item-background-hover
+  );
+
+  // The tree column is as wide as the item's icon.
+  --_sidenav-tree-container: var(--_sidenav-item-icon-size);
+  --_sidenav-tree-branch-width: calc(var(--_sidenav-tree-container) / 2 + 2px);
+  --_sidenav-tree-left-padding: (
+      var(--_sidenav-tree-container) - var(--_sidenav-tree-trunk-width)
+    ) /
+    2;
+
   .tedi-sidenav-group-title__text {
     display: flex;
     gap: var(--layout-grid-gutters-04);
@@ -133,14 +168,16 @@
     display: none;
   }
 
-  &--large {
+  &--default {
     --_sidenav-dropdown-item-height: var(--navigation-vertical-dropdown-item);
     --_sidenav-item-min-height: var(
       --navigation-vertical-item-min-height-large
     );
+    --_sidenav-item-gap: var(--navigation-vertical-item-inner-spacing);
     --_sidenav-item-font-size: var(--navigation-vertical-text-size);
     --_sidenav-item-line-height: var(--body-regular-line-height);
     --_sidenav-item-padding-y: var(--navigation-vertical-item-padding-y);
+    --_sidenav-subitem-padding-y: var(--navigation-vertical-item-padding-y);
     --_sidenav-item-padding-right: var(
       --navigation-vertical-item-padding-right
     );
@@ -149,6 +186,10 @@
     );
     --_sidenav-item-icon-size: var(--navigation-vertical-item-icon);
     --_sidenav-item-caret-size: var(--navigation-vertical-item-icon);
+    --_sidenav-item-link-padding-y: var(--layout-grid-gutters-08);
+    --_sidenav-item-link-padding-right: var(--layout-grid-gutters-12);
+    --_sidenav-item-split-padding-right: var(--layout-grid-gutters-12);
+    --_sidenav-item-caret-button-size: 2rem;
   }
 
   &--medium {
@@ -156,9 +197,11 @@
     --_sidenav-item-min-height: var(
       --navigation-vertical-item-min-height-medium
     );
-    --_sidenav-item-font-size: var(--navigation-vertical-text-size-sm);
-    --_sidenav-item-line-height: var(--body-small-regular-line-height);
+    --_sidenav-item-gap: var(--navigation-vertical-item-inner-spacing-sm);
+    --_sidenav-item-font-size: var(--navigation-vertical-text-size);
+    --_sidenav-item-line-height: var(--body-regular-line-height);
     --_sidenav-item-padding-y: var(--navigation-vertical-item-padding-y-md);
+    --_sidenav-subitem-padding-y: var(--navigation-vertical-item-padding-y);
     --_sidenav-item-padding-right: var(
       --navigation-vertical-item-padding-right
     );
@@ -166,17 +209,25 @@
       --navigation-vertical-item-padding-left-level-1
     );
     --_sidenav-item-icon-size: var(--navigation-vertical-item-icon-md);
-    --_sidenav-item-caret-size: var(--navigation-vertical-item-icon-md);
+    --_sidenav-item-caret-size: var(--navigation-vertical-item-icon);
+    --_sidenav-item-link-padding-y: var(--layout-grid-gutters-04);
+    --_sidenav-item-link-padding-right: var(--layout-grid-gutters-08);
+    --_sidenav-item-split-padding-right: var(
+      --navigation-vertical-item-padding-right
+    );
+    --_sidenav-item-caret-button-size: 1.5rem;
   }
 
-  &--small {
+  &--compact {
     --_sidenav-dropdown-item-height: var(--navigation-vertical-dropdown-item);
     --_sidenav-item-min-height: var(
       --navigation-vertical-item-min-height-small
     );
-    --_sidenav-item-font-size: var(--navigation-vertical-text-size-sm);
-    --_sidenav-item-line-height: var(--body-small-regular-line-height);
+    --_sidenav-item-gap: var(--navigation-vertical-item-inner-spacing-sm);
+    --_sidenav-item-font-size: var(--navigation-vertical-text-size);
+    --_sidenav-item-line-height: var(--body-regular-line-height);
     --_sidenav-item-padding-y: var(--navigation-vertical-item-padding-y-sm);
+    --_sidenav-subitem-padding-y: var(--navigation-vertical-item-padding-y-sm);
     --_sidenav-item-padding-right: var(
       --navigation-vertical-item-padding-right
     );
@@ -185,6 +236,28 @@
     );
     --_sidenav-item-icon-size: var(--navigation-vertical-item-icon-sm);
     --_sidenav-item-caret-size: var(--navigation-vertical-item-icon-sm);
+    --_sidenav-item-link-padding-y: var(--layout-grid-gutters-04);
+    --_sidenav-item-link-padding-right: var(--layout-grid-gutters-08);
+    --_sidenav-item-split-padding-right: var(
+      --navigation-vertical-item-padding-right
+    );
+    --_sidenav-item-caret-button-size: 1.5rem;
+  }
+
+  // The small arrow sits in the centre of a box of the default arrow's size.
+  &--compact:not(.tedi-sidenav--collapsed)
+    .tedi-sidenav-item__title
+    > .tedi-sidenav-item__caret {
+    flex-shrink: 0;
+    justify-content: center;
+    width: var(--navigation-vertical-item-icon);
+    text-align: center;
+  }
+
+  &--medium.tedi-sidenav--text-small,
+  &--compact.tedi-sidenav--text-small {
+    --_sidenav-item-font-size: var(--navigation-vertical-text-size-sm);
+    --_sidenav-item-line-height: var(--body-small-regular-line-height);
   }
 
   &--divided {
@@ -193,7 +266,10 @@
         var(--navigation-vertical-item-border);
     }
 
-    &.tedi-sidenav--mobile:not(.tedi-sidenav--mobile-item-open)
+    &.tedi-sidenav--mobile:not(
+        .tedi-sidenav--mobile-item-open,
+        :has(.tedi-sidenav-header)
+      )
       .tedi-sidenav-list
       > .tedi-sidenav-item:first-child {
       border-top: var(--separator-thickness-md) solid
@@ -409,9 +485,11 @@
 
     // Icons only: the labels stay the accessible names.
     &.tedi-sidenav--icons-only {
+      width: var(--_sidenav-icons-only-width);
+
       .tedi-sidenav-item .tedi-sidenav-item__title {
         justify-content: center;
-        min-height: 0;
+        min-height: var(--navigation-vertical-item-min-height-medium);
       }
 
       .tedi-sidenav-item .tedi-sidenav-item__text {
@@ -484,6 +562,12 @@
           cursor: pointer;
         }
 
+        &:focus-visible {
+          outline: var(--tedi-borders-02) solid transparent;
+          outline-offset: calc(-1 * var(--tedi-borders-02));
+          box-shadow: var(--_sidenav-focus-ring-inset);
+        }
+
         .tedi-sidenav-dropdown-item__trigger {
           flex: 1 0 0;
         }
@@ -492,6 +576,74 @@
           flex-shrink: 0;
           margin-right: var(--navigation-vertical-item-padding-right);
           color: var(--general-icon-secondary);
+        }
+
+        &:has(> .tedi-sidenav-dropdown-parent__toggle) {
+          gap: var(--layout-grid-gutters-08);
+          min-height: var(--navigation-vertical-item-min-height-small);
+          padding: var(--layout-grid-gutters-04)
+            var(--navigation-vertical-item-padding-right)
+            var(--layout-grid-gutters-04) var(--layout-grid-gutters-08);
+
+          &:not(.tedi-sidenav-dropdown-item--selected):hover {
+            color: var(--dropdown-item-default-text);
+            background: var(--dropdown-item-default-background);
+          }
+
+          > .tedi-sidenav-dropdown-item__trigger {
+            min-height: 0;
+            padding: var(--layout-grid-gutters-04) var(--layout-grid-gutters-08);
+
+            &:hover {
+              color: var(--dropdown-item-hover-text);
+              text-decoration: underline;
+              background: var(--dropdown-item-hover-background);
+            }
+
+            &:focus-visible {
+              box-shadow: inset 0 0 0 var(--tedi-borders-02)
+                var(--general-effect-colors-focus-outset-outer-shadow);
+            }
+          }
+
+          > .tedi-sidenav-dropdown-parent__toggle {
+            margin-right: 0;
+
+            &:focus-visible {
+              box-shadow: inset 0 0 0 var(--tedi-borders-02)
+                var(--general-effect-colors-focus-outset-outer-shadow);
+            }
+          }
+
+          &.tedi-sidenav-dropdown-item--selected
+            > .tedi-sidenav-dropdown-item__trigger:hover {
+            color: inherit;
+            background: var(--_sidenav-secondary-background-selected-hover);
+          }
+
+          &.tedi-sidenav-dropdown-item--selected
+            > .tedi-sidenav-dropdown-item__trigger:focus-visible,
+          &.tedi-sidenav-dropdown-item--selected
+            > .tedi-sidenav-dropdown-parent__toggle:focus-visible {
+            background: transparent;
+            border-radius: var(--button-radius-sm);
+            box-shadow: var(--_sidenav-focus-ring-link);
+          }
+
+          &.tedi-sidenav-dropdown-item--selected
+            > .tedi-sidenav-dropdown-parent__toggle {
+            color: inherit;
+          }
+
+          &.tedi-sidenav-dropdown-item--selected
+            > .tedi-sidenav-dropdown-parent__toggle:hover {
+            color: var(--dropdown-item-hover-text);
+          }
+
+          &.tedi-sidenav-dropdown-item--selected
+            > .tedi-sidenav-dropdown-parent__toggle:active {
+            color: var(--dropdown-item-active-text);
+          }
         }
       }
 
@@ -513,10 +665,19 @@
         color: var(--general-icon-secondary);
         background: transparent;
 
-        &:hover,
-        &:active {
+        &:hover {
           color: var(--dropdown-item-hover-text);
           background: var(--button-main-neutral-icon-only-background-active);
+        }
+
+        &:active {
+          color: var(--dropdown-item-active-text);
+          background: var(--dropdown-item-active-background);
+        }
+
+        &:focus-visible {
+          box-shadow: inset 0 0 0 var(--tedi-borders-02)
+            var(--general-effect-colors-focus-outset-outer-shadow);
         }
       }
     }
@@ -574,6 +735,16 @@
 .tedi-sidenav-dropdown-list--small {
   --_sidenav-secondary-font-size: var(--navigation-vertical-text-size-sm);
   --_sidenav-secondary-line-height: var(--body-small-regular-line-height);
+}
+
+.tedi-sidenav-dropdown-wrapper--secondary .tedi-sidenav-dropdown,
+.tedi-sidenav-dropdown-wrapper--secondary .tedi-sidenav-dropdown-list {
+  --_sidenav-item-caret-size: var(--navigation-vertical-item-icon);
+}
+
+.tedi-sidenav-dropdown-wrapper--secondary .tedi-sidenav-dropdown--small,
+.tedi-sidenav-dropdown-wrapper--secondary .tedi-sidenav-dropdown-list--small {
+  --_sidenav-item-caret-size: var(--navigation-vertical-item-icon-sm);
 }
 
 .tedi-sidenav-dropdown-parent__panel--secondary

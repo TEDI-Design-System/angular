@@ -16,7 +16,7 @@ import { SideNavItemComponent } from "../sidenav-item/sidenav-item.component";
 import { SideNavService } from "../../../../services/sidenav/sidenav.service";
 
 /** Text size of the items in a secondary sidenav. */
-export type SideNavSecondarySize = "default" | "small";
+export type SideNavSecondaryTextSize = "default" | "small";
 
 @Component({
   selector: "ul[tedi-sidenav-dropdown]",
@@ -38,7 +38,7 @@ export class SideNavDropdownComponent implements AfterViewInit {
    * `small` (14px).
    * @default "default"
    */
-  size = input<SideNavSecondarySize>("default");
+  textSize = input<SideNavSecondaryTextSize>("default");
   /**
    * Draw a line between the items when they show in a secondary sidenav.
    * @default false
@@ -66,7 +66,7 @@ export class SideNavDropdownComponent implements AfterViewInit {
       classList.push("tedi-sidenav-dropdown--open");
     }
 
-    if (this.size() === "small") {
+    if (this.textSize() === "small") {
       classList.push("tedi-sidenav-dropdown--small");
     }
 

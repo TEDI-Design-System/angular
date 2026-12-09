@@ -7,6 +7,10 @@
   border-bottom: var(--separator-thickness-md) solid
     var(--navigation-vertical-item-border);
 
+  &--no-separator {
+    border-bottom: 0;
+  }
+
   &__content {
     display: flex;
     align-items: flex-start;

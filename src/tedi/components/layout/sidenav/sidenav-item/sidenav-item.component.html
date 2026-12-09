@@ -43,6 +43,7 @@
 } @else if (sidenavService.isCollapsed()) {
   <tedi-tooltip
     position="right"
+    [delay]="sidenavService.tooltipDelay()"
     [openWith]="sidenavService.tooltipEnabled() ? 'both' : 'none'"
     [open]="sidenavService.tooltipEnabled() ? undefined : false"
   >

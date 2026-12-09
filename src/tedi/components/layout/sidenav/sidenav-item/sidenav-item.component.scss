@@ -38,13 +38,17 @@
   }
 
   &--selected {
-    .tedi-sidenav-item__trigger {
-      background: var(--navigation-vertical-item-background-active);
-
+    .tedi-sidenav-item__trigger,
+    .tedi-sidenav-item__trigger:has(> .tedi-sidenav-item__caret-button) {
+      &,
       &:hover,
-      &:has(> .tedi-sidenav-item__caret-button:hover),
       &:has(> .tedi-sidenav-item__title:focus-visible) {
         background: var(--navigation-vertical-item-background-active);
+      }
+
+      > .tedi-sidenav-item__title:not(:only-child):hover,
+      > .tedi-sidenav-item__caret-button:hover {
+        background: var(--_sidenav-item-background-selected-hover);
       }
     }
 
@@ -54,7 +58,7 @@
   }
 
   &__trigger {
-    --_gap: var(--navigation-vertical-item-inner-spacing);
+    --_gap: var(--_sidenav-item-gap);
 
     position: relative;
     display: flex;
@@ -66,14 +70,56 @@
       background: var(--navigation-vertical-item-background-hover);
     }
 
-    &:has(> .tedi-sidenav-item__caret-button:hover) {
-      background: transparent;
-    }
-
     &:has(> .tedi-sidenav-item__title:focus-visible) {
       z-index: 1;
       background: var(--navigation-vertical-item-background-focus);
       box-shadow: var(--_sidenav-focus-ring);
+    }
+
+    &:has(> .tedi-sidenav-item__caret-button) {
+      --_link-min-height: calc(
+        1.5rem + 2 * var(--_sidenav-item-link-padding-y)
+      );
+
+      gap: 0;
+      padding: calc(
+          (var(--_sidenav-item-min-height) - var(--_link-min-height)) / 2
+        )
+        var(--_sidenav-item-split-padding-right)
+        calc((var(--_sidenav-item-min-height) - var(--_link-min-height)) / 2)
+        var(--layout-grid-gutters-08);
+      cursor: default;
+
+      &,
+      &:hover,
+      &:has(> .tedi-sidenav-item__title:focus-visible) {
+        background: transparent;
+        box-shadow: none;
+      }
+
+      > .tedi-sidenav-item__title {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        min-height: var(--_link-min-height);
+        padding: var(--_sidenav-item-link-padding-y)
+          var(--_sidenav-item-link-padding-right)
+          var(--_sidenav-item-link-padding-y) var(--layout-grid-gutters-08);
+        border-radius: var(--button-radius-sm);
+
+        &:hover {
+          background: var(--navigation-vertical-item-background-hover);
+
+          .tedi-sidenav-item__text {
+            text-decoration: underline;
+          }
+        }
+
+        &:focus-visible {
+          box-shadow: var(--_sidenav-focus-ring-link);
+        }
+      }
     }
   }
 
@@ -116,28 +162,27 @@
 
   &__caret-button {
     display: flex;
-    place-items: center center;
-    min-height: var(--_sidenav-item-min-height);
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--_sidenav-item-caret-button-size);
     padding: 0;
     font-size: inherit;
     cursor: pointer;
     background: transparent;
     border: 0;
+    border-radius: var(--button-radius-sm);
 
     &:hover {
-      .tedi-sidenav-item__caret-container {
-        background-color: var(
-          --navigation-vertical-item-background-arrow-button-hover
-        );
-      }
+      background-color: var(
+        --navigation-vertical-item-background-arrow-button-hover
+      );
     }
 
     &:active {
-      .tedi-sidenav-item__caret-container {
-        background-color: var(
-          --navigation-vertical-item-background-arrow-button-active
-        );
-      }
+      background-color: var(
+        --navigation-vertical-item-background-arrow-button-active
+      );
     }
 
     &:focus-visible {
@@ -145,14 +190,7 @@
       z-index: 1;
       outline: var(--tedi-borders-02) solid transparent;
       outline-offset: calc(-1 * var(--tedi-borders-02));
-
-      .tedi-sidenav-item__caret-container {
-        box-shadow: var(--_sidenav-focus-ring);
-      }
-    }
-
-    &:last-child {
-      padding-right: var(--_sidenav-item-padding-right);
+      box-shadow: var(--_sidenav-focus-ring-link);
     }
   }
 
@@ -192,7 +230,7 @@
 
   &__link {
     display: flex;
-    gap: var(--navigation-vertical-item-inner-spacing);
+    gap: var(--_sidenav-item-gap);
     align-items: center;
     padding: var(--_sidenav-item-padding-y) var(--_sidenav-item-padding-right)
       var(--_sidenav-item-padding-y) var(--_sidenav-item-padding-left);
