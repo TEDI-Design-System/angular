@@ -422,6 +422,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   adds drag to close, snap points and a collapsed state, and with `showOverlay`, `trapFocus` and
   `lockScroll` off (plus `closeOnBackdropClick` off) it stays docked while the page behind remains
   usable.
+- **`scrollSpy()` over a hand-written `IntersectionObserver` for `tedi-table-of-contents`.** The TOC
+  is controlled via `activeId`; `scrollSpy({ ids, scrollContainer, offset })` returns that id as a
+  signal plus `scrollToSection(id)` for the item links' click handlers. Sections are looked up when
+  `ids` changes, so when they render later (`@if`, `@defer`) pass `ids` as a signal that updates then.
 
 ### Responsive behaviour that isn't an input
 
