@@ -41,7 +41,8 @@ export interface ScrollSpy {
   readonly activeId: Signal<string | undefined>;
   /**
    * Makes the section active and scrolls it to the top of the scroll container. The active id is
-   * held until the scroll settles, so it doesn't pass through the sections in between.
+   * held until the scroll settles, so it doesn't pass through the sections in between. Does nothing
+   * while `scrollContainer` is `null`.
    */
   scrollToSection(id: string): void;
 }
@@ -89,7 +90,8 @@ export function scrollSpy(options: ScrollSpyOptions): ScrollSpy {
     const top = heldContainer ? heldContainer.scrollTop : (view?.scrollY ?? 0);
     const max = heldContainer
       ? heldContainer.scrollHeight - heldContainer.clientHeight
-      : document.documentElement.scrollHeight - (view?.innerHeight ?? 0);
+      : document.documentElement.scrollHeight -
+        document.documentElement.clientHeight;
     const target = Math.min(Math.max(0, heldTop), Math.max(0, max));
     return Math.abs(top - target) <= SCROLL_TOLERANCE;
   };
@@ -116,10 +118,11 @@ export function scrollSpy(options: ScrollSpyOptions): ScrollSpy {
       );
     }
     const view = document.defaultView;
+    // `clientHeight` rather than `innerHeight`, which includes a horizontal scrollbar.
     return (
       !!view &&
       view.scrollY > 0 &&
-      view.innerHeight + view.scrollY >=
+      document.documentElement.clientHeight + view.scrollY >=
         document.documentElement.scrollHeight - SCROLL_TOLERANCE
     );
   };

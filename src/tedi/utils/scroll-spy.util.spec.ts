@@ -53,7 +53,12 @@ const setDocumentScroll = (scrollY: number, scrollHeight: number): void => {
     value: scrollY,
     configurable: true,
   });
+  // Taller than `clientHeight`, as with a horizontal scrollbar.
   Object.defineProperty(window, "innerHeight", {
+    value: 515,
+    configurable: true,
+  });
+  Object.defineProperty(document.documentElement, "clientHeight", {
     value: 500,
     configurable: true,
   });
