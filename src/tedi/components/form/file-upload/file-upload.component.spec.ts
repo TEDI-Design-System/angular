@@ -7,6 +7,7 @@ import { TediTranslationService } from "../../../services/translation/translatio
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../tokens/translation.token";
 import { BreakpointService } from "../../../services/breakpoint/breakpoint.service";
 import { FormFieldComponent } from "../form-field/form-field.component";
+import { TEDI_DESCRIBABLE_CONTROL } from "../form-field/control-described-by";
 import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
 import { LabelComponent } from "../../content/label/label.component";
 import { FileUploadComponent } from "./file-upload.component";
@@ -203,12 +204,29 @@ describe("FileUploadComponent", () => {
   });
 
   describe("selection", () => {
-    it("adds a picked file and announces it", async () => {
+    it("waits out the file dialog before announcing", () => {
+      jest.useFakeTimers();
+
+      try {
+        selectFiles(fixture, [makeFile("report.pdf")]);
+
+        jest.advanceTimersByTime(299);
+        expect(announcer.announce).not.toHaveBeenCalled();
+
+        jest.advanceTimersByTime(1);
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("adds a picked file and announces it politely, after the delay", async () => {
       selectFiles(fixture, [makeFile("report.pdf")]);
 
       expect(names()).toEqual(["report.pdf"]);
+      expect(announcer.announce).not.toHaveBeenCalled();
       expect(await announced()).toBe("file-upload.added:1");
-      expect(announcedAs()).toBe("assertive");
+      expect(announcedAs()).toBe("polite");
     });
 
     it("clears the input value so the same file can be picked again", () => {
@@ -599,6 +617,140 @@ describe("FileUploadComponent", () => {
         "tedi-field-surface--invalid",
       );
     });
+
+    describe("an upload the consumer reports back", () => {
+      const setFiles = (files: FileUploadFile[]) => {
+        fixture.componentRef.setInput("files", files);
+        fixture.detectChanges();
+      };
+
+      beforeEach(() => {
+        fixture.componentRef.setInput("multiple", true);
+        setFiles([{ id: "1", name: "a.pdf", isLoading: true }]);
+        announcer.announce.mockClear();
+      });
+
+      it("announces a finished upload politely", () => {
+        setFiles([{ id: "1", name: "a.pdf", isLoading: false }]);
+
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
+        expect(announcer.announce).toHaveBeenCalledWith(
+          "file-upload.uploaded:'a.pdf',1",
+          "polite",
+        );
+      });
+
+      it("announces a failed upload", () => {
+        setFiles([{ id: "1", name: "a.pdf", isValid: false }]);
+
+        expect(announcer.announce).toHaveBeenCalledWith(
+          "file-upload.upload-failed:'a.pdf'",
+          "polite",
+        );
+      });
+
+      it("says nothing while the upload is still running", () => {
+        setFiles([{ id: "1", name: "a.pdf", isLoading: true }]);
+
+        expect(announcer.announce).not.toHaveBeenCalled();
+      });
+
+      it("says nothing about a file the user just added", async () => {
+        selectFiles(fixture, [makeFile("b.pdf")]);
+
+        expect(await announced()).toBe("file-upload.added:1");
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
+      });
+
+      it("reads a pending selection result and an upload result together", async () => {
+        selectFiles(fixture, [makeFile("b.pdf")]);
+        const [, added] = component.files();
+
+        setFiles([{ id: "1", name: "a.pdf", isLoading: false }, added]);
+
+        expect(announcer.announce).not.toHaveBeenCalled();
+        expect(await announced()).toBe(
+          "file-upload.added:1. file-upload.uploaded:'a.pdf',1",
+        );
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
+      });
+
+      it("keeps a queued upload result when another selection follows", async () => {
+        selectFiles(fixture, [makeFile("b.pdf")]);
+        const [, added] = component.files();
+
+        setFiles([{ id: "1", name: "a.pdf", isLoading: false }, added]);
+        selectFiles(fixture, [makeFile("c.pdf"), makeFile("d.pdf")]);
+
+        // The newer selection text, with the result that was queued behind the
+        // older one.
+        expect(await announced()).toBe(
+          "file-upload.added:2. file-upload.uploaded:'a.pdf',1",
+        );
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
+      });
+
+      it("reads a queued upload result once", async () => {
+        selectFiles(fixture, [makeFile("b.pdf")]);
+        const [, added] = component.files();
+
+        setFiles([{ id: "1", name: "a.pdf", isLoading: false }, added]);
+        await announced();
+        tagRemoveButtons(fixture)[1].click();
+
+        expect(announcer.announce).toHaveBeenLastCalledWith(
+          "file-upload.removed:b.pdf",
+          "polite",
+        );
+      });
+
+      it("keeps a queued upload result when a file is removed meanwhile", () => {
+        selectFiles(fixture, [makeFile("b.pdf")]);
+        const [, added] = component.files();
+
+        setFiles([{ id: "1", name: "a.pdf", isLoading: false }, added]);
+        tagRemoveButtons(fixture)[1].click();
+
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
+        expect(announcer.announce).toHaveBeenCalledWith(
+          "file-upload.removed:b.pdf. file-upload.uploaded:'a.pdf',1",
+          "polite",
+        );
+      });
+    });
+
+    describe("aria-invalid on the add button", () => {
+      const ariaInvalid = () => addButton(fixture).getAttribute("aria-invalid");
+
+      it("is absent while the field is valid", () => {
+        expect(ariaInvalid()).toBeNull();
+      });
+
+      it("follows the invalid input", () => {
+        fixture.componentRef.setInput("invalid", true);
+        fixture.detectChanges();
+
+        expect(ariaInvalid()).toBe("true");
+      });
+
+      it("follows an error of the consumer's own", () => {
+        fixture.componentRef.setInput("error", "Serveri viga");
+        fixture.detectChanges();
+
+        expect(ariaInvalid()).toBe("true");
+      });
+
+      it("follows a rejected file, and clears with the next valid one", () => {
+        fixture.componentRef.setInput("accept", ".pdf");
+        fixture.detectChanges();
+
+        selectFiles(fixture, [makeFile("notes.txt", 100, "text/plain")]);
+        expect(ariaInvalid()).toBe("true");
+
+        selectFiles(fixture, [makeFile("report.pdf")]);
+        expect(ariaInvalid()).toBeNull();
+      });
+    });
   });
 
   describe("feedback", () => {
@@ -892,6 +1044,57 @@ describe("FileUploadComponent", () => {
       expect(removed).toEqual([]);
     });
 
+    describe("keeping rejected files in a single-file field", () => {
+      const summary = () =>
+        text("tedi-feedback-text.tedi-feedback-text--error");
+      const removed: string[] = [];
+
+      beforeEach(() => {
+        removed.length = 0;
+        component.fileRemove.subscribe((file) => removed.push(file.name ?? ""));
+        fixture.componentRef.setInput("keepRejectedFiles", true);
+        fixture.componentRef.setInput("accept", ".pdf");
+        fixture.detectChanges();
+      });
+
+      it("keeps the valid file and names the rejected pick under the field", async () => {
+        selectFiles(fixture, [makeFile("first.pdf")]);
+        selectFiles(fixture, [makeFile("notes.txt", 100, "text/plain")]);
+
+        expect(names()).toEqual(["first.pdf"]);
+        expect(removed).toEqual([]);
+        expect(summary()).toBe("file-upload.extension-rejected:'notes.txt',1");
+        expect(await announced()).toBe(
+          "file-upload.extension-rejected:'notes.txt',1",
+        );
+      });
+
+      it("lists a rejected pick when the field is empty", () => {
+        selectFiles(fixture, [makeFile("notes.txt", 100, "text/plain")]);
+
+        expect(names()).toEqual(["notes.txt"]);
+        expect(summary()).toBe("file-upload.extension-rejected:'notes.txt',1");
+      });
+
+      it("lets a rejected pick replace another rejected file", () => {
+        selectFiles(fixture, [makeFile("a.txt", 100, "text/plain")]);
+        selectFiles(fixture, [makeFile("b.txt", 100, "text/plain")]);
+
+        expect(names()).toEqual(["b.txt"]);
+        expect(removed).toEqual(["a.txt"]);
+        expect(summary()).toBe("file-upload.extension-rejected:'b.txt',1");
+      });
+
+      it("drops the summary once a valid file replaces the field's file", () => {
+        selectFiles(fixture, [makeFile("first.pdf")]);
+        selectFiles(fixture, [makeFile("notes.txt", 100, "text/plain")]);
+        selectFiles(fixture, [makeFile("second.pdf")]);
+
+        expect(names()).toEqual(["second.pdf"]);
+        expect(summary()).toBeUndefined();
+      });
+    });
+
     it("clears every file at once, emitting each", async () => {
       fixture.componentRef.setInput("files", [
         { id: "1", name: "a.pdf" },
@@ -905,7 +1108,7 @@ describe("FileUploadComponent", () => {
       const clear = clearButton(fixture)!;
       // `tedi-closing-button` renders its label as `title` unless `showTitle`
       // is off, and the title names the button.
-      expect(clear.getAttribute("title")).toBe("clear");
+      expect(clear.getAttribute("title")).toBe("remove");
 
       clear.click();
       await fixture.whenStable();
@@ -944,7 +1147,7 @@ describe("FileUploadComponent", () => {
       const clear = clearButton(fixture)!;
 
       expect(clear.classList).toContain("tedi-button");
-      expect(clear.textContent).toContain("clear");
+      expect(clear.textContent).toContain("remove");
       expect(addButton(fixture).classList).toContain("tedi-button--default");
     });
 
@@ -1356,6 +1559,19 @@ describe("FileUploadComponent inside tedi-form-field", () => {
     upload.setDisabledState(true);
     fixture.detectChanges();
     expect(formField.isDisabled()).toBe(true);
+  });
+
+  it("lets a container link a description to the add button", () => {
+    const describable = fixture.debugElement
+      .query(By.directive(FileUploadComponent))
+      .injector.get(TEDI_DESCRIBABLE_CONTROL);
+
+    describable.setDescribedBy(["documents-note"]);
+    fixture.detectChanges();
+
+    expect(addButton(fixture).getAttribute("aria-describedby")).toContain(
+      "documents-note",
+    );
   });
 
   it("focuses the add button when the field's padding is clicked", () => {

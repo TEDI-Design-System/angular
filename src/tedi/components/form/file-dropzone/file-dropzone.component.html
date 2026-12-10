@@ -81,7 +81,7 @@
             [name]="row.name"
             [fileSize]="row.size"
             [error]="row.file.error"
-            [invalid]="row.file.isValid === false"
+            [invalid]="row.isRejected"
           >
             <tedi-attachment-actions>
               <tedi-tooltip>

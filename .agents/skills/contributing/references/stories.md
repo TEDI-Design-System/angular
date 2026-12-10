@@ -9,7 +9,7 @@ Target: the component given in the task.
 1. Read the component's `.component.ts` to understand all inputs, outputs, types, and variants.
 2. Read the component's `.component.html` for content projection slots.
 3. **Figma is the source of truth for stories.** If the component or its stories file contains a Figma link, use the Figma MCP server to fetch the design. If no link exists, ask the user for one.
-4. Check if TEDI React (`../react/src/tedi/components/`) has stories for the equivalent component — use as reference for story coverage.
+4. **Match the other library.** TEDI React and TEDI Angular show the same stories for a component: same names and order, same example content, and the same example widths (Figma's, such as 400px for a form field). If TEDI React (`../react/src/tedi/components/`) already has the stories, follow them. If you add or change a story, make the same change there, or list what is missing in the PR description. Stories may differ only where the APIs do (Angular's reactive forms story, for example); say so in the story's docblock.
 
 ### 2. Map Figma Sections to Stories
 
@@ -27,9 +27,9 @@ Rules:
 - **Same order** — export stories in the same top-to-bottom order as they appear in Figma.
 - **Same examples** — reproduce the exact content/data shown in Figma (labels, placeholder text, number of items). Do not invent different example data.
 - **Same variants** — if Figma shows 3 tabs with specific labels, use those exact labels.
-- **States story** — every component that can be activated or has visual states (hover, active, focus, disabled, selected, error, etc.) **must** have a `States` story. Use a table-like layout with `tedi-row`/`tedi-col` grid components, one row per state. Each row has a bold label in the first column and the component in the second column. Use `storybook-addon-pseudo-states` parameters for hover/active/focus. If the component has multiple variants, show them **side by side in columns** (not stacked vertically) — one column per variant with a bold header row, like a comparison table.
+- **States story** — every component that can be activated or has visual states (hover, active, focus, disabled, selected, error, etc.) **must** have a `States` story. Lay it out with `story-property-table` (`.storybook/story-property-table`), one row per state. Each row is two cells: a `story-property-table__value` cell holding a secondary `tedi-tag` with the state's name, then a cell holding the component. Use `storybook-addon-pseudo-states` parameters for hover/active/focus. The table has one component column, so a component with multiple variants uses the variant comparison layout below instead.
 
-  Required imports: `RowComponent`, `ColComponent`, `TextComponent` from `@tedi-design-system/angular/tedi`.
+  Required imports: `PropertyTableComponent` from `.storybook/story-property-table`, and `TagComponent`.
 
   Define states as a constant and iterate with `@for`:
   ```typescript
@@ -46,21 +46,19 @@ Rules:
     render: () => ({
       props: { PSEUDO_STATE },
       template: `
-        <tedi-row [cols]="1" [gapY]="3">
+        <story-property-table property="State">
           @for (state of PSEUDO_STATE; track state) {
-            <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center">
-              <tedi-col width="1">
-                <p tedi-text modifiers="bold">{{ state }}</p>
-              </tedi-col>
-              <tedi-col width="5">
-                <tedi-component
-                  [id]="state"
-                  [disabled]="state === 'Disabled'"
-                />
-              </tedi-col>
-            </tedi-row>
+            <div class="story-property-table__value">
+              <tedi-tag type="secondary">{{ state }}</tedi-tag>
+            </div>
+            <div>
+              <tedi-component
+                [id]="state"
+                [disabled]="state === 'Disabled'"
+              />
+            </div>
           }
-        </tedi-row>
+        </story-property-table>
       `,
     }),
   };
@@ -69,7 +67,9 @@ Rules:
   Key rules:
   - Each state's component must have `[id]="state"` so pseudo-state selectors (`#Hover`, `#Active`, `#Focus`) can target it.
   - Include all relevant states for the component (e.g., `Selected`, `Error`, `Success` where applicable).
-  - Reference `text-field.stories.ts` as the canonical example.
+  - Reference `file-upload.stories.ts` as the canonical example.
+
+- **Property tables** — a story that shows the values of one property (`Size`, `Structure`, a hint or value type) uses the same `story-property-table`, with the property's name in `property`. Give a form field example its 400px width with `class="story-property-table__field"` inside a table, and with `<story-field-width>` (same file) outside one.
 
 - **Variant comparison layout** — when a component has multiple variants (e.g., primary/secondary), always show them **side by side** in a `tedi-row` grid, not stacked vertically. Use a header row with bold labels for each variant column:
   ```html
@@ -237,6 +237,7 @@ render: (args) => ({
 
 - [ ] Every Figma section has a corresponding story export, in the same order
 - [ ] Example content (labels, data, item count) matches Figma exactly
+- [ ] Stories match the other library's (React/Angular): same names, order, examples and widths, unless the API differs
 - [ ] Every public input/model has a corresponding `argTypes` entry with description, control, type summary, and default value
 - [ ] `Default` story has all controls wired up via `args` and they **functionally drive the rendered component** — verified by changing a control and seeing the output update, including for nested/composed components (see section 5)
 - [ ] States story covers all visual states shown in Figma (default, hover, active, focus, disabled)

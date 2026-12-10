@@ -136,6 +136,26 @@ class PreIdLabelledHostComponent {}
 })
 class RequiredLabelHostComponent {}
 
+@Component({
+  standalone: true,
+  imports: [FileDropzoneComponent, LabelComponent],
+  template: `
+    <label tedi-label for="markless">Avalduse failid</label>
+    <tedi-file-dropzone inputId="markless" [required]="true" />
+  `,
+})
+class RequiredWithoutAsteriskHostComponent {}
+
+@Component({
+  standalone: true,
+  imports: [FileDropzoneComponent],
+  template: `
+    <label for="own-label">Avalduse failid *</label>
+    <tedi-file-dropzone inputId="own-label" [required]="true" />
+  `,
+})
+class RequiredOwnLabelHostComponent {}
+
 describe("FileDropzoneComponent", () => {
   let fixture: ComponentFixture<FileDropzoneComponent>;
   let component: FileDropzoneComponent;
@@ -308,23 +328,161 @@ describe("FileDropzoneComponent", () => {
       ]);
     });
 
-    it("keeps the file that passed when one is dropped beside a rejected one", async () => {
+    it("emits the file a single-file zone replaces, after the list change", () => {
+      const removed: [string, string[]][] = [];
+      component.fileRemove.subscribe((file) =>
+        removed.push([
+          file.name,
+          component.files().map((current) => current.name),
+        ]),
+      );
+
+      selectFiles(fixture, [makeFile("first.pdf")]);
+      expect(removed).toEqual([]);
+
+      selectFiles(fixture, [makeFile("second.pdf")]);
+
+      expect(removed).toEqual([["first.pdf", ["second.pdf"]]]);
+    });
+
+    it("emits nothing when the newcomer of a single-file zone is rejected", () => {
+      const removed: string[] = [];
+      component.fileRemove.subscribe((file) => removed.push(file.name));
       fixture.componentRef.setInput("accept", ".pdf");
-      fixture.componentRef.setInput("keepRejectedFiles", true);
       fixture.detectChanges();
 
-      selectFiles(fixture, [
-        makeFile("notes.txt", 100, "text/plain"),
-        makeFile("report.pdf"),
-      ]);
+      selectFiles(fixture, [makeFile("first.pdf")]);
+      selectFiles(fixture, [makeFile("notes.txt", 100, "text/plain")]);
 
-      expect(component.files().map((file) => file.name)).toEqual([
-        "report.pdf",
-      ]);
-      expect(await announced()).toBe(
-        "file-upload.extension-rejected:'notes.txt',1. file-upload.added:1",
-      );
+      expect(component.files().map((file) => file.name)).toEqual(["first.pdf"]);
+      expect(removed).toEqual([]);
     });
+
+    describe("keeping rejected files", () => {
+      const summary = () =>
+        text(
+          "tedi-feedback-text.tedi-feedback-text--error:not(.tedi-attachment__feedback)",
+        );
+      beforeEach(() => {
+        fixture.componentRef.setInput("accept", ".pdf");
+        fixture.componentRef.setInput("keepRejectedFiles", true);
+        fixture.detectChanges();
+      });
+
+      it("lists the file that passed and names the rejected one under the zone", async () => {
+        selectFiles(fixture, [
+          makeFile("notes.txt", 100, "text/plain"),
+          makeFile("report.pdf"),
+        ]);
+
+        expect(component.files().map((file) => file.name)).toEqual([
+          "report.pdf",
+        ]);
+        expect(summary()).toBe("file-upload.extension-rejected:'notes.txt',1");
+        expect(await announced()).toBe(
+          "file-upload.extension-rejected:'notes.txt',1. file-upload.added:1",
+        );
+      });
+
+      it("keeps the valid file when a rejected one is picked after it", () => {
+        selectFiles(fixture, [makeFile("report.pdf")]);
+        const [held] = component.files();
+
+        selectFiles(fixture, [makeFile("notes.txt", 100, "text/plain")]);
+
+        expect(component.files()).toEqual([held]);
+        expect(summary()).toBe("file-upload.extension-rejected:'notes.txt',1");
+      });
+
+      it("keeps a preloaded file when a rejected one is picked", () => {
+        fixture.componentRef.setInput("files", [
+          { id: "1", name: "report.pdf" },
+        ]);
+        fixture.detectChanges();
+
+        selectFiles(fixture, [makeFile("notes.txt", 100, "text/plain")]);
+
+        expect(component.files().map((file) => file.name)).toEqual([
+          "report.pdf",
+        ]);
+        expect(summary()).toBe("file-upload.extension-rejected:'notes.txt',1");
+      });
+
+      it("replaces a preloaded file that carries an error, though it is not marked invalid", () => {
+        fixture.componentRef.setInput("files", [
+          { id: "1", name: "report.pdf", error: "Serveri viga" },
+        ]);
+        fixture.detectChanges();
+
+        selectFiles(fixture, [makeFile("notes.txt", 100, "text/plain")]);
+
+        expect(component.files().map((file) => file.name)).toEqual([
+          "notes.txt",
+        ]);
+      });
+
+      it("lists the first of several rejected files and names the rest under the zone", () => {
+        selectFiles(fixture, [
+          makeFile("a.txt", 100, "text/plain"),
+          makeFile("b.txt", 100, "text/plain"),
+          makeFile("c.txt", 100, "text/plain"),
+        ]);
+
+        expect(component.files().map((file) => file.name)).toEqual(["a.txt"]);
+        expect(summary()).toBe(
+          "file-upload.extension-rejected:'b.txt', 'c.txt',2",
+        );
+      });
+
+      it("lists a rejected file when the zone is empty or holds another rejected one", () => {
+        selectFiles(fixture, [makeFile("a.txt", 100, "text/plain")]);
+
+        expect(component.files().map((file) => file.name)).toEqual(["a.txt"]);
+        expect(summary()).toBeUndefined();
+
+        selectFiles(fixture, [makeFile("b.txt", 100, "text/plain")]);
+
+        expect(component.files().map((file) => file.name)).toEqual(["b.txt"]);
+        expect(summary()).toBeUndefined();
+      });
+    });
+
+    it.each(["rename", "replace"] as const)(
+      "keeps its own name for a repeat with duplicates=%s",
+      (duplicates) => {
+        fixture.componentRef.setInput("duplicates", duplicates);
+        fixture.detectChanges();
+
+        selectFiles(fixture, [makeFile("scan.pdf")]);
+        selectFiles(fixture, [makeFile("scan.pdf", 900)]);
+
+        expect(component.files().map((file) => [file.name, file.size])).toEqual(
+          [["scan.pdf", 900]],
+        );
+      },
+    );
+
+    it.each(["rename", "replace"] as const)(
+      "skips an identical repeat with duplicates=%s",
+      async (duplicates) => {
+        const removed: string[] = [];
+        component.fileRemove.subscribe((file) => removed.push(file.name));
+        fixture.componentRef.setInput("duplicates", duplicates);
+        fixture.detectChanges();
+
+        selectFiles(fixture, [makeFile("scan.pdf")]);
+        const [held] = component.files();
+
+        selectFiles(fixture, [makeFile("scan.pdf")]);
+
+        expect(component.files()).toEqual([held]);
+        expect(component.files()[0]).toBe(held);
+        expect(removed).toEqual([]);
+        expect(await announced()).toBe(
+          "file-upload.duplicates-skipped:'scan.pdf',1",
+        );
+      },
+    );
 
     it("says it kept one when a selection brings more than one", async () => {
       selectFiles(fixture, [makeFile("a.pdf"), makeFile("b.pdf")]);
@@ -349,6 +507,51 @@ describe("FileDropzoneComponent", () => {
       expect(component.files().map((file) => file.name)).toEqual([
         "archive.tar.gz",
         "archive (1).tar.gz",
+      ]);
+    });
+
+    it("renames before the longest of the configured extensions a name ends in", () => {
+      fixture.componentRef.setInput("multiple", true);
+      fixture.componentRef.setInput("accept", ".gz,.tar.gz");
+      fixture.componentRef.setInput("duplicates", "rename");
+      fixture.detectChanges();
+
+      selectFiles(fixture, [
+        makeFile("archive.tar.gz", 100, "application/gzip"),
+      ]);
+      selectFiles(fixture, [
+        makeFile("archive.tar.gz", 100, "application/gzip"),
+      ]);
+
+      // `.gz` matches too, but would give "archive.tar (1).gz".
+      expect(component.files().map((file) => file.name)).toEqual([
+        "archive.tar.gz",
+        "archive (1).tar.gz",
+      ]);
+    });
+
+    it("keeps a `$` in the name when rebuilding the folder path of a renamed file", () => {
+      fixture.componentRef.setInput("uploadFolder", true);
+      fixture.componentRef.setInput("duplicates", "rename");
+      fixture.detectChanges();
+
+      const inFolder = (folder: string) => {
+        const file = makeFile("cost$&.pdf");
+        Object.defineProperty(file, "webkitRelativePath", {
+          value: `${folder}/cost$&.pdf`,
+        });
+        return file;
+      };
+
+      selectFiles(fixture, [inFolder("a"), inFolder("b")]);
+
+      expect(
+        component
+          .files()
+          .map((file) => [file.name, file.webkitRelativePath ?? ""]),
+      ).toEqual([
+        ["cost$&.pdf", "a/cost$&.pdf"],
+        ["cost$& (1).pdf", "b/cost$& (1).pdf"],
       ]);
     });
 
@@ -427,11 +630,28 @@ describe("FileDropzoneComponent", () => {
       );
     });
 
-    it("announces additions assertively so the file dialog cannot bury them", async () => {
+    it("waits out the file dialog before announcing", () => {
+      jest.useFakeTimers();
+
+      try {
+        selectFiles(fixture, [makeFile("report.pdf")]);
+
+        jest.advanceTimersByTime(299);
+        expect(announcer.announce).not.toHaveBeenCalled();
+
+        jest.advanceTimersByTime(1);
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("announces additions politely, after the delay", async () => {
       selectFiles(fixture, [makeFile("report.pdf")]);
 
+      expect(announcer.announce).not.toHaveBeenCalled();
       expect(await announced()).toBe("file-upload.added:1");
-      expect(announcedAs()).toBe("assertive");
+      expect(announcedAs()).toBe("polite");
     });
 
     it("skips a file that is already listed", async () => {
@@ -502,6 +722,29 @@ describe("FileDropzoneComponent", () => {
       ]);
     });
 
+    it("emits the file duplicates=replace swaps out, but not when the newcomer is rejected", () => {
+      const removed: [string, number][] = [];
+      component.fileRemove.subscribe((file) =>
+        removed.push([file.name, file.size ?? 0]),
+      );
+      fixture.componentRef.setInput("multiple", true);
+      fixture.componentRef.setInput("duplicates", "replace");
+      fixture.componentRef.setInput("maxSize", 500);
+      fixture.detectChanges();
+
+      selectFiles(fixture, [makeFile("report.pdf", 100), makeFile("muu.pdf")]);
+      selectFiles(fixture, [makeFile("report.pdf", 900)]);
+      expect(removed).toEqual([]);
+
+      selectFiles(fixture, [makeFile("report.pdf", 200)]);
+
+      expect(removed).toEqual([["report.pdf", 100]]);
+      expect(component.files().map((file) => [file.name, file.size])).toEqual([
+        ["muu.pdf", 100],
+        ["report.pdf", 200],
+      ]);
+    });
+
     it("keeps the listed file when a kept rejection shares its name", () => {
       fixture.componentRef.setInput("multiple", true);
       fixture.componentRef.setInput("duplicates", "replace");
@@ -535,6 +778,67 @@ describe("FileDropzoneComponent", () => {
         "IMG_0001.jpg",
         "IMG_0001 (1).jpg",
       ]);
+    });
+
+    describe("renaming and rejected files", () => {
+      beforeEach(() => {
+        fixture.componentRef.setInput("multiple", true);
+        fixture.componentRef.setInput("duplicates", "rename");
+        fixture.componentRef.setInput("maxSize", 500);
+        fixture.detectChanges();
+
+        selectFiles(fixture, [makeFile("scan.pdf", 100)]);
+      });
+
+      it("reports a discarded repeat under the name the user picked, and spends no counter on it", () => {
+        selectFiles(fixture, [
+          makeFile("scan.pdf", 900),
+          makeFile("scan.pdf", 200),
+        ]);
+
+        expect(component.files().map((file) => file.name)).toEqual([
+          "scan.pdf",
+          "scan (1).pdf",
+        ]);
+        expect(
+          text(
+            "tedi-feedback-text.tedi-feedback-text--error:not(.tedi-attachment__feedback)",
+          ),
+        ).toBe("file-upload.size-rejected:'scan.pdf',1");
+      });
+
+      it("reports a kept rejected repeat under its new name", async () => {
+        fixture.componentRef.setInput("keepRejectedFiles", true);
+        fixture.detectChanges();
+
+        selectFiles(fixture, [makeFile("scan.pdf", 900)]);
+
+        expect(
+          component.files().map((file) => [file.name, file.isValid]),
+        ).toEqual([
+          ["scan.pdf", true],
+          ["scan (1).pdf", false],
+        ]);
+        expect(await announced()).toBe(
+          "file-upload.size-rejected:'scan (1).pdf',1",
+        );
+      });
+
+      it("runs the validator on the name the user picked, not the renamed one", () => {
+        fixture.componentRef.setInput("validator", (file: File) =>
+          file.name.includes(" ") ? "Failinimes ei tohi olla tühikuid" : null,
+        );
+        fixture.detectChanges();
+
+        selectFiles(fixture, [makeFile("scan.pdf", 200)]);
+
+        expect(
+          component.files().map((file) => [file.name, file.isValid]),
+        ).toEqual([
+          ["scan.pdf", true],
+          ["scan (1).pdf", true],
+        ]);
+      });
     });
 
     it("keeps the listed file when the replacement is rejected", () => {
@@ -1253,6 +1557,189 @@ describe("FileDropzoneComponent", () => {
         "avaldus-label avaldus-instructions",
       );
       expect(host.debugElement.query(By.css(".sr-only"))).toBeNull();
+    });
+
+    describe("an upload the consumer reports back", () => {
+      const setFiles = (files: FileDropzoneFile[]) => {
+        fixture.componentRef.setInput("files", files);
+        fixture.detectChanges();
+      };
+
+      beforeEach(() => {
+        fixture.componentRef.setInput("multiple", true);
+        setFiles([{ id: "1", name: "a.pdf", isLoading: true }]);
+        announcer.announce.mockClear();
+      });
+
+      it("announces a finished upload politely", () => {
+        setFiles([{ id: "1", name: "a.pdf", isLoading: false }]);
+
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
+        expect(announcer.announce).toHaveBeenCalledWith(
+          "file-upload.uploaded:'a.pdf',1",
+          "polite",
+        );
+      });
+
+      it("announces a failed upload with the file's own reason", () => {
+        setFiles([
+          {
+            id: "1",
+            name: "a.pdf",
+            isValid: false,
+            error: "Viirus tuvastatud",
+          },
+        ]);
+
+        expect(announcer.announce).toHaveBeenCalledWith(
+          "file-upload.upload-failed:'a.pdf'. Viirus tuvastatud",
+          "polite",
+        );
+      });
+
+      it("says nothing about a file the user just added", async () => {
+        selectFiles(fixture, [makeFile("b.pdf")]);
+
+        expect(await announced()).toBe("file-upload.added:1");
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
+      });
+
+      it("reads a pending selection result and an upload result together", async () => {
+        fixture.componentRef.setInput("accept", ".pdf");
+        fixture.detectChanges();
+        selectFiles(fixture, [
+          makeFile("notes.txt", 100, "text/plain"),
+          makeFile("b.pdf"),
+        ]);
+        const [, added] = component.files();
+
+        setFiles([{ id: "1", name: "a.pdf", isLoading: false }, added]);
+
+        expect(announcer.announce).not.toHaveBeenCalled();
+        // The rejection is still heard: an upload result does not replace it.
+        expect(await announced()).toBe(
+          "file-upload.extension-rejected:'notes.txt',1. file-upload.added:1. file-upload.uploaded:'a.pdf',1",
+        );
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
+      });
+
+      it("keeps a queued upload result when another selection follows", async () => {
+        selectFiles(fixture, [makeFile("b.pdf")]);
+        const [, added] = component.files();
+
+        setFiles([{ id: "1", name: "a.pdf", isLoading: false }, added]);
+        selectFiles(fixture, [makeFile("c.pdf"), makeFile("d.pdf")]);
+
+        // The newer selection text, with the result that was queued behind the
+        // older one.
+        expect(await announced()).toBe(
+          "file-upload.added:2. file-upload.uploaded:'a.pdf',1",
+        );
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
+      });
+
+      it("reads a queued upload result once", async () => {
+        selectFiles(fixture, [makeFile("b.pdf")]);
+        const [, added] = component.files();
+
+        setFiles([{ id: "1", name: "a.pdf", isLoading: false }, added]);
+        await announced();
+        (
+          fixture.debugElement.queryAll(
+            By.css(".tedi-attachment__actions button"),
+          )[1].nativeElement as HTMLButtonElement
+        ).click();
+
+        expect(announcer.announce).toHaveBeenLastCalledWith(
+          "file-upload.removed:b.pdf",
+          "polite",
+        );
+      });
+
+      it("keeps a queued upload result when a file is removed meanwhile", () => {
+        selectFiles(fixture, [makeFile("b.pdf")]);
+        const [, added] = component.files();
+
+        setFiles([{ id: "1", name: "a.pdf", isLoading: false }, added]);
+        (
+          fixture.debugElement.queryAll(
+            By.css(".tedi-attachment__actions button"),
+          )[1].nativeElement as HTMLButtonElement
+        ).click();
+
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
+        expect(announcer.announce).toHaveBeenCalledWith(
+          "file-upload.removed:b.pdf. file-upload.uploaded:'a.pdf',1",
+          "polite",
+        );
+      });
+
+      it("shows a file that carries only an error as rejected", () => {
+        setFiles([{ id: "1", name: "a.pdf", error: "Serveri viga" }]);
+
+        expect(
+          fixture.debugElement
+            .query(By.css(".tedi-attachment__actions tedi-icon"))
+            .nativeElement.textContent.trim(),
+        ).toBe("close");
+        expect(announcer.announce).toHaveBeenCalledWith(
+          "file-upload.upload-failed:'a.pdf'. Serveri viga",
+          "polite",
+        );
+      });
+    });
+
+    describe("a required dropzone and the asterisk", () => {
+      let warn: jest.SpyInstance;
+
+      beforeEach(() => {
+        warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+      });
+
+      afterEach(() => warn.mockRestore());
+
+      const rendered = <T>(host: ComponentFixture<T>) => {
+        host.detectChanges();
+        host.detectChanges();
+        return host;
+      };
+
+      it("warns once when there is no label", () => {
+        fixture.componentRef.setInput("required", true);
+        fixture.detectChanges();
+        // A new id makes the dropzone look for its label again.
+        fixture.componentRef.setInput("inputId", "teine");
+        fixture.detectChanges();
+
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringContaining("`required` needs a visible `tedi-label`"),
+        );
+      });
+
+      it("warns when the tedi-label is not marked required", () => {
+        rendered(TestBed.createComponent(RequiredWithoutAsteriskHostComponent));
+
+        expect(warn).toHaveBeenCalledTimes(1);
+      });
+
+      it("does not warn when the label carries the asterisk", () => {
+        rendered(TestBed.createComponent(RequiredLabelHostComponent));
+
+        expect(warn).not.toHaveBeenCalled();
+      });
+
+      it("leaves a label of the consumer's own alone", () => {
+        rendered(TestBed.createComponent(RequiredOwnLabelHostComponent));
+
+        expect(warn).not.toHaveBeenCalled();
+      });
+
+      it("does not warn for an optional dropzone without a label", () => {
+        fixture.detectChanges();
+
+        expect(warn).not.toHaveBeenCalled();
+      });
     });
 
     it("merges a consumer's own aria-describedby with its own ids", () => {
