@@ -8,7 +8,7 @@
           active() === end
         "
       >
-        {{ summary(end) }}
+        {{ spokenSummary(end, EMPTY_TIME) }}
       </span>
     }
   </div>
@@ -34,7 +34,9 @@
       [id]="tabId(end)"
       [value]="end"
       [controls]="panelId()"
-      [attr.aria-describedby]="summary(end) ? summaryId(end) : null"
+      [attr.aria-describedby]="
+        spokenSummary(end, EMPTY_TIME) ? summaryId(end) : null
+      "
       [label]="
         (end === 'from'
           ? 'date-time-field.time-heading-from'

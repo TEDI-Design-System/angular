@@ -46,6 +46,7 @@ import {
   combineDateTime,
   DateTimeFieldAvailableTimes,
   DayAvailabilityInput,
+  endMinTime,
   formatRangeEnd,
   isComplete,
   isDaySelectable,
@@ -74,6 +75,8 @@ export interface DateTimeFieldModalData {
   showWeekNumbers: boolean;
   numberOfMonths: number;
   monthYearSelectType: "dropdown" | "grid";
+  minYear: number | null;
+  maxYear: number | null;
   required: boolean;
   disabledMatchers: Matcher[];
   availableDays: DayAvailabilityInput;
@@ -209,6 +212,9 @@ export class DateTimeFieldModalComponent {
     ),
   );
 
+  readonly toMinTime = computed(() =>
+    endMinTime(this.rangeValue(), this.fromTime()),
+  );
   readonly rangeDatesPicked = computed(
     () => !!this.rangeValue().from && !!this.rangeValue().to,
   );
@@ -299,7 +305,7 @@ export class DateTimeFieldModalComponent {
     this.onDisallowedToday.set(!isDaySelectable(new Date(), this.data));
   }
 
-  readonly slotPick = new SlotPickSource();
+  protected readonly slotPick = new SlotPickSource();
   private readonly liveAnnouncer = inject(LiveAnnouncer);
   private readonly translationService = inject(TediTranslationService);
 

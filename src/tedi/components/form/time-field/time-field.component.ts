@@ -178,6 +178,10 @@ export class TimeFieldComponent
   readonly showSlotIndicator = input<boolean>(false);
   /** Minute step for the `scroll` variant (e.g. `5` renders `00, 05, 10…`) and the native input's `step`. */
   readonly minuteStep = input<number>(1);
+  /** Earliest selectable time (`HH:mm`), applied to the picker and the native input's `min`. */
+  readonly minTime = input<string | null>(null);
+  /** Latest selectable time (`HH:mm`), applied to the picker and the native input's `max`. */
+  readonly maxTime = input<string | null>(null);
   /** Open the picker in a modal: `true` always, `false` never, breakpoint name → modal below that breakpoint. */
   readonly modal = input<TimeFieldModal>("md");
   /** Make the mobile modal fullscreen: `true` always, `false` never, breakpoint name → fullscreen below that breakpoint. Only applies when the picker actually opens as a modal. */
@@ -460,6 +464,8 @@ export class TimeFieldComponent
       columns: this.columns(),
       showSlotIndicator: this.showSlotIndicator(),
       minuteStep: this.minuteStep(),
+      minTime: this.minTime(),
+      maxTime: this.maxTime(),
     };
 
     const ref = this.modalService.open<string | null, TimePickerModalData>(

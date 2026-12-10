@@ -152,6 +152,11 @@
     box-shadow: none;
   }
 
+  &--disabled {
+    color: var(--form-input-text-disabled);
+    cursor: not-allowed;
+  }
+
   &--selected {
     z-index: 2;
     color: var(--form-datepicker-date-text-selected);

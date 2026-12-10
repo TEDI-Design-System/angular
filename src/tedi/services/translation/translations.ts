@@ -1571,7 +1571,7 @@ export const translationsMap = {
     description:
       "Heading above the end-time picker in the date-time field range mode.",
     components: ["DateTimeField"],
-    et: "Lõppaeg",
+    et: "Lõpuaeg",
     en: "End time",
     ru: "Время окончания",
   },
@@ -1595,7 +1595,7 @@ export const translationsMap = {
     description:
       "Announced when picking a start time slot switches the date-time field range picker to the end time.",
     components: ["DateTimeField"],
-    et: "Vali lõppaeg",
+    et: "Vali lõpuaeg",
     en: "Choose the end time",
     ru: "Выберите время окончания",
   },

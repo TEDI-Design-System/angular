@@ -3,6 +3,7 @@
   cdkOverlayOrigin
   #overlayOrigin="cdkOverlayOrigin"
   [inputId]="inputId()"
+  [name]="name()"
   [value]="inputText()"
   [ariaDescribedby]="describedBy.attribute()"
   [placeholder]="effectivePlaceholder()"
@@ -139,6 +140,8 @@
     [showWeekNumbers]="showWeekNumbers()"
     [numberOfMonths]="numberOfMonthsResolved()"
     [monthYearSelectType]="monthYearSelectType()"
+    [minYear]="minYear()"
+    [maxYear]="maxYear()"
     [required]="required()"
     [disabledMatchers]="resolvedDisabledMatchers()"
     [availableDays]="availableDays()"
@@ -348,6 +351,7 @@
       [minuteStep]="minuteStep()"
       (pointerdown)="slotPick.set(true)"
       (keydown)="slotPick.set(false)"
+      [minTime]="kind === 'to' ? toMinTime() : null"
       (valueChange)="handleRangeSlotSelect(kind, $event)"
     />
   } @else if (useNativeTimeInput()) {
@@ -367,6 +371,7 @@
         [minuteStep]="minuteStep()"
         [clearable]="false"
         [value]="time"
+        [minTime]="kind === 'to' ? toMinTime() : null"
         (valueChange)="handleRangeTimeSelect(kind, $event)"
       />
       @if (hint) {
@@ -382,6 +387,7 @@
       variant="scroll"
       [border]="true"
       [minuteStep]="minuteStep()"
+      [minTime]="kind === 'to' ? toMinTime() : null"
       (valueChange)="handleRangeTimeSelect(kind, $event)"
     />
   }

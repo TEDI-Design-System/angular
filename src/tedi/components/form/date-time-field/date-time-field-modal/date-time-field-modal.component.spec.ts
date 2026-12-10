@@ -35,6 +35,8 @@ function makeData(
     showWeekNumbers: false,
     numberOfMonths: 1,
     monthYearSelectType: "dropdown",
+    minYear: null,
+    maxYear: null,
     required: false,
     disabledMatchers: [],
     availableDays: undefined,
@@ -490,7 +492,7 @@ describe("DateTimeFieldModalComponent", () => {
           rangeTimeAutoSwitch: false,
         }),
       );
-      component.slotPick.set(true);
+      component["slotPick"].set(true);
       component.handleRangeSlotSelect("from", "10:00");
       expect(component.activeRangeEnd()).toBe("from");
     });
@@ -592,5 +594,24 @@ describe("DateTimeFieldModalComponent", () => {
     fixture.detectChanges();
     expect(panel().querySelector("tedi-empty-state")).toBeNull();
     expect(panel().querySelector("tedi-time-picker")).not.toBeNull();
+  });
+
+  it("bounds the end time by the start time on the same day", () => {
+    setup(
+      makeData({
+        mode: "range",
+        value: {
+          from: new Date(2026, 4, 14, 10, 0),
+          to: new Date(2026, 4, 14, 12, 0),
+        } as DateRange,
+      }),
+    );
+    expect(component.toMinTime()).toBe("10:00");
+    const pickers = fixture.nativeElement.querySelectorAll("tedi-time-picker");
+    const endHours = pickers[1]
+      .querySelectorAll(".tedi-time-picker__column")[0]
+      .querySelectorAll(".tedi-time-picker__item");
+    expect(endHours[9].getAttribute("aria-disabled")).toBe("true");
+    expect(endHours[10].hasAttribute("aria-disabled")).toBe(false);
   });
 });

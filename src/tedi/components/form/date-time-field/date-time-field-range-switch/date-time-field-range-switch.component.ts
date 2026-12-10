@@ -42,20 +42,13 @@ export class DateTimeFieldRangeSwitchComponent {
   readonly active = model<RangeEnd>("from");
 
   readonly ends: RangeEnd[] = ["from", "to"];
+  protected readonly EMPTY_TIME = EMPTY_TIME;
 
   summaryId(end: RangeEnd): string {
     return `${this.panelId()}-${end}-summary`;
   }
 
-  /** `date time` for one end, empty until its date is picked. */
-  summary(end: RangeEnd): string {
-    const date = end === "from" ? this.fromDate() : this.toDate();
-    if (!date) return "";
-    const time = end === "from" ? this.fromTime() : this.toTime();
-    return `${date} ${time ?? EMPTY_TIME}`;
-  }
-
-  /** `summary` with the unpicked time spelled out, for the tab's description. */
+  /** `date time` for one end, with `notPicked` for a missing time; empty until its date is picked. */
   spokenSummary(end: RangeEnd, notPicked: string): string {
     const date = end === "from" ? this.fromDate() : this.toDate();
     if (!date) return "";

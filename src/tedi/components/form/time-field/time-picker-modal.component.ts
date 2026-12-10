@@ -28,6 +28,8 @@ export interface TimePickerModalData {
   columns: number;
   showSlotIndicator: boolean;
   minuteStep: number;
+  minTime: string | null;
+  maxTime: string | null;
 }
 
 @Component({

@@ -167,6 +167,15 @@ export function combineCalendarSelection(
   return { value: null, pending: {} };
 }
 
+/** The earliest end time: the start time, while both ends fall on the same day. */
+export const endMinTime = (
+  range: RangeParts,
+  fromTime: string | null,
+): string | null =>
+  fromTime && range.from && (!range.to || isSameDay(range.from, range.to))
+    ? fromTime
+    : null;
+
 /** Apply a new time to one end of a range, preserving the other end. */
 export function applyRangeTime(
   kind: RangeEnd,

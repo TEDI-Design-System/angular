@@ -78,6 +78,7 @@ import {
   DateTimeFieldAvailableTimes,
   DayAvailabilityInput,
   DayConstraints,
+  endMinTime,
   formatRangeEnd,
   getTimeOf,
   isComplete,
@@ -186,12 +187,7 @@ export class DateTimeFieldComponent
    * `<label tedi-label [for]>` to the same value.
    */
   readonly inputId = input.required<string>();
-  /**
-   * The selected value (two-way / `ControlValueAccessor`). `single` → `Date | null`,
-   * `range` → `{ from, to }` where each end carries its own time. Set only once every end has
-   * both a date and a time: a partial range or a date still waiting for its time stays in the
-   * picker and is dropped when the picker closes.
-   */
+  /** The selected value: a `Date` in `single` mode, `{ from, to }` in `range`, set once complete. */
   readonly value = model<DateTimeFieldValue>(null);
   /** Selection mode. `single` picks one date+time, `range` builds a `{ from, to }` pair. */
   readonly mode = input<DateTimeFieldMode>("single");
@@ -209,6 +205,8 @@ export class DateTimeFieldComponent
   );
   /** Placeholder rendered in the input when there is no value. */
   readonly placeholder = input<string>("");
+  /** `name` attribute of the text input, for native form submission. */
+  readonly name = input<string>();
   /**
    * Predefined time slots (`HH:mm` strings). When set, the time step renders a grid of
    * slots instead of the scroll-wheel. Accepts a static array or a `(date) => string[]`
@@ -308,6 +306,16 @@ export class DateTimeFieldComponent
   readonly unavailableDays = input<DayAvailabilityInput>(undefined);
   /** Lowest level the user can commit to in the calendar. */
   readonly selectionLevel = input<CalendarView>("days");
+  /**
+   * Earliest year offered in the calendar's year grid and dropdown.
+   * @default 100 years before the current year
+   */
+  readonly minYear = input<number | null>(null);
+  /**
+   * Latest year offered in the calendar's year grid and dropdown.
+   * @default 20 years after the current year
+   */
+  readonly maxYear = input<number | null>(null);
   /** How the calendar header exposes month/year picking. */
   readonly monthYearSelectType = input<"dropdown" | "grid">("dropdown");
   /** Month the calendar opens on when there is no value. */
@@ -664,6 +672,9 @@ export class DateTimeFieldComponent
       this.slotColumns() ??
       (this.rangeSwitch() && this.numberOfMonthsResolved() > 1 ? 9 : 4),
   );
+  readonly toMinTime = computed(() =>
+    endMinTime(this.rangeValue(), this.fromTime()),
+  );
   readonly rangeDatesPicked = computed(
     () => !!this.rangeValue().from && !!this.rangeValue().to,
   );
@@ -907,7 +918,7 @@ export class DateTimeFieldComponent
     this.updateDraft(next, {});
   }
 
-  readonly slotPick = new SlotPickSource();
+  protected readonly slotPick = new SlotPickSource();
   private readonly liveAnnouncer = inject(LiveAnnouncer);
   private readonly translationService = inject(TediTranslationService);
 
@@ -1047,6 +1058,8 @@ export class DateTimeFieldComponent
       showWeekNumbers: this.showWeekNumbers(),
       numberOfMonths: this.numberOfMonthsResolved(),
       monthYearSelectType: this.monthYearSelectType(),
+      minYear: this.minYear(),
+      maxYear: this.maxYear(),
       required: this.required(),
       disabledMatchers: this.resolvedDisabledMatchers(),
       availableDays: this.availableDays(),

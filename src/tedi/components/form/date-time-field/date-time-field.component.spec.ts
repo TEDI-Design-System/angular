@@ -1981,4 +1981,82 @@ describe("DateTimeFieldComponent", () => {
       fixture.detectChanges();
     });
   });
+
+  describe("name and year bounds", () => {
+    it("forwards name to the input", () => {
+      const { el } = createField({ name: "visit" });
+      expect(
+        el.querySelector("input.tedi-date-input__input")?.getAttribute("name"),
+      ).toBe("visit");
+    });
+
+    it("passes the year bounds to the calendar and the modal", () => {
+      const { component, fixture, modalService } = createField({
+        minYear: 2020,
+        maxYear: 2030,
+      });
+      component.handleIconClick();
+      fixture.detectChanges();
+      expect(component.calendar()?.minYear()).toBe(2020);
+      expect(component.calendar()?.maxYear()).toBe(2030);
+      component.closeOverlay();
+      fixture.detectChanges();
+
+      fixture.componentRef.setInput("modal", true);
+      fixture.detectChanges();
+      modalService.open.mockReturnValue(stubModalRef());
+      component.handleIconClick();
+      const data: DateTimeFieldModalData =
+        modalService.open.mock.calls[0][1].data;
+      expect([data.minYear, data.maxYear]).toEqual([2020, 2030]);
+    });
+  });
+
+  describe("end time bound", () => {
+    const slots = ["09:00", "10:00", "11:00", "12:00"];
+    const endSlots = () =>
+      Array.from(
+        document
+          .querySelectorAll(
+            ".tedi-date-time-field__range-times tedi-time-picker",
+          )[1]
+          .querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+      ).map((i) => i.disabled);
+
+    it("disables end times before the start time on the same day", () => {
+      const { component, fixture } = createField({
+        mode: "range",
+        availableTimes: slots,
+        value: {
+          from: new Date(2025, 8, 1, 10, 0),
+          to: new Date(2025, 8, 1, 11, 0),
+        },
+      });
+      expect(component.toMinTime()).toBe("10:00");
+      component.handleIconClick();
+      fixture.detectChanges();
+      expect(endSlots()).toEqual([true, false, false, false]);
+      component.closeOverlay();
+      fixture.detectChanges();
+    });
+
+    it("bounds the end by the start day until an end date is picked", () => {
+      const { component } = createField({ mode: "range" });
+      stubCalendar(component, { from: new Date(2025, 8, 1) } as DateRange);
+      component.handleCalendarSelect();
+      component.handleRangeTimeSelect("from", "14:30");
+      expect(component.toMinTime()).toBe("14:30");
+    });
+
+    it("leaves the end free when the ends fall on different days", () => {
+      const { component } = createField({
+        mode: "range",
+        value: {
+          from: new Date(2025, 8, 1, 14, 0),
+          to: new Date(2025, 8, 2, 10, 0),
+        },
+      });
+      expect(component.toMinTime()).toBeNull();
+    });
+  });
 });

@@ -52,6 +52,24 @@ describe("TimeFieldComponent", () => {
     expect(component.value()).toBeNull();
   });
 
+  describe("min and max time", () => {
+    it("sets the native input's min and max", () => {
+      fixture.componentRef.setInput("useNativePicker", true);
+      fixture.componentRef.setInput("minTime", "09:00");
+      fixture.componentRef.setInput("maxTime", "17:00");
+      fixture.detectChanges();
+      const input = el.querySelector("input")!;
+      expect(input.getAttribute("min")).toBe("09:00");
+      expect(input.getAttribute("max")).toBe("17:00");
+    });
+
+    it("leaves min and max off the text input", () => {
+      fixture.componentRef.setInput("minTime", "09:00");
+      fixture.detectChanges();
+      expect(el.querySelector("input")!.hasAttribute("min")).toBe(false);
+    });
+  });
+
   describe("input", () => {
     it("should have correct id", () => {
       const input = el.querySelector("input");
@@ -673,6 +691,8 @@ describe("TimeFieldComponent", () => {
           timeSlots: ["09:00", "09:30"],
           columns: 2,
           minuteStep: 5,
+          minTime: null,
+          maxTime: null,
         }),
       );
     });

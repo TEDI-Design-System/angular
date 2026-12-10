@@ -118,10 +118,8 @@ export class ButtonGroupComponent {
   readonly dropdownLabelMode = input<ButtonGroupDropdownLabelMode>("static");
 
   /**
-   * `toggle` items are toggle buttons. `tabs` makes the group a single-select tab list for
-   * `role="tabpanel"` content: arrow keys, Home and End move the selection, only the selected
-   * item is a Tab stop, and `multiple` is ignored. Don't combine with `enableMobileDropdown`:
-   * the dropdown hides the tabs that name the panel.
+   * `toggle` items are toggle buttons; `tabs` makes the group a single-select tab list for
+   * `role="tabpanel"` content.
    * @default toggle
    */
   readonly behavior = input<ButtonGroupBehavior>("toggle");

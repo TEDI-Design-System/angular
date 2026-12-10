@@ -29,6 +29,8 @@
         [showWeekNumbers]="data.showWeekNumbers"
         [numberOfMonths]="data.numberOfMonths"
         [monthYearSelectType]="data.monthYearSelectType"
+        [minYear]="data.minYear"
+        [maxYear]="data.maxYear"
         [required]="data.required"
         [disabledMatchers]="data.disabledMatchers"
         [availableDays]="data.availableDays"
@@ -246,6 +248,7 @@
       [columns]="data.slotColumns"
       (pointerdown)="slotPick.set(true)"
       (keydown)="slotPick.set(false)"
+      [minTime]="kind === 'to' ? toMinTime() : null"
       (valueChange)="handleRangeSlotSelect(kind, $event)"
     />
   } @else if (data.useNativeTimeInput()) {
@@ -265,6 +268,7 @@
         [minuteStep]="data.minuteStep"
         [clearable]="false"
         [value]="time"
+        [minTime]="kind === 'to' ? toMinTime() : null"
         (valueChange)="handleRangeTimeSelect(kind, $event)"
       />
     </tedi-form-field>
@@ -276,6 +280,7 @@
       variant="scroll"
       [border]="true"
       [minuteStep]="data.minuteStep"
+      [minTime]="kind === 'to' ? toMinTime() : null"
       (valueChange)="handleRangeTimeSelect(kind, $event)"
     />
   }

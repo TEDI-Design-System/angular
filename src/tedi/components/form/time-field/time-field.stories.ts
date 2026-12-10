@@ -225,6 +225,24 @@ export default {
         defaultValue: { summary: "1" },
       },
     },
+    minTime: {
+      description: "Earliest selectable time; earlier times are disabled.",
+      control: { type: "text" },
+      table: {
+        category: "Time Field inputs",
+        type: { summary: "string | null" },
+        defaultValue: { summary: "null" },
+      },
+    },
+    maxTime: {
+      description: "Latest selectable time; later times are disabled.",
+      control: { type: "text" },
+      table: {
+        category: "Time Field inputs",
+        type: { summary: "string | null" },
+        defaultValue: { summary: "null" },
+      },
+    },
     modal: {
       description:
         "Open the picker in a modal: `true` always, `false` never, breakpoint name (`sm | md | lg | xl`) means modal below that breakpoint.",
@@ -273,6 +291,8 @@ export const Default: StoryObj = {
     timeSlots: ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30"],
     columns: 3,
     minuteStep: 1,
+    minTime: null,
+    maxTime: null,
     modal: "md",
     fullscreen: false,
   },
@@ -297,6 +317,8 @@ export const Default: StoryObj = {
               [timeSlots]="timeSlots"
               [columns]="columns"
               [minuteStep]="minuteStep"
+              [minTime]="minTime"
+              [maxTime]="maxTime"
               [modal]="modal"
               [fullscreen]="fullscreen"
               [clearable]="clearable"

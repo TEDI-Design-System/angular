@@ -21,6 +21,8 @@
             highlightedHourIndex() === i
           "
           [attr.aria-selected]="selectedHour() === +hour"
+          [class.tedi-time-picker__item--disabled]="isHourDisabled(hour)"
+          [attr.aria-disabled]="isHourDisabled(hour) || null"
           [disabled]="isDisabled()"
           tabindex="-1"
           (click)="onHourClick(hour)"
@@ -51,6 +53,8 @@
             highlightedMinuteIndex() === i
           "
           [attr.aria-selected]="selectedMinute() === +minute"
+          [class.tedi-time-picker__item--disabled]="isMinuteDisabled(minute)"
+          [attr.aria-disabled]="isMinuteDisabled(minute) || null"
           [disabled]="isDisabled()"
           tabindex="-1"
           (click)="onMinuteClick(minute)"
@@ -80,7 +84,7 @@
             isSlotSelected(slot)
           "
           [attr.aria-selected]="isSlotSelected(slot)"
-          [attr.aria-disabled]="isDisabled() ? true : null"
+          [attr.aria-disabled]="isDisabled() || isTimeDisabled(slot) || null"
           [attr.tabindex]="isDisabled() ? -1 : getDropdownTabIndex(i)"
           (click)="!isDisabled() && selectSlot(slot)"
           (keydown)="onDropdownKeydown($event)"
@@ -116,7 +120,7 @@
             [name]="radioGroupName"
             [value]="slot"
             [checked]="isSlotSelected(slot)"
-            [disabled]="isDisabled()"
+            [disabled]="isDisabled() || isTimeDisabled(slot)"
             (change)="onRadioChange(slot)"
           />
           {{ slot }}
