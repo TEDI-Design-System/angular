@@ -7,8 +7,9 @@ import {
   output,
   ViewEncapsulation,
 } from "@angular/core";
-import { isSameYear } from "../../../../utils/date.util";
+import { DateRange, isSameYear } from "../../../../utils/date.util";
 import { TediTranslationService } from "../../../../services/translation/translation.service";
+import { isStrictlyBetween } from "../calendar-range.util";
 
 type YearPredicate = (year: Date) => boolean;
 
@@ -26,6 +27,7 @@ export class CalendarYearGridComponent {
   readonly pageStart = input.required<number>();
   readonly pageSize = input<number>(12);
   readonly selectedYear = input<Date | null>(null);
+  readonly range = input<DateRange | null>(null);
   readonly isYearDisabled = input<YearPredicate>(() => false);
   readonly inputDisabled = input<boolean>(false);
 
@@ -64,9 +66,24 @@ export class CalendarYearGridComponent {
   }
 
   isSelected(year: number): boolean {
+    const date = this.yearDate(year);
     const selected = this.selectedYear();
-    if (!selected) return false;
-    return isSameYear(selected, this.yearDate(year));
+    if (selected && isSameYear(selected, date)) return true;
+    const range = this.range();
+    if (!range) return false;
+    return (
+      isSameYear(range.from, date) || (!!range.to && isSameYear(range.to, date))
+    );
+  }
+
+  isRangeMiddle(year: number): boolean {
+    const range = this.range();
+    if (!range?.to) return false;
+    return isStrictlyBetween(
+      year,
+      range.from.getFullYear(),
+      range.to.getFullYear(),
+    );
   }
 
   isCurrent(year: number): boolean {
