@@ -1,11 +1,12 @@
 import { type Meta, type StoryObj, moduleMetadata } from "@storybook/angular";
-import { FormControl, ReactiveFormsModule, Validators } from "@angular/forms";
+import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { DateTimeFieldComponent } from "./date-time-field.component";
 import { FormFieldComponent } from "../form-field/form-field.component";
 import { LabelComponent } from "../../content/label/label.component";
 import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
 import { RowComponent } from "../../helpers/grid/row/row.component";
 import { ColComponent } from "../../helpers/grid/col/col.component";
+import { TextComponent } from "../../base/text/text.component";
 import type { DateTimeFieldValue } from "./date-time-field.component";
 
 /**
@@ -89,6 +90,7 @@ const meta: Meta<DateTimeFieldStoryArgs> = {
         FeedbackTextComponent,
         RowComponent,
         ColComponent,
+        TextComponent,
         ReactiveFormsModule,
       ],
     }),
@@ -107,7 +109,6 @@ const meta: Meta<DateTimeFieldStoryArgs> = {
     size: "default",
     placeholder: "pp.kk.aaaa tt:mm",
     minuteStep: 1,
-    slotColumns: 4,
     rangeTimeLayout: "stacked",
     rangeTimeAutoSwitch: true,
     autoAdvanceToTime: false,
@@ -157,7 +158,7 @@ const meta: Meta<DateTimeFieldStoryArgs> = {
       control: { type: "radio" },
       options: ["stacked", "button-group"],
       description:
-        "Range-mode time layout: both pickers stacked, or one behind start/end tabs.",
+        "Range-mode time layout: both pickers stacked, or one behind start/end tabs. `button-group` needs `availableTimes`.",
     },
     rangeTimeAutoSwitch: {
       control: { type: "boolean" },
@@ -222,47 +223,76 @@ export const Size: Story = {
   },
 };
 
+const PSEUDO_STATE = ["Default", "Hover", "Focus", "Active"];
+
 export const States: Story = {
   render: (args) => {
-    const enabled = new FormControl<DateTimeFieldValue>(null);
-    const disabled = new FormControl<DateTimeFieldValue>({
+    const disabledControl = new FormControl<DateTimeFieldValue>({
       value: null,
       disabled: true,
     });
-    const invalidControl = new FormControl<DateTimeFieldValue>(
-      null,
-      Validators.required,
-    );
-    invalidControl.markAsTouched();
     return {
-      props: { ...args, enabled, disabled, invalidControl },
+      props: { ...args, disabledControl, PSEUDO_STATE },
       template: `
-        <tedi-row [cols]="1" [gap]="5">
-          <tedi-col>
-            <tedi-form-field>
-              <label tedi-label for="dtf-state-default">Default</label>
-              <tedi-date-time-field inputId="dtf-state-default" [formControl]="enabled"
-                placeholder="pp.kk.aaaa tt:mm" />
-            </tedi-form-field>
-          </tedi-col>
-          <tedi-col>
-            <tedi-form-field>
-              <label tedi-label for="dtf-state-disabled">Disabled</label>
-              <tedi-date-time-field inputId="dtf-state-disabled" [formControl]="disabled"
-                placeholder="pp.kk.aaaa tt:mm" />
-            </tedi-form-field>
-          </tedi-col>
-          <tedi-col>
-            <tedi-form-field>
-              <label tedi-label for="dtf-state-error">Error</label>
-              <tedi-date-time-field inputId="dtf-state-error" [formControl]="invalidControl"
-                placeholder="pp.kk.aaaa tt:mm" />
-              <tedi-feedback-text text="Tagasiside tekst" type="error" />
-            </tedi-form-field>
-          </tedi-col>
+        <tedi-row [cols]="1" [gapY]="3">
+          @for (state of PSEUDO_STATE; track state) {
+            <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center">
+              <tedi-col width="1">
+                <p tedi-text modifiers="bold">{{ state }}</p>
+              </tedi-col>
+              <tedi-col width="5">
+                <tedi-form-field [size]="size">
+                  <label tedi-label [for]="state">Kuupäev ja kellaaeg</label>
+                  <tedi-date-time-field [inputId]="state" [size]="size" [placeholder]="placeholder" />
+                </tedi-form-field>
+              </tedi-col>
+            </tedi-row>
+          }
+          <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center">
+            <tedi-col width="1">
+              <p tedi-text modifiers="bold">Disabled</p>
+            </tedi-col>
+            <tedi-col width="5">
+              <tedi-form-field [size]="size">
+                <label tedi-label for="dtf-state-disabled">Kuupäev ja kellaaeg</label>
+                <tedi-date-time-field inputId="dtf-state-disabled" [formControl]="disabledControl" [size]="size" [placeholder]="placeholder" />
+              </tedi-form-field>
+            </tedi-col>
+          </tedi-row>
+          <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center">
+            <tedi-col width="1">
+              <p tedi-text modifiers="bold">Success</p>
+            </tedi-col>
+            <tedi-col width="5">
+              <tedi-form-field [size]="size">
+                <label tedi-label for="dtf-state-valid">Kuupäev ja kellaaeg</label>
+                <tedi-date-time-field inputId="dtf-state-valid" [size]="size" [placeholder]="placeholder" />
+                <tedi-feedback-text text="Tagasiside tekst" type="valid" />
+              </tedi-form-field>
+            </tedi-col>
+          </tedi-row>
+          <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center">
+            <tedi-col width="1">
+              <p tedi-text modifiers="bold">Error</p>
+            </tedi-col>
+            <tedi-col width="5">
+              <tedi-form-field [size]="size">
+                <label tedi-label for="dtf-state-error">Kuupäev ja kellaaeg</label>
+                <tedi-date-time-field inputId="dtf-state-error" [size]="size" [placeholder]="placeholder" />
+                <tedi-feedback-text text="Tagasiside tekst" type="error" />
+              </tedi-form-field>
+            </tedi-col>
+          </tedi-row>
         </tedi-row>
       `,
     };
+  },
+  parameters: {
+    pseudo: {
+      hover: "#Hover",
+      active: "#Active",
+      focusVisible: "#Focus",
+    },
   },
 };
 
@@ -305,6 +335,89 @@ export const MultiSteps: Story = {
   },
 };
 
+interface RangeExample {
+  id: string;
+  label: string;
+  numberOfMonths?: number;
+  availableTimes?: string[] | ((date: Date) => string[]);
+  useNativeTimePicker?: boolean;
+  layout?: "side-by-side" | "multi-step";
+}
+
+const rangeSlots = [
+  "08:00",
+  "08:30",
+  "09:00",
+  "09:30",
+  "10:00",
+  "10:30",
+  "11:00",
+  "11:30",
+  "13:00",
+  "14:30",
+  "15:30",
+  "16:00",
+  "17:30",
+  "18:30",
+  "20:30",
+];
+
+/** One range field per example, each overriding the story args it names. */
+const renderRangeExamples =
+  (examples: RangeExample[]): NonNullable<Story["render"]> =>
+  (args) => ({
+    props: {
+      ...args,
+      examples: examples.map((example) => ({
+        ...example,
+        control: new FormControl<DateTimeFieldValue>(null),
+      })),
+    },
+    template: `
+      <tedi-row [cols]="1" [gap]="5">
+        @for (example of examples; track example.id) {
+          <tedi-col>
+            <tedi-form-field [size]="size">
+              <label tedi-label [for]="example.id">{{ example.label }}</label>
+              <tedi-date-time-field
+                [inputId]="example.id"
+                [formControl]="example.control"
+                mode="range"
+                [layout]="example.layout ?? layout"
+                [numberOfMonths]="example.numberOfMonths ?? numberOfMonths"
+                [availableTimes]="example.availableTimes ?? availableTimes"
+                [useNativeTimePicker]="example.useNativeTimePicker ?? useNativeTimePicker"
+                [size]="size"
+                [placeholder]="placeholder"
+                [timeGridVariant]="timeGridVariant"
+                [minuteStep]="minuteStep"
+                [slotColumns]="slotColumns"
+                [rangeTimeLayout]="rangeTimeLayout"
+                [rangeTimeAutoSwitch]="rangeTimeAutoSwitch"
+                [autoAdvanceToTime]="autoAdvanceToTime"
+                [monthYearSelectType]="monthYearSelectType"
+                [localeCode]="localeCode"
+                [inputDisabled]="inputDisabled"
+                [readOnly]="readOnly"
+                [required]="required"
+                [clearable]="clearable"
+                [disablePast]="disablePast"
+                [disableFuture]="disableFuture"
+                [showOutsideDays]="showOutsideDays"
+                [modal]="modal"
+                [fullscreen]="fullscreen"
+              />
+            </tedi-form-field>
+          </tedi-col>
+        }
+      </tedi-row>
+    `,
+  });
+
+/**
+ * Both times stacked. With one month they sit beside the calendar from `md` up; with two they sit
+ * under their own month.
+ */
 export const Range: Story = {
   args: {
     mode: "range",
@@ -312,89 +425,32 @@ export const Range: Story = {
     layout: { xs: "multi-step", md: "side-by-side" },
     modal: "md",
   },
-  render: (args) => {
-    const examples = [
-      { id: "dtf-range-default", label: "Kaks kuud" },
-      { id: "dtf-range-one-month", label: "Üks kuu", numberOfMonths: 1 },
-      {
-        id: "dtf-range-slots",
-        label: "Etteantud ajad",
-        numberOfMonths: 1,
-        availableTimes: [
-          "08:00",
-          "08:30",
-          "09:00",
-          "09:30",
-          "10:00",
-          "10:30",
-          "11:00",
-          "11:30",
-          "13:00",
-          "14:30",
-          "15:30",
-          "16:00",
-          "17:30",
-          "18:30",
-          "20:30",
-        ],
-      },
-      {
-        id: "dtf-range-native",
-        label: "Natiivne kellaaja valik",
-        useNativeTimePicker: true,
-      },
-      {
-        id: "dtf-range-multi-step",
-        label: "Mitmesammuline kõigil ekraanidel",
-        layout: "multi-step",
-      },
-    ].map((example) => ({
-      ...example,
-      control: new FormControl<DateTimeFieldValue>(null),
-    }));
-    return {
-      props: { ...args, examples },
-      template: `
-        <tedi-row [cols]="1" [gap]="5">
-          @for (example of examples; track example.id) {
-            <tedi-col>
-              <tedi-form-field [size]="size">
-                <label tedi-label [for]="example.id">{{ example.label }}</label>
-                <tedi-date-time-field
-                  [inputId]="example.id"
-                  [formControl]="example.control"
-                  mode="range"
-                  [layout]="example.layout ?? layout"
-                  [numberOfMonths]="example.numberOfMonths ?? numberOfMonths"
-                  [availableTimes]="example.availableTimes ?? availableTimes"
-                  [useNativeTimePicker]="example.useNativeTimePicker ?? useNativeTimePicker"
-                  [size]="size"
-                  [placeholder]="placeholder"
-                  [timeGridVariant]="timeGridVariant"
-                  [minuteStep]="minuteStep"
-                  [slotColumns]="slotColumns"
-                  [rangeTimeLayout]="rangeTimeLayout"
-                  [rangeTimeAutoSwitch]="rangeTimeAutoSwitch"
-                  [autoAdvanceToTime]="autoAdvanceToTime"
-                  [monthYearSelectType]="monthYearSelectType"
-                  [localeCode]="localeCode"
-                  [inputDisabled]="inputDisabled"
-                  [readOnly]="readOnly"
-                  [required]="required"
-                  [clearable]="clearable"
-                  [disablePast]="disablePast"
-                  [disableFuture]="disableFuture"
-                  [showOutsideDays]="showOutsideDays"
-                  [modal]="modal"
-                  [fullscreen]="fullscreen"
-                />
-              </tedi-form-field>
-            </tedi-col>
-          }
-        </tedi-row>
-      `,
-    };
-  },
+  render: renderRangeExamples([
+    { id: "dtf-range-default", label: "Kaks kuud", numberOfMonths: 2 },
+    { id: "dtf-range-one-month", label: "Üks kuu", numberOfMonths: 1 },
+    {
+      id: "dtf-range-slots-two-months",
+      label: "Etteantud ajad, kaks kuud",
+      numberOfMonths: 2,
+      availableTimes: rangeSlots,
+    },
+    {
+      id: "dtf-range-slots",
+      label: "Etteantud ajad, üks kuu",
+      numberOfMonths: 1,
+      availableTimes: rangeSlots,
+    },
+    {
+      id: "dtf-range-native",
+      label: "Natiivne kellaaja valik",
+      useNativeTimePicker: true,
+    },
+    {
+      id: "dtf-range-multi-step",
+      label: "Mitmesammuline kõigil ekraanidel",
+      layout: "multi-step",
+    },
+  ]),
 };
 
 const quarterHourSlots = (fromHour: number, toHour: number) =>
@@ -416,18 +472,32 @@ const openingHours: [number, number][] = [
   [10, 14],
 ];
 
+const openingHourSlots = (date: Date) =>
+  quarterHourSlots(...openingHours[date.getDay()]);
+
+/** One slot grid behind start/end tabs. Needs `availableTimes`. */
 export const RangeWithButtonGroup: Story = {
   args: {
-    inputId: "date-time-range-button-group",
-    label: "Broneeringu aeg",
     mode: "range",
     placeholder: "pp.kk.aaaa tt:mm – pp.kk.aaaa tt:mm",
     layout: { xs: "multi-step", md: "side-by-side" },
     modal: "md",
     rangeTimeLayout: "button-group",
-    availableTimes: (date: Date) =>
-      quarterHourSlots(...openingHours[date.getDay()]),
   },
+  render: renderRangeExamples([
+    {
+      id: "dtf-range-group-two-months",
+      label: "Kaks kuud",
+      numberOfMonths: 2,
+      availableTimes: openingHourSlots,
+    },
+    {
+      id: "dtf-range-group-one-month",
+      label: "Üks kuu",
+      numberOfMonths: 1,
+      availableTimes: openingHourSlots,
+    },
+  ]),
 };
 
 /**

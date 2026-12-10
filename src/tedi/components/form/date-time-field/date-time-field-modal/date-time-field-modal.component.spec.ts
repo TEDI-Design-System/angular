@@ -25,6 +25,7 @@ function makeData(
 ): DateTimeFieldModalData {
   return {
     value: null,
+    pendingTimes: {},
     currentMonth: new Date(2026, 4, 1),
     mode: "single",
     selectionLevel: "days",
@@ -195,7 +196,7 @@ describe("DateTimeFieldModalComponent", () => {
     expect(v.getMinutes()).toBe(45);
   });
 
-  it("snaps to the first slot when the existing time is unavailable", () => {
+  it("leaves the time to be picked when the new day doesn't offer the existing one", () => {
     setup(
       makeData({
         value: new Date(2026, 4, 14, 23, 0),
@@ -204,9 +205,34 @@ describe("DateTimeFieldModalComponent", () => {
     );
     stubCalendar(new Date(2026, 4, 20));
     component.handleCalendarSelect();
-    const v = component.draft() as Date;
-    expect(v.getHours()).toBe(9);
-    expect(v.getMinutes()).toBe(30);
+    expect((component.draft() as Date).getDate()).toBe(20);
+    expect(component.singleTime()).toBeNull();
+    expect(component.pendingTimes()).toEqual({ single: true });
+  });
+
+  it("confirms only once the picked date has a time", () => {
+    setup();
+    stubCalendar(new Date(2026, 4, 20));
+    component.handleCalendarSelect();
+    expect(component.canConfirm()).toBe(false);
+    component.confirm();
+    expect(close).not.toHaveBeenCalled();
+
+    component.handleTimeSelect("10:00");
+    expect(component.canConfirm()).toBe(true);
+    component.confirm();
+    expect(close).toHaveBeenCalledWith(component.draft());
+  });
+
+  it("starts from the field's unfinished pick", () => {
+    setup(
+      makeData({
+        value: new Date(2026, 4, 20),
+        pendingTimes: { single: true },
+      }),
+    );
+    expect(component.singleTime()).toBeNull();
+    expect(component.canConfirm()).toBe(false);
   });
 
   it("ignores empty time selections", () => {

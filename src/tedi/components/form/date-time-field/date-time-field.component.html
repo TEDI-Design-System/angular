@@ -57,36 +57,19 @@
             "
             [style.--_tedi-date-time-field-step-width]="dateStepWidth()"
           >
+            <header
+              class="tedi-date-time-field__time-header tedi-date-time-field__time-header--range"
+            >
+              <ng-container [ngTemplateOutlet]="backButtonTpl" />
+            </header>
             <div class="tedi-date-time-field__range-times">
               <ng-container [ngTemplateOutlet]="rangeEndsTpl" />
-            </div>
-            <div class="tedi-date-time-field__time-footer">
-              <button
-                tedi-button
-                type="button"
-                variant="neutral"
-                size="small"
-                (click)="goToDateStep()"
-              >
-                <tedi-icon name="arrow_back" [size]="18" color="inherit" />
-                {{ backLabel() ?? ("date-time-field.back" | tediTranslate) }}
-              </button>
             </div>
           </div>
         } @else {
           <div #timeStep class="tedi-date-time-field__time-step">
             <header class="tedi-date-time-field__time-header">
-              <button
-                tedi-button
-                type="button"
-                variant="neutral"
-                size="small"
-                class="tedi-date-time-field__time-back"
-                (click)="goToDateStep()"
-              >
-                <tedi-icon name="arrow_back" [size]="18" color="inherit" />
-                {{ backLabel() ?? ("date-time-field.back" | tediTranslate) }}
-              </button>
+              <ng-container [ngTemplateOutlet]="backButtonTpl" />
               <span class="tedi-date-time-field__time-date">{{
                 shortSelectedDate()
               }}</span>
@@ -172,6 +155,20 @@
   </tedi-calendar>
 </ng-template>
 
+<ng-template #backButtonTpl>
+  <button
+    tedi-button
+    type="button"
+    variant="neutral"
+    size="small"
+    class="tedi-date-time-field__time-back"
+    (click)="goToDateStep()"
+  >
+    <tedi-icon name="arrow_back" [size]="18" color="inherit" />
+    {{ backLabel() ?? ("date-time-field.back" | tediTranslate) }}
+  </button>
+</ng-template>
+
 <ng-template #footerTpl>
   <button
     tedi-button
@@ -207,7 +204,7 @@
       [variant]="singleAvailableTimes()?.length ? 'slots' : 'scroll'"
       [timeSlots]="singleAvailableTimes() ?? []"
       [showSlotIndicator]="resolvedGridVariant() === 'radio'"
-      [columns]="slotColumns()"
+      [columns]="slotColumnsResolved()"
       [minuteStep]="minuteStep()"
       [trapFocus]="true"
       (pointerdown)="setSlotPickSource(true)"
@@ -288,7 +285,12 @@
   let-shortDate="shortDate"
 >
   <div class="tedi-date-time-field__split-time">
-    <div class="tedi-date-time-field__range-time-header">
+    <div
+      class="tedi-date-time-field__range-time-header"
+      [class.tedi-date-time-field__range-time-header--centered]="
+        !dateLabel && !nativeRangeTimes()
+      "
+    >
       <span class="tedi-date-time-field__split-heading">{{ heading }}</span>
       @if (dateLabel && !nativeRangeTimes()) {
         <span class="tedi-date-time-field__range-date">{{ dateLabel }}</span>
@@ -324,7 +326,7 @@
       variant="slots"
       [timeSlots]="slots"
       [showSlotIndicator]="resolvedGridVariant() === 'radio'"
-      [columns]="slotColumns()"
+      [columns]="slotColumnsResolved()"
       [minuteStep]="minuteStep()"
       [trapFocus]="true"
       (pointerdown)="setSlotPickSource(true)"

@@ -44,11 +44,14 @@ import {
   combineDateTime,
   DateTimeFieldAvailableTimes,
   DayAvailabilityInput,
-  getTimeOf,
+  EMPTY_TIME,
+  isComplete,
   MonthPredicate,
+  PendingTimes,
   RangeEnd,
   RangeParts,
   resolveAvailableTimes,
+  timeOf,
   toRangeParts,
   toSingle,
   YearPredicate,
@@ -57,6 +60,7 @@ import { DateTimeFieldRangeSwitchComponent } from "../date-time-field-range-swit
 
 export interface DateTimeFieldModalData {
   value: DateTimeFieldValue;
+  pendingTimes: PendingTimes;
   currentMonth: Date;
   mode: DateTimeFieldMode;
   selectionLevel: CalendarView;
@@ -117,6 +121,7 @@ export class DateTimeFieldModalComponent {
   readonly content = viewChild("content", { read: ElementRef<HTMLElement> });
 
   readonly draft = signal<DateTimeFieldValue>(this.data.value);
+  readonly pendingTimes = signal<PendingTimes>(this.data.pendingTimes);
   readonly month = signal<Date>(this.data.currentMonth);
 
   readonly isRange = this.data.mode === "range";
@@ -125,7 +130,8 @@ export class DateTimeFieldModalComponent {
   readonly wideStep = this.isRange && this.data.numberOfMonths > 1;
   readonly step = signal<DateTimeFieldStep>("date");
   readonly dateStepWidth = signal<string | null>(null);
-  readonly rangeSwitch = this.data.rangeTimeLayout === "button-group";
+  readonly rangeSwitch =
+    this.data.rangeTimeLayout === "button-group" && !!this.data.availableTimes;
   readonly activeRangeEnd = signal<RangeEnd>("from");
   readonly rangePanelId = inject(_IdGenerator).getId(
     "tedi-date-time-field-modal-range-time-",
@@ -139,19 +145,28 @@ export class DateTimeFieldModalComponent {
   readonly canAdvance = computed(() =>
     this.isRange ? !!this.rangeValue().to : !!this.singleValue(),
   );
+  readonly canConfirm = computed(
+    () => !this.draft() || isComplete(this.draft(), this.pendingTimes()),
+  );
 
   readonly singleValue = computed(() => toSingle(this.draft()));
   readonly rangeValue = computed<RangeParts>(() => toRangeParts(this.draft()));
 
-  readonly singleTime = computed(() => getTimeOf(this.singleValue()));
-  readonly fromTime = computed(() => getTimeOf(this.rangeValue().from));
-  readonly toTime = computed(() => getTimeOf(this.rangeValue().to));
+  readonly singleTime = computed(() =>
+    timeOf(this.singleValue(), this.pendingTimes().single),
+  );
+  readonly fromTime = computed(() =>
+    timeOf(this.rangeValue().from, this.pendingTimes().from),
+  );
+  readonly toTime = computed(() =>
+    timeOf(this.rangeValue().to, this.pendingTimes().to),
+  );
 
   readonly fromDateLabel = computed(() =>
-    this.formatRangeEnd(this.rangeValue().from),
+    this.formatRangeEnd(this.rangeValue().from, this.fromTime()),
   );
   readonly toDateLabel = computed(() =>
-    this.formatRangeEnd(this.rangeValue().to),
+    this.formatRangeEnd(this.rangeValue().to, this.toTime()),
   );
 
   readonly singleSlots = computed(() =>
@@ -176,6 +191,7 @@ export class DateTimeFieldModalComponent {
   );
 
   confirm(): void {
+    if (!this.canConfirm()) return;
     this.ref.close(this.draft());
   }
 
@@ -194,14 +210,15 @@ export class DateTimeFieldModalComponent {
   handleCalendarSelect(): void {
     const calendar = this.calendar();
     if (!calendar) return;
-    this.draft.set(
-      combineCalendarSelection(
-        calendar.value() as Date | RangeParts | null,
-        this.isRange,
-        this.draft(),
-        this.data.availableTimes,
-      ) as DateTimeFieldValue,
+    const { value, pending } = combineCalendarSelection(
+      calendar.value() as Date | RangeParts | null,
+      this.isRange,
+      this.draft(),
+      this.pendingTimes(),
+      this.data.availableTimes,
     );
+    this.draft.set(value as DateTimeFieldValue);
+    this.pendingTimes.set(pending);
     if (!this.rangeValue().to) this.activeRangeEnd.set("from");
     if (this.multiStep && this.data.autoAdvanceToTime && this.canAdvance()) {
       this.goToTimeStep();
@@ -229,6 +246,7 @@ export class DateTimeFieldModalComponent {
     if (!time) return;
     const base = this.singleValue() ?? new Date();
     this.draft.set(combineDateTime(base, time));
+    this.pendingTimes.set({});
   }
 
   handleRangeTimeSelect(kind: RangeEnd, time: string | null): void {
@@ -236,6 +254,7 @@ export class DateTimeFieldModalComponent {
     this.draft.set(
       applyRangeTime(kind, time, this.rangeValue(), new Date()) as DateRange,
     );
+    this.pendingTimes.update((pending) => ({ ...pending, [kind]: false }));
   }
 
   // Radio arrow keys select as they move, so only a pointer pick counts as
@@ -288,9 +307,9 @@ export class DateTimeFieldModalComponent {
     return date ? this.shortDateFormatter.format(date) : "";
   }
 
-  private formatRangeEnd(date: Date | undefined): string {
+  private formatRangeEnd(date: Date | undefined, time: string | null): string {
     return date
-      ? `${this.shortDateFormatter.format(date)} - ${getTimeOf(date)}`
+      ? `${this.shortDateFormatter.format(date)} ${time ?? EMPTY_TIME}`
       : "";
   }
 }

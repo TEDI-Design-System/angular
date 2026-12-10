@@ -98,10 +98,6 @@
         padding-top: 0;
         border-top: none;
       }
-
-      .tedi-date-time-field-modal__time + .tedi-date-time-field-modal__time {
-        border-top: var(--tedi-borders-01) solid var(--general-border-primary);
-      }
     }
   }
 
@@ -161,6 +157,11 @@
     padding-bottom: var(--card-padding-xs);
   }
 
+  // Before a date is picked there is no date to sit opposite the heading.
+  &__time-header--centered {
+    justify-content: center;
+  }
+
   &__time-header &__heading {
     padding: 0;
   }
@@ -209,7 +210,7 @@
 
   // See date-time-field.component.scss `&__overlay .tedi-time-picker__grid`.
   .tedi-time-picker__grid {
-    --_tedi-date-time-field-slot-min-width: var(--tedi-dimensions-21);
+    --_tedi-date-time-field-slot-min-width: var(--tedi-dimensions-19);
     --_tedi-date-time-field-slot-max-columns: var(
       --tedi-time-picker-grid-columns
     );

@@ -11,6 +11,7 @@ import {
   inject,
   Injector,
   input,
+  linkedSignal,
   model,
   OnInit,
   output,
@@ -69,12 +70,16 @@ import {
   combineDateTime,
   DateTimeFieldAvailableTimes,
   DayAvailabilityInput,
+  EMPTY_TIME,
   getTimeOf,
+  isComplete,
   MonthPredicate,
   pad,
+  PendingTimes,
   RangeEnd,
   RangeParts,
   resolveAvailableTimes,
+  timeOf,
   toRangeParts,
   toSingle,
   YearPredicate,
@@ -165,7 +170,9 @@ export class DateTimeFieldComponent
   readonly inputId = input.required<string>();
   /**
    * The selected value (two-way / `ControlValueAccessor`). `single` → `Date | null`,
-   * `range` → `{ from, to }` where each end carries its own time.
+   * `range` → `{ from, to }` where each end carries its own time. Set only once every end has
+   * both a date and a time: a partial range or a date still waiting for its time stays in the
+   * picker and is dropped when the picker closes.
    */
   readonly value = model<DateTimeFieldValue>(null);
   /** Selection mode. `single` picks one date+time, `range` builds a `{ from, to }` pair. */
@@ -205,10 +212,15 @@ export class DateTimeFieldComponent
   );
   /** Minute interval for the scroll-wheel and the native inputs' `step`. Ignored when `availableTimes` is set. */
   readonly minuteStep = input<number>(1);
-  /** Maximum number of columns in the slot grid; fewer fit when the panel is narrower. */
-  readonly slotColumns = input<number>(4);
+  /**
+   * Maximum number of columns in the slot grid; fewer fit when the panel is narrower. Defaults to
+   * 9 when `button-group` slots span two months, 4 otherwise.
+   */
+  readonly slotColumns = input<number | undefined>(undefined);
   /**
    * Range-mode time layout: both pickers stacked, or one at a time behind start/end tabs.
+   * `button-group` needs `availableTimes`; with the scroll-wheel or native input it falls back to
+   * `stacked`.
    * @default stacked
    */
   readonly rangeTimeLayout = input<DateTimeFieldRangeTimeLayout>("stacked");
@@ -333,6 +345,16 @@ export class DateTimeFieldComponent
   readonly overlayMaxHeight = signal<number | null>(null);
   readonly dateStepWidth = signal<string | null>(null);
   readonly activeRangeEnd = signal<RangeEnd>("from");
+
+  /**
+   * What the picker shows: `value`, plus any pick that is still missing its time. It is emitted
+   * only once complete, and falls back to `value` whenever `value` changes or the picker closes.
+   */
+  readonly draft = linkedSignal<DateTimeFieldValue>(() => this.value());
+  readonly pendingTimes = linkedSignal<DateTimeFieldValue, PendingTimes>({
+    source: this.value,
+    computation: () => ({}),
+  });
 
   readonly overlayPositions = computed<ConnectedPosition[]>(() => [
     {
@@ -492,18 +514,24 @@ export class DateTimeFieldComponent
       : 1,
   );
 
-  readonly singleValue = computed(() => toSingle(this.value()));
-  readonly rangeValue = computed<RangeParts>(() => toRangeParts(this.value()));
+  readonly singleValue = computed(() => toSingle(this.draft()));
+  readonly rangeValue = computed<RangeParts>(() => toRangeParts(this.draft()));
 
-  readonly singleTime = computed(() => getTimeOf(this.singleValue()));
-  readonly fromTime = computed(() => getTimeOf(this.rangeValue().from));
-  readonly toTime = computed(() => getTimeOf(this.rangeValue().to));
+  readonly singleTime = computed(() =>
+    timeOf(this.singleValue(), this.pendingTimes().single),
+  );
+  readonly fromTime = computed(() =>
+    timeOf(this.rangeValue().from, this.pendingTimes().from),
+  );
+  readonly toTime = computed(() =>
+    timeOf(this.rangeValue().to, this.pendingTimes().to),
+  );
 
   readonly fromDateLabel = computed(() =>
-    this.formatRangeEnd(this.rangeValue().from),
+    this.formatRangeEnd(this.rangeValue().from, this.fromTime()),
   );
   readonly toDateLabel = computed(() =>
-    this.formatRangeEnd(this.rangeValue().to),
+    this.formatRangeEnd(this.rangeValue().to, this.toTime()),
   );
 
   readonly singleAvailableTimes = computed(() =>
@@ -522,7 +550,7 @@ export class DateTimeFieldComponent
 
   readonly nativeIsoValue = computed(() => {
     if (!this.useNativePickerEffective()) return "";
-    const v = this.singleValue();
+    const v = toSingle(this.value());
     return v ? `${toNativeDate(v)}T${getTimeOf(v)}` : "";
   });
 
@@ -589,7 +617,12 @@ export class DateTimeFieldComponent
   );
 
   readonly rangeSwitch = computed(
-    () => this.rangeTimeLayout() === "button-group",
+    () => this.rangeTimeLayout() === "button-group" && !!this.availableTimes(),
+  );
+  readonly slotColumnsResolved = computed(
+    () =>
+      this.slotColumns() ??
+      (this.rangeSwitch() && this.numberOfMonthsResolved() > 1 ? 9 : 4),
   );
   readonly rangePanelId = computed(() => `${this.inputId()}-range-time`);
 
@@ -644,6 +677,7 @@ export class DateTimeFieldComponent
         this.modalRef = null;
         this.overlayOpen.set(false);
         this.step.set("date");
+        this.discardDraft();
       });
     });
   }
@@ -694,6 +728,7 @@ export class DateTimeFieldComponent
     if (this.overlayOpen()) {
       this.overlayOpen.set(false);
       this.step.set("date");
+      this.discardDraft();
       this.onTouched();
     } else {
       this.activeRangeEnd.set("from");
@@ -718,21 +753,21 @@ export class DateTimeFieldComponent
 
     const parsed = this.parseDateTimeText(value);
     if (!parsed) return;
-    if (matchAny(parsed, this.resolvedDisabledMatchers())) return;
-    this.commitValue(parsed);
+    if (matchAny(parsed.date, this.resolvedDisabledMatchers())) return;
+    this.updateDraft(parsed.date, parsed.pending ? { single: true } : {});
   }
 
   handleCalendarSelect(): void {
     const calendar = this.calendar();
     if (!calendar) return;
-    this.commitValue(
-      combineCalendarSelection(
-        calendar.value() as Date | RangeParts | null,
-        this.mode() === "range",
-        this.value(),
-        this.availableTimes(),
-      ) as DateTimeFieldValue,
+    const { value, pending } = combineCalendarSelection(
+      calendar.value() as Date | RangeParts | null,
+      this.mode() === "range",
+      this.draft(),
+      this.pendingTimes(),
+      this.availableTimes(),
     );
+    this.updateDraft(value as DateTimeFieldValue, pending);
     if (!this.rangeValue().to) this.activeRangeEnd.set("from");
     const picked =
       this.mode() === "range" ? !!this.rangeValue().to : !!this.singleValue();
@@ -755,7 +790,7 @@ export class DateTimeFieldComponent
   handleTimeSelect(time: string | null): void {
     if (!time) return;
     const baseDate = this.singleValue() ?? new Date();
-    this.commitValue(combineDateTime(baseDate, time));
+    this.updateDraft(combineDateTime(baseDate, time), {});
     if (this.takePointerPick() && this.closesOnSlotPick(baseDate)) {
       this.closeOverlay();
     }
@@ -773,7 +808,7 @@ export class DateTimeFieldComponent
     const baseDate = this.singleValue() ?? new Date();
     if (!this.closesOnSlotPick(baseDate)) return;
     event.preventDefault();
-    this.commitValue(combineDateTime(baseDate, slot));
+    this.updateDraft(combineDateTime(baseDate, slot), {});
     this.closeOverlay();
   }
 
@@ -786,8 +821,9 @@ export class DateTimeFieldComponent
 
   handleRangeTimeSelect(kind: RangeEnd, time: string | null): void {
     if (!time) return;
-    this.commitValue(
+    this.updateDraft(
       applyRangeTime(kind, time, this.rangeValue(), new Date()) as DateRange,
+      { ...this.pendingTimes(), [kind]: false },
     );
   }
 
@@ -854,6 +890,7 @@ export class DateTimeFieldComponent
     if (!this.overlayOpen()) return;
     this.overlayOpen.set(false);
     this.step.set("date");
+    this.discardDraft();
     this.onTouched();
     this.focusIconButton();
   }
@@ -865,6 +902,7 @@ export class DateTimeFieldComponent
     if (target && host.contains(target)) return;
     this.overlayOpen.set(false);
     this.step.set("date");
+    this.discardDraft();
     this.onTouched();
   }
 
@@ -934,7 +972,8 @@ export class DateTimeFieldComponent
   private openModal(): void {
     this.overlayOpen.set(true);
     const data: DateTimeFieldModalData = {
-      value: this.value(),
+      value: this.draft(),
+      pendingTimes: this.pendingTimes(),
       currentMonth: this.currentMonth(),
       mode: this.mode(),
       selectionLevel: this.selectionLevel(),
@@ -950,7 +989,7 @@ export class DateTimeFieldComponent
       shouldDisableMonth: this.shouldDisableMonth(),
       shouldDisableYear: this.shouldDisableYear(),
       minuteStep: this.minuteStep(),
-      slotColumns: this.slotColumns(),
+      slotColumns: this.slotColumnsResolved(),
       layout: this.resolvedLayout(),
       gridVariant: this.timeGridVariant() ?? "button",
       useNativeTimeInput: this.useNativeTimeInput,
@@ -987,7 +1026,10 @@ export class DateTimeFieldComponent
       this.modalRef = null;
       this.overlayOpen.set(false);
       this.onTouched();
-      if (result === undefined) return;
+      if (result === undefined) {
+        this.discardDraft();
+        return;
+      }
       this.commitValue(result);
     });
   }
@@ -1015,7 +1057,10 @@ export class DateTimeFieldComponent
     this.commitValue(parsed);
   }
 
-  private parseDateTimeText(value: string): Date | undefined {
+  // A date typed without a time takes the current time, or waits for one in the picker.
+  private parseDateTimeText(
+    value: string,
+  ): { date: Date; pending: boolean } | undefined {
     const input = value.trim();
     const timeMatch = input.match(/^(.*?)[\sT]+(\d{1,2}):(\d{2})$/);
     if (timeMatch) {
@@ -1024,14 +1069,40 @@ export class DateTimeFieldComponent
       const hour = Number(timeMatch[2]);
       const minute = Number(timeMatch[3]);
       if (hour > 23 || minute > 59) return undefined;
-      return combineDateTime(datePart, `${hour}:${minute}`);
+      return {
+        date: combineDateTime(datePart, `${hour}:${minute}`),
+        pending: false,
+      };
     }
     const dateOnly = parseLocaleDate(input, this.localeCode());
     if (!dateOnly) return undefined;
-    return combineDateTime(dateOnly, getTimeOf(this.singleValue()));
+    const time = this.singleTime();
+    return {
+      date: combineDateTime(dateOnly, time ?? "00:00"),
+      pending: !time,
+    };
+  }
+
+  /** Shows `next` in the picker, and emits it once nothing in it is missing a time. */
+  private updateDraft(next: DateTimeFieldValue, pending: PendingTimes): void {
+    if (!next || isComplete(next, pending)) {
+      this.commitValue(next);
+      return;
+    }
+    this.draft.set(next);
+    this.pendingTimes.set(pending);
+    const anchor = this.deriveAnchor(next);
+    if (anchor) this.currentMonth.set(startOfMonth(anchor));
+  }
+
+  private discardDraft(): void {
+    this.draft.set(this.value());
+    this.pendingTimes.set({});
   }
 
   private commitValue(next: DateTimeFieldValue): void {
+    this.draft.set(next);
+    this.pendingTimes.set({});
     this.value.set(next);
     this.onChange(next);
     this.onTouched();
@@ -1055,9 +1126,9 @@ export class DateTimeFieldComponent
     return date ? this.shortDateFormatter().format(date) : "";
   }
 
-  private formatRangeEnd(date: Date | undefined): string {
+  private formatRangeEnd(date: Date | undefined, time: string | null): string {
     return date
-      ? `${this.shortDateFormatter().format(date)} - ${getTimeOf(date)}`
+      ? `${this.shortDateFormatter().format(date)} ${time ?? EMPTY_TIME}`
       : "";
   }
 

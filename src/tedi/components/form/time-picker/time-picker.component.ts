@@ -75,6 +75,7 @@ type WheelType = "hour" | "minute";
     "[class.tedi-time-picker--dropdown]": "variant() === 'dropdown'",
     "[class.tedi-time-picker--disabled]": "isDisabled()",
     "[class.tedi-time-picker--bordered]": "border()",
+    "[class.tedi-time-picker--empty]": "!safeValue()",
   },
   providers: [
     {
@@ -174,7 +175,7 @@ export class TimePickerComponent
    * row. The `value` model itself is left untouched — consumers using
    * reactive forms can still see their invalid state.
    */
-  private readonly safeValue = computed(() => {
+  protected readonly safeValue = computed(() => {
     const v = this.value()?.trim();
     return v && isValidTime(v) ? v : null;
   });

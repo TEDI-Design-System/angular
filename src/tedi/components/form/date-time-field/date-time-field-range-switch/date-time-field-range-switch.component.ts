@@ -8,7 +8,7 @@ import {
 import { ButtonGroupComponent } from "../../../buttons/button-group/button-group.component";
 import { ButtonGroupButtonDirective } from "../../../buttons/button-group/button-group-button/button-group-button.directive";
 import { TediTranslationPipe } from "../../../../services/translation/translation.pipe";
-import { RangeEnd } from "../date-time-field.util";
+import { EMPTY_TIME, RangeEnd } from "../date-time-field.util";
 
 /**
  * Internal to `tedi-date-time-field`: the range-mode summary of both ends plus
@@ -32,14 +32,36 @@ import { RangeEnd } from "../date-time-field.util";
 export class DateTimeFieldRangeSwitchComponent {
   /** Formatted start date, empty when unset. */
   readonly fromDate = input<string>("");
-  readonly fromTime = input<string>("");
+  /** Start time, `null` while it is still to be picked. */
+  readonly fromTime = input<string | null>(null);
   /** Formatted end date, empty when unset. */
   readonly toDate = input<string>("");
-  readonly toTime = input<string>("");
+  /** End time, `null` while it is still to be picked. */
+  readonly toTime = input<string | null>(null);
   readonly panelId = input.required<string>();
   readonly active = model<RangeEnd>("from");
 
   readonly ends: RangeEnd[] = ["from", "to"];
+
+  summaryId(end: RangeEnd): string {
+    return `${this.panelId()}-${end}-summary`;
+  }
+
+  /** `date time` for one end, empty until its date is picked. */
+  summary(end: RangeEnd): string {
+    const date = end === "from" ? this.fromDate() : this.toDate();
+    if (!date) return "";
+    const time = end === "from" ? this.fromTime() : this.toTime();
+    return `${date} ${time ?? EMPTY_TIME}`;
+  }
+
+  /** `summary` with the unpicked time spelled out, for the tab's description. */
+  spokenSummary(end: RangeEnd, notPicked: string): string {
+    const date = end === "from" ? this.fromDate() : this.toDate();
+    if (!date) return "";
+    const time = end === "from" ? this.fromTime() : this.toTime();
+    return `${date} ${time ?? notPicked}`;
+  }
 
   tabId(end: RangeEnd): string {
     return `${this.panelId()}-${end}-tab`;

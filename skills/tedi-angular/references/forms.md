@@ -208,7 +208,11 @@ on each end).
 
 `layout` picks how the two halves are arranged: `"side-by-side"` (default) shows the calendar and
 the time picker together, `"multi-step"` asks for the date first and then advances to a separate
-time step. `range` always renders side by side.
+time step.
+
+The form control only receives complete values. A date picked without its time, or a range whose
+end or times are still missing, is held in the picker (the missing time reads `--:--`) and dropped
+if the picker closes first, so don't expect partial ranges or a midnight default.
 
 Set `availableTimes` — a `string[]` of `HH:mm` values, or a `(date: Date) => string[]` for
 per-date slots — to replace the scroll wheel with a grid of predefined slots; `timeGridVariant`

@@ -1583,6 +1583,14 @@ export const translationsMap = {
     en: "Time to set",
     ru: "Устанавливаемое время",
   },
+  "date-time-field.time-not-picked": {
+    description:
+      "Read by screen readers in place of the --:-- shown for a date-time field range end whose time is not picked yet.",
+    components: ["DateTimeField"],
+    et: "kellaaeg valimata",
+    en: "time not selected",
+    ru: "время не выбрано",
+  },
   "date-time-field.range-end-active": {
     description:
       "Announced when picking a start time slot switches the date-time field range picker to the end time.",

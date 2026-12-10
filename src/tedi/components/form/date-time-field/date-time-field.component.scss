@@ -111,7 +111,7 @@
   // its minimum (wider with the radio indicator). The grid's own padding is dropped:
   // `&__split-time` already provides it.
   &__overlay .tedi-time-picker__grid {
-    --_tedi-date-time-field-slot-min-width: var(--tedi-dimensions-21);
+    --_tedi-date-time-field-slot-min-width: var(--tedi-dimensions-19);
     --_tedi-date-time-field-slot-max-columns: var(
       --tedi-time-picker-grid-columns
     );
@@ -176,10 +176,6 @@
         flex: 0 0 var(--tedi-containers-03);
         flex-direction: column;
       }
-
-      .tedi-date-time-field__split-time + .tedi-date-time-field__split-time {
-        border-top: var(--tedi-borders-01) solid var(--general-border-primary);
-      }
     }
   }
 
@@ -233,6 +229,11 @@
     padding-bottom: var(--card-padding-xs);
   }
 
+  // Before a date is picked there is no date to sit opposite the heading.
+  &__range-time-header--centered {
+    justify-content: center;
+  }
+
   &__range-time-header &__split-heading {
     padding: 0;
   }
@@ -258,6 +259,11 @@
     align-items: center;
     justify-content: space-between;
     padding: var(--card-padding-md-default);
+  }
+
+  // The range headings below bring their own top spacing.
+  &__time-header--range {
+    padding-bottom: 0;
   }
 
   &__time-back {
@@ -296,13 +302,6 @@
     }
   }
 
-  &__time-footer {
-    display: flex;
-    padding-top: var(--layout-grid-gutters-08);
-    margin: 0 var(--card-padding-md-default) var(--card-padding-xs);
-    border-top: var(--tedi-borders-01) solid var(--general-border-primary);
-  }
-
   &__time-step > .tedi-time-picker {
     padding: 0 var(--card-padding-md-default) var(--card-padding-md-default);
   }
@@ -315,5 +314,20 @@
   &__select-time-wrapper {
     display: flex;
     justify-content: center;
+  }
+}
+
+// With no time picked the wheel shows no selection band until a column has
+// keyboard focus (where the band marks the row Enter would pick).
+.tedi-date-time-field__overlay,
+.tedi-date-time-field-modal {
+  .tedi-time-picker--empty .tedi-time-picker__columns:not(:has(:focus-visible)) {
+    &::after {
+      content: none;
+    }
+
+    .tedi-time-picker__item--selected {
+      color: inherit;
+    }
   }
 }

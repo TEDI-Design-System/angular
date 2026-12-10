@@ -1,22 +1,22 @@
 @if (fromDate() || toDate()) {
-  <div class="tedi-date-time-field-range-switch__summary">
-    <span class="tedi-date-time-field-range-switch__end">
-      @if (fromDate()) {
-        {{ fromDate() }}
-        <strong class="tedi-date-time-field-range-switch__time">{{
-          fromTime()
-        }}</strong>
-      }
-    </span>
-    <span class="tedi-date-time-field-range-switch__end">
-      @if (toDate()) {
-        {{ toDate() }}
-        <strong class="tedi-date-time-field-range-switch__time">{{
-          toTime()
-        }}</strong>
-      }
-    </span>
+  <!-- Each tab is described by its end's date and time instead; hidden here so it isn't read twice. -->
+  <div class="tedi-date-time-field-range-switch__summary" aria-hidden="true">
+    @for (end of ends; track end) {
+      <span
+        class="tedi-date-time-field-range-switch__end"
+        [class.tedi-date-time-field-range-switch__end--active]="
+          active() === end
+        "
+      >
+        {{ summary(end) }}
+      </span>
+    }
   </div>
+}
+@for (end of ends; track end) {
+  <span class="sr-only" [id]="summaryId(end)">{{
+    spokenSummary(end, "date-time-field.time-not-picked" | tediTranslate)
+  }}</span>
 }
 <tedi-button-group
   class="tedi-date-time-field-range-switch__group"
@@ -34,6 +34,7 @@
       [id]="tabId(end)"
       [value]="end"
       [controls]="panelId()"
+      [attr.aria-describedby]="summary(end) ? summaryId(end) : null"
       [label]="
         (end === 'from'
           ? 'date-time-field.time-heading-from'

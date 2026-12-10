@@ -17,6 +17,9 @@ export const toRangeParts = (
   value: Date | RangeParts | null | undefined,
 ): RangeParts => (!value || value instanceof Date ? {} : value);
 
+/** Shown in place of a time that is still to be picked. */
+export const EMPTY_TIME = "--:--";
+
 export const pad = (n: number): string => String(n).padStart(2, "0");
 
 export const getTimeOf = (d: Date | undefined | null): string =>
@@ -40,61 +43,87 @@ export const resolveAvailableTimes = (
   return availableTimes;
 };
 
-/** Keep `previousTime` if it's still an offered slot (or no slots constrain it); otherwise snap to the first slot. */
-const pickTimeForDate = (
-  slots: string[] | undefined,
-  previousTime: string,
-): string =>
-  !slots || slots.length === 0 || slots.includes(previousTime)
-    ? previousTime
-    : slots[0];
+/** Ends whose date is picked but whose time isn't yet; such a value is kept in the picker and not emitted. */
+export type PendingTimes = Partial<Record<"single" | RangeEnd, boolean>>;
+
+/** `date`'s time, or `null` while there is no date or its time is still to be picked. */
+export const timeOf = (
+  date: Date | null | undefined,
+  pending?: boolean,
+): string | null => (date && !pending ? getTimeOf(date) : null);
+
+/** Whether every picked end has a date and a time, so the value can be emitted. */
+export const isComplete = (
+  value: Date | RangeParts | null,
+  pending: PendingTimes,
+): boolean => {
+  if (value instanceof Date) return !pending.single;
+  const range = toRangeParts(value);
+  return !!range.from && !!range.to && !pending.from && !pending.to;
+};
 
 /**
- * Combine a fresh calendar selection with the times to keep: each picked date
- * reuses the matching end's current time, snapped to the first available slot
- * when that time isn't offered. Returns `null` for an empty selection.
+ * Moves `previous`'s time onto `date`. With no previous time, or one the day doesn't offer, the
+ * time is left to be picked (`pending`) instead of being guessed.
+ */
+const carryTime = (
+  date: Date,
+  slots: string[] | undefined,
+  previous: Date | null | undefined,
+  previousPending: boolean | undefined,
+): { date: Date; pending: boolean } => {
+  const time = timeOf(previous, previousPending);
+  if (!time || (slots?.length && !slots.includes(time))) {
+    return { date: combineDateTime(date, "00:00"), pending: true };
+  }
+  return { date: combineDateTime(date, time), pending: false };
+};
+
+/**
+ * Combine a fresh calendar selection with the times to keep: each picked date reuses the matching
+ * end's current time. An end without a time to reuse comes back in `pending`. Returns a `null`
+ * value for an empty selection.
  */
 export function combineCalendarSelection(
   selected: Date | RangeParts | null,
   isRange: boolean,
   current: Date | RangeParts | null,
+  currentPending: PendingTimes,
   availableTimes: DateTimeFieldAvailableTimes,
-): Date | RangeParts | null {
+): { value: Date | RangeParts | null; pending: PendingTimes } {
   if (isRange) {
     const range = (selected ?? {}) as RangeParts;
-    if (!range.from && !range.to) return null;
+    if (!range.from && !range.to) return { value: null, pending: {} };
     const cur = toRangeParts(current);
-    const next: RangeParts = {};
-    if (range.from) {
-      next.from = combineDateTime(
-        range.from,
-        pickTimeForDate(
-          resolveAvailableTimes(availableTimes, range.from),
-          getTimeOf(cur.from),
-        ),
+    const value: RangeParts = {};
+    const pending: PendingTimes = {};
+    for (const end of ["from", "to"] as const) {
+      const date = range[end];
+      if (!date) continue;
+      const carried = carryTime(
+        date,
+        resolveAvailableTimes(availableTimes, date),
+        cur[end],
+        currentPending[end],
       );
+      value[end] = carried.date;
+      if (carried.pending) pending[end] = true;
     }
-    if (range.to) {
-      next.to = combineDateTime(
-        range.to,
-        pickTimeForDate(
-          resolveAvailableTimes(availableTimes, range.to),
-          getTimeOf(cur.to),
-        ),
-      );
-    }
-    return next;
+    return { value, pending };
   }
   if (selected instanceof Date) {
-    return combineDateTime(
+    const carried = carryTime(
       selected,
-      pickTimeForDate(
-        resolveAvailableTimes(availableTimes, selected),
-        getTimeOf(toSingle(current)),
-      ),
+      resolveAvailableTimes(availableTimes, selected),
+      toSingle(current),
+      currentPending.single,
     );
+    return {
+      value: carried.date,
+      pending: carried.pending ? { single: true } : {},
+    };
   }
-  return null;
+  return { value: null, pending: {} };
 }
 
 /** Apply a new time to one end of a range, preserving the other end. */

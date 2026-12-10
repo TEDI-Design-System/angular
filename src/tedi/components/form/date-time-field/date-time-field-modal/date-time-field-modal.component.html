@@ -172,7 +172,12 @@
         <tedi-icon name="arrow_forward" color="inherit" />
       </button>
     } @else {
-      <button tedi-button type="button" (click)="confirm()">
+      <button
+        tedi-button
+        type="button"
+        [disabled]="!canConfirm()"
+        (click)="confirm()"
+      >
         {{ "date-field.confirm" | tediTranslate }}
       </button>
     }
@@ -188,7 +193,10 @@
   let-dateLabel="dateLabel"
 >
   <div class="tedi-date-time-field-modal__time">
-    <div class="tedi-date-time-field-modal__time-header">
+    <div
+      class="tedi-date-time-field-modal__time-header"
+      [class.tedi-date-time-field-modal__time-header--centered]="!dateLabel"
+    >
       <span class="tedi-date-time-field-modal__heading">{{ heading }}</span>
       @if (dateLabel) {
         <span class="tedi-date-time-field-modal__date">{{ dateLabel }}</span>
