@@ -1,14 +1,12 @@
 import {
-  AfterContentChecked,
+  AfterViewChecked,
   ChangeDetectionStrategy,
   Component,
-  effect,
   ElementRef,
   HostListener,
   inject,
   input,
   Renderer2,
-  signal,
   ViewEncapsulation,
 } from "@angular/core";
 import { CdkOverlayOrigin } from "@angular/cdk/overlay";
@@ -28,7 +26,7 @@ const FOCUSABLE_SELECTOR = "button, a[href], [tabindex]";
     "[class.tedi-tooltip-trigger--clickable]": "tooltip.openWith() === 'click'",
   },
 })
-export class TooltipTriggerComponent implements AfterContentChecked {
+export class TooltipTriggerComponent implements AfterViewChecked {
   /**
    * When `false`, the trigger is a pure positioning anchor: it skips making its
    * projected child focusable (no synthesized `tabindex`, focus ring or
@@ -42,18 +40,10 @@ export class TooltipTriggerComponent implements AfterContentChecked {
   readonly overlayOrigin = inject(CdkOverlayOrigin, { self: true });
   private renderer = inject(Renderer2);
   readonly tooltip = inject(TooltipComponent);
-  private interactiveElement = signal<HTMLElement | null>(null);
+  private interactiveElement: HTMLElement | null = null;
+  private fallbackRoleElement: HTMLElement | null = null;
 
   private isTouch = false;
-
-  constructor() {
-    effect(() => {
-      const element = this.interactiveElement();
-      if (!element) return;
-
-      element.setAttribute("aria-describedby", this.tooltip.descriptionId);
-    });
-  }
 
   @HostListener("touchstart")
   onTouchStart() {
@@ -142,7 +132,7 @@ export class TooltipTriggerComponent implements AfterContentChecked {
   @HostListener("keydown.enter", ["$event"])
   @HostListener("keydown.space", ["$event"])
   onActivateKey(event: KeyboardEvent) {
-    const element = this.interactiveElement();
+    const element = this.interactiveElement;
 
     // Native buttons/anchors already synthesize a `click` from Enter/Space, so
     // handling the key here as well would toggle twice. Only the non-native
@@ -159,7 +149,8 @@ export class TooltipTriggerComponent implements AfterContentChecked {
     }
   }
 
-  ngAfterContentChecked(): void {
+  // View hook: host bindings on projected children (RouterLink href) run after content hooks.
+  ngAfterViewChecked(): void {
     if (!this.interactive()) return;
 
     const element = this.host.nativeElement as HTMLElement;
@@ -180,7 +171,7 @@ export class TooltipTriggerComponent implements AfterContentChecked {
       this.renderer.setAttribute(span, "role", "button");
       this.renderer.insertBefore(element, span, firstChild);
       this.renderer.appendChild(span, firstChild);
-      this.interactiveElement.set(span);
+      this.setInteractiveElement(span);
       return;
     }
 
@@ -197,6 +188,14 @@ export class TooltipTriggerComponent implements AfterContentChecked {
       this.renderer.addClass(interactive, "tedi-tooltip-trigger--focus");
       if (!interactive.getAttribute("role")) {
         this.renderer.setAttribute(interactive, "role", "button");
+        this.fallbackRoleElement = interactive;
+      }
+    } else {
+      // An anchor whose href arrived after an earlier check, e.g. a late [routerLink].
+      this.renderer.removeClass(interactive, "tedi-tooltip-trigger--focus");
+      if (this.fallbackRoleElement === interactive) {
+        this.renderer.removeAttribute(interactive, "role");
+        this.fallbackRoleElement = null;
       }
     }
 
@@ -204,7 +203,17 @@ export class TooltipTriggerComponent implements AfterContentChecked {
       this.renderer.setAttribute(interactive, "tabindex", "0");
     }
 
-    this.interactiveElement.set(interactive);
+    this.setInteractiveElement(interactive);
+  }
+
+  private setInteractiveElement(element: HTMLElement): void {
+    if (this.interactiveElement === element) return;
+    this.renderer.setAttribute(
+      element,
+      "aria-describedby",
+      this.tooltip.descriptionId,
+    );
+    this.interactiveElement = element;
   }
 
   /**

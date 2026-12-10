@@ -1,8 +1,9 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { TooltipTriggerComponent } from "./tooltip-trigger.component";
 import { TooltipComponent } from "../tooltip.component";
-import { Component, viewChild } from "@angular/core";
+import { Component, signal, viewChild } from "@angular/core";
 import { Renderer2 } from "@angular/core";
+import { provideRouter, RouterLink } from "@angular/router";
 
 class MockTooltipComponent {
   descriptionId = "mock-tooltip-id";
@@ -264,7 +265,7 @@ describe("TooltipTriggerComponent", () => {
 
       it("should not toggle on Enter for a native button trigger (native click handles it)", () => {
         hostEl.innerHTML = "<button>Native</button>";
-        component.ngAfterContentChecked();
+        component.ngAfterViewChecked();
         tooltip.openWith = jest.fn(() => "click");
         hostEl.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
         expect(tooltip.toggleTooltip).not.toHaveBeenCalled();
@@ -272,7 +273,7 @@ describe("TooltipTriggerComponent", () => {
     });
   });
 
-  describe("ngAfterContentChecked", () => {
+  describe("ngAfterViewChecked", () => {
     let renderer: Renderer2;
 
     beforeEach(() => {
@@ -286,13 +287,13 @@ describe("TooltipTriggerComponent", () => {
 
     it("should do nothing if element has no children", () => {
       hostEl.innerHTML = "";
-      component.ngAfterContentChecked();
+      component.ngAfterViewChecked();
       expect(renderer.addClass).not.toHaveBeenCalled();
     });
 
     it("should wrap text node inside span with classes and tabindex", () => {
       hostEl.innerHTML = "Just text";
-      component.ngAfterContentChecked();
+      component.ngAfterViewChecked();
       const span = hostEl.querySelector("span");
       expect(span).toBeTruthy();
       expect(span?.classList.contains("tedi-tooltip-trigger__text")).toBe(true);
@@ -302,7 +303,7 @@ describe("TooltipTriggerComponent", () => {
     it("should NOT add the fallback focus class to a natively focusable child (it keeps its own focus styles)", () => {
       hostEl.innerHTML = `<button>Click me</button>`;
       const btn = hostEl.querySelector("button")!;
-      component.ngAfterContentChecked();
+      component.ngAfterViewChecked();
       expect(btn.classList.contains("tedi-tooltip-trigger--focus")).toBe(false);
       expect(btn.getAttribute("tabindex")).toBe("0");
     });
@@ -310,14 +311,14 @@ describe("TooltipTriggerComponent", () => {
     it("should add the fallback focus class and tabindex to a non-focusable child", () => {
       hostEl.innerHTML = `<span>Not focusable</span>`;
       const span = hostEl.querySelector("span")!;
-      component.ngAfterContentChecked();
+      component.ngAfterViewChecked();
       expect(span.classList.contains("tedi-tooltip-trigger--focus")).toBe(true);
       expect(span.getAttribute("tabindex")).toBe("0");
     });
 
     it("should give a synthesized text-node trigger role='button'", () => {
       hostEl.innerHTML = "Just text";
-      component.ngAfterContentChecked();
+      component.ngAfterViewChecked();
       const span = hostEl.querySelector("span");
       expect(span?.getAttribute("role")).toBe("button");
     });
@@ -325,36 +326,35 @@ describe("TooltipTriggerComponent", () => {
     it("should give a non-focusable child trigger role='button'", () => {
       hostEl.innerHTML = `<span>Not focusable</span>`;
       const span = hostEl.querySelector("span")!;
-      component.ngAfterContentChecked();
+      component.ngAfterViewChecked();
       expect(span.getAttribute("role")).toBe("button");
     });
 
     it("should not override an existing role on a non-focusable child", () => {
       hostEl.innerHTML = `<span role="link">Custom</span>`;
       const span = hostEl.querySelector("span")!;
-      component.ngAfterContentChecked();
+      component.ngAfterViewChecked();
       expect(span.getAttribute("role")).toBe("link");
     });
 
     it("should NOT add a role to a natively focusable child", () => {
       hostEl.innerHTML = `<button>Click me</button>`;
       const btn = hostEl.querySelector("button")!;
-      component.ngAfterContentChecked();
+      component.ngAfterViewChecked();
       expect(btn.getAttribute("role")).toBeNull();
     });
 
     it("should not override existing tabindex on child", () => {
       hostEl.innerHTML = `<button tabindex="2">Click me</button>`;
       const btn = hostEl.querySelector("button")!;
-      component.ngAfterContentChecked();
+      component.ngAfterViewChecked();
       expect(btn.getAttribute("tabindex")).toBe("2");
     });
 
     it("should set aria-describedby on interactive element", () => {
       hostEl.innerHTML = `<button>Click me</button>`;
       const btn = hostEl.querySelector("button")!;
-      component.ngAfterContentChecked();
-      fixture.detectChanges();
+      component.ngAfterViewChecked();
 
       expect(btn.getAttribute("aria-describedby")).toBe("mock-tooltip-id");
     });
@@ -363,8 +363,7 @@ describe("TooltipTriggerComponent", () => {
       hostEl.innerHTML = `<div class="wrapper"><button>Inner</button></div>`;
       const wrapper = hostEl.querySelector(".wrapper")!;
       const btn = hostEl.querySelector("button")!;
-      component.ngAfterContentChecked();
-      fixture.detectChanges();
+      component.ngAfterViewChecked();
 
       expect(btn.classList.contains("tedi-tooltip-trigger--focus")).toBe(false);
       expect(btn.getAttribute("tabindex")).toBe("0");
@@ -374,5 +373,76 @@ describe("TooltipTriggerComponent", () => {
         false,
       );
     });
+  });
+});
+
+describe("TooltipTriggerComponent with a RouterLink child", () => {
+  @Component({
+    standalone: true,
+    imports: [TooltipTriggerComponent, RouterLink],
+    template: `
+      <tedi-tooltip-trigger>
+        <a [routerLink]="link()" [attr.role]="role()">Open</a>
+      </tedi-tooltip-trigger>
+    `,
+  })
+  class RouterLinkHostComponent {
+    readonly link = signal<string | null>("/details");
+    readonly role = signal<string | null>(null);
+  }
+
+  let fixture: ComponentFixture<RouterLinkHostComponent>;
+  let anchor: HTMLElement;
+
+  const render = (link: string | null, role: string | null = null) => {
+    TestBed.configureTestingModule({
+      imports: [RouterLinkHostComponent],
+      providers: [
+        provideRouter([]),
+        { provide: TooltipComponent, useClass: MockTooltipComponent },
+      ],
+    });
+    fixture = TestBed.createComponent(RouterLinkHostComponent);
+    fixture.componentInstance.link.set(link);
+    fixture.componentInstance.role.set(role);
+    fixture.detectChanges();
+    anchor = fixture.nativeElement.querySelector("a") as HTMLElement;
+  };
+
+  it("should treat the router link as a native anchor", () => {
+    render("/details");
+
+    expect(anchor.getAttribute("href")).toBe("/details");
+    expect(anchor.getAttribute("role")).toBeNull();
+    expect(anchor.getAttribute("aria-describedby")).toBe("mock-tooltip-id");
+    expect(anchor.classList.contains("tedi-tooltip-trigger--focus")).toBe(
+      false,
+    );
+  });
+
+  it("should drop the fallback role and focus class once the href arrives", () => {
+    render(null);
+    expect(anchor.getAttribute("role")).toBe("button");
+
+    fixture.componentInstance.link.set("/details");
+    fixture.detectChanges();
+
+    expect(anchor.getAttribute("href")).toBe("/details");
+    expect(anchor.getAttribute("role")).toBeNull();
+    expect(anchor.classList.contains("tedi-tooltip-trigger--focus")).toBe(
+      false,
+    );
+  });
+
+  it("should keep a consumer-set role once the href arrives", () => {
+    render(null, "menuitem");
+
+    fixture.componentInstance.link.set("/details");
+    fixture.detectChanges();
+
+    expect(anchor.getAttribute("role")).toBe("menuitem");
+    expect(anchor.classList.contains("tedi-tooltip-trigger--focus")).toBe(
+      false,
+    );
   });
 });
