@@ -6,8 +6,10 @@ import {
   ViewEncapsulation,
 } from "@angular/core";
 
-export type SpinnerSize = 10 | 16 | 48;
+export type SpinnerSize = 8 | 10 | 12 | 16 | 18 | 24 | 36 | 48;
 export type SpinnerColor = "primary" | "secondary";
+
+const VIEWBOX_SIZE = 44;
 
 @Component({
   selector: "tedi-spinner",
@@ -41,17 +43,21 @@ export class SpinnerComponent {
    */
   label = input<string>();
 
-  private readonly sizeConfig: Record<
-    SpinnerSize,
-    { strokeWidth: number; r: number }
-  > = {
-    10: { strokeWidth: 4.4, r: 19.8 },
-    16: { strokeWidth: 5.5, r: 19.25 },
-    48: { strokeWidth: 3.6667, r: 20.1667 },
+  private readonly strokeWidthPx: Record<SpinnerSize, number> = {
+    8: 1,
+    10: 1,
+    12: 1.5,
+    16: 2,
+    18: 2,
+    24: 2.5,
+    36: 3,
+    48: 4,
   };
 
-  strokeWidth = computed(() => this.sizeConfig[this.size()].strokeWidth);
-  r = computed(() => this.sizeConfig[this.size()].r);
+  strokeWidth = computed(
+    () => (this.strokeWidthPx[this.size()] * VIEWBOX_SIZE) / this.size(),
+  );
+  r = computed(() => (VIEWBOX_SIZE - this.strokeWidth()) / 2);
 
   classes = computed(() => {
     const classList = [
