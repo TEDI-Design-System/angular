@@ -83,6 +83,12 @@
   &--bordered {
     border: var(--tedi-borders-01) solid var(--card-border-primary);
     border-radius: var(--card-radius-rounded);
+
+    // The width is a whole number of month grids; inside a border-box the
+    // border would eat into it and wrap the last month onto a new row.
+    &:not(.tedi-calendar--full-width) {
+      box-sizing: content-box;
+    }
   }
 
   &--disabled {
