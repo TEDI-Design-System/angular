@@ -7,6 +7,7 @@ import { TediTranslationService } from "../../../services/translation/translatio
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../tokens/translation.token";
 import { BreakpointService } from "../../../services/breakpoint/breakpoint.service";
 import { FormFieldComponent } from "../form-field/form-field.component";
+import { TEDI_DESCRIBABLE_CONTROL } from "../form-field/control-described-by";
 import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
 import { LabelComponent } from "../../content/label/label.component";
 import { FileUploadComponent } from "./file-upload.component";
@@ -1107,7 +1108,7 @@ describe("FileUploadComponent", () => {
       const clear = clearButton(fixture)!;
       // `tedi-closing-button` renders its label as `title` unless `showTitle`
       // is off, and the title names the button.
-      expect(clear.getAttribute("title")).toBe("clear");
+      expect(clear.getAttribute("title")).toBe("remove");
 
       clear.click();
       await fixture.whenStable();
@@ -1147,7 +1148,6 @@ describe("FileUploadComponent", () => {
 
       expect(clear.classList).toContain("tedi-button");
       expect(clear.textContent).toContain("remove");
-      expect(clear.textContent).not.toContain("clear");
       expect(addButton(fixture).classList).toContain("tedi-button--default");
     });
 
@@ -1559,6 +1559,19 @@ describe("FileUploadComponent inside tedi-form-field", () => {
     upload.setDisabledState(true);
     fixture.detectChanges();
     expect(formField.isDisabled()).toBe(true);
+  });
+
+  it("lets a container link a description to the add button", () => {
+    const describable = fixture.debugElement
+      .query(By.directive(FileUploadComponent))
+      .injector.get(TEDI_DESCRIBABLE_CONTROL);
+
+    describable.setDescribedBy(["documents-note"]);
+    fixture.detectChanges();
+
+    expect(addButton(fixture).getAttribute("aria-describedby")).toContain(
+      "documents-note",
+    );
   });
 
   it("focuses the add button when the field's padding is clicked", () => {

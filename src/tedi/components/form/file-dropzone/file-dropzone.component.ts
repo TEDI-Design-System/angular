@@ -263,8 +263,8 @@ export class FileDropzoneComponent
    */
   readonly uploadFolder = input(false, { transform: booleanAttribute });
   /**
-   * Whether the allowed types and maximum size are summarised in the hint below
-   * the dropzone.
+   * Whether the allowed types and maximum size (from `accept` and `maxSize`)
+   * are shown in the hint.
    * @default true
    */
   readonly showRestrictions = input(true, { transform: booleanAttribute });
@@ -273,7 +273,7 @@ export class FileDropzoneComponent
    * @default false
    */
   readonly showFileSize = input(false, { transform: booleanAttribute });
-  /** Guidance of your own, shown after the allowed types and maximum size. */
+  /** Guidance of your own, shown after the restrictions in the same hint. */
   readonly hint = input<string>();
   /**
    * An error of your own, added to the dropzone's error text after its own

@@ -197,14 +197,12 @@ export class FileUploadComponent
    */
   readonly keepRejectedFiles = input(false, { transform: booleanAttribute });
   /**
-   * Shows the allowed types and maximum size in the hint.
+   * Whether the allowed types and maximum size (from `accept` and `maxSize`)
+   * are shown in the hint.
    * @default true
    */
   readonly showRestrictions = input(true, { transform: booleanAttribute });
-  /**
-   * Hint text, shown after the allowed types and maximum size. Use it instead
-   * of a projected `tedi-feedback-text`, which would add a second hint.
-   */
+  /** Guidance of your own, shown after the restrictions in the same hint. */
   readonly hint = input<string>();
   /**
    * Error text, shown after the field's own rejection message. Does not change
@@ -364,7 +362,6 @@ export class FileUploadComponent
   );
 
   protected readonly addLabel = this.translations.track("file-upload.add");
-  protected readonly clearLabel = this.translations.track("clear");
   protected readonly removeLabel = this.translations.track("remove");
   protected readonly failedLabel =
     this.translations.track("file-upload.failed");

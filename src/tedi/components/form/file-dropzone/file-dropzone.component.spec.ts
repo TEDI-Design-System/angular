@@ -510,6 +510,26 @@ describe("FileDropzoneComponent", () => {
       ]);
     });
 
+    it("renames before the longest of the configured extensions a name ends in", () => {
+      fixture.componentRef.setInput("multiple", true);
+      fixture.componentRef.setInput("accept", ".gz,.tar.gz");
+      fixture.componentRef.setInput("duplicates", "rename");
+      fixture.detectChanges();
+
+      selectFiles(fixture, [
+        makeFile("archive.tar.gz", 100, "application/gzip"),
+      ]);
+      selectFiles(fixture, [
+        makeFile("archive.tar.gz", 100, "application/gzip"),
+      ]);
+
+      // `.gz` matches too, but would give "archive.tar (1).gz".
+      expect(component.files().map((file) => file.name)).toEqual([
+        "archive.tar.gz",
+        "archive (1).tar.gz",
+      ]);
+    });
+
     it("keeps a `$` in the name when rebuilding the folder path of a renamed file", () => {
       fixture.componentRef.setInput("uploadFolder", true);
       fixture.componentRef.setInput("duplicates", "rename");

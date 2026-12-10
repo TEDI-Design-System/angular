@@ -132,4 +132,15 @@ describe("uploadResultsMessage", () => {
 
     expect(after([{ name: "a.pdf", size: 2 }])).toBeUndefined();
   });
+
+  it("follows a file with neither an id nor a name as the same object", () => {
+    const file: UploadTrackedFile = { isLoading: true };
+    after([file]);
+
+    file.isLoading = false;
+    expect(after([file])).toBe("file-upload.uploaded:'':1");
+
+    after([{ isLoading: true }]);
+    expect(after([{}])).toBeUndefined();
+  });
 });
