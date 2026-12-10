@@ -1256,6 +1256,40 @@ describe("TediTableComponent", () => {
 
       expect(scroll.scrollTop).toBe(0);
     });
+
+    it("clamps a client-side page index past the last page", () => {
+      const fixture = setupHost((host) => {
+        host.data.set(
+          Array.from({ length: 15 }, (_, i) => ({
+            id: String(i),
+            name: `Person ${i}`,
+            role: "Role",
+          })),
+        );
+        host.pagination.set(true);
+        host.state.set({ pagination: { pageIndex: 4, pageSize: 10 } });
+      });
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.onStateChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ pagination: { pageIndex: 1, pageSize: 10 } }),
+      );
+    });
+
+    it("clamps a manual page index once a smaller total is known", () => {
+      const fixture = setupHost((host) => {
+        host.data.set(data);
+        host.pagination.set(true);
+        host.manualPagination.set(true);
+        host.rowCount.set(15);
+        host.state.set({ pagination: { pageIndex: 4, pageSize: 10 } });
+      });
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.onStateChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ pagination: { pageIndex: 1, pageSize: 10 } }),
+      );
+    });
   });
 
   describe("pagination results slot", () => {
