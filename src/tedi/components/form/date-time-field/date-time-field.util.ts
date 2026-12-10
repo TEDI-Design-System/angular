@@ -1,3 +1,7 @@
+import { isSameDay } from "../../../utils/date.util";
+import { matchAny, Matcher } from "../../../utils/matchers.util";
+import type { DayAvailabilityInput } from "../../content/calendar/types";
+
 export type DateTimeFieldAvailableTimes =
   string[] | ((date: Date) => string[]) | undefined;
 
@@ -43,6 +47,37 @@ export const resolveAvailableTimes = (
   return availableTimes;
 };
 
+export interface DayConstraints {
+  disabledMatchers: Matcher[];
+  availableDays: DayAvailabilityInput;
+  unavailableDays: DayAvailabilityInput;
+}
+
+const matchesDays = (days: Date[] | ((date: Date) => boolean), date: Date) =>
+  typeof days === "function"
+    ? days(date)
+    : days.some((day) => isSameDay(day, date));
+
+/** Whether the calendar would let `date` be picked. */
+export const isDaySelectable = (date: Date, c: DayConstraints): boolean =>
+  !matchAny(date, c.disabledMatchers) &&
+  (c.availableDays === undefined || matchesDays(c.availableDays, date)) &&
+  (c.unavailableDays === undefined || !matchesDays(c.unavailableDays, date));
+
+/** Whether `time` is one of the slots `date` offers; always `true` without slots. */
+export const isTimeOffered = (
+  availableTimes: DateTimeFieldAvailableTimes,
+  date: Date,
+  time: string,
+): boolean => {
+  const slots = resolveAvailableTimes(availableTimes, date);
+  if (!slots?.length) return true;
+  const normalised = getTimeOf(combineDateTime(date, time));
+  return slots.some(
+    (slot) => getTimeOf(combineDateTime(date, slot)) === normalised,
+  );
+};
+
 /** Ends whose date is picked but whose time isn't yet; such a value is kept in the picker and not emitted. */
 export type PendingTimes = Partial<Record<"single" | RangeEnd, boolean>>;
 
@@ -52,14 +87,20 @@ export const timeOf = (
   pending?: boolean,
 ): string | null => (date && !pending ? getTimeOf(date) : null);
 
-/** Whether every picked end has a date and a time, so the value can be emitted. */
+/** Whether every picked end has a date and a time, and the range doesn't end before it starts. */
 export const isComplete = (
   value: Date | RangeParts | null,
   pending: PendingTimes,
 ): boolean => {
   if (value instanceof Date) return !pending.single;
   const range = toRangeParts(value);
-  return !!range.from && !!range.to && !pending.from && !pending.to;
+  return (
+    !!range.from &&
+    !!range.to &&
+    !pending.from &&
+    !pending.to &&
+    range.to >= range.from
+  );
 };
 
 /**
@@ -139,3 +180,37 @@ export function applyRangeTime(
     ? { from: combined, to: current.to }
     : { from: current.from ?? combined, to: combined };
 }
+
+/**
+ * Radio arrow keys select as they move, so only a pointer pick counts as a decision that may close
+ * the picker or switch to the end time (WCAG 3.2.2).
+ */
+export class SlotPickSource {
+  private byPointer = false;
+
+  set(byPointer: boolean): void {
+    this.byPointer = byPointer;
+  }
+
+  // Read once: a pick with neither a pointer nor a key event before it
+  // (screen reader browse mode, voice control) must not reuse a stale value.
+  take(): boolean {
+    const byPointer = this.byPointer;
+    this.byPointer = false;
+    return byPointer;
+  }
+}
+
+export const shortDateFormatter = (localeCode: string): Intl.DateTimeFormat =>
+  new Intl.DateTimeFormat(localeCode, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+  });
+
+/** A range end's short date and time, with `EMPTY_TIME` for a time still to be picked. */
+export const formatRangeEnd = (
+  formatter: Intl.DateTimeFormat,
+  date: Date | undefined,
+  time: string | null,
+): string => (date ? `${formatter.format(date)} ${time ?? EMPTY_TIME}` : "");

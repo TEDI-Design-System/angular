@@ -15,34 +15,34 @@ Orientation only. Verify the current roster and selectors against the installed 
 component's `ɵɵComponentDeclaration` carries its real selector; see
 [references/components.md](components.md)):
 
-| Component | Selector | Value type |
-|-----------|----------|------------|
-| TextFieldComponent | `input[tedi-text-field]` | `string` |
-| NumberFieldComponent | `tedi-number-field` | `number` |
-| SearchComponent | `tedi-search` | `string` |
-| SliderComponent | `tedi-slider` | `number` |
-| CheckboxGroupComponent | `tedi-checkbox-group` | `string[]` |
-| RadioGroupComponent | `tedi-radio-group` | `string \| null` |
-| ToggleComponent | `tedi-toggle` | `boolean` |
-| DateFieldComponent | `tedi-date-field` | `Date \| Date[] \| DateRange \| null` |
-| DateTimeFieldComponent | `tedi-date-time-field` | `Date \| DateRange \| null` (each end carries a time) |
-| FileUploadComponent | `tedi-file-upload` | `FileUploadFile[]` — also registers on `NG_VALIDATORS` |
-| DatePickerComponent | `tedi-date-picker` | `Date \| null` — **deprecated**, use `DateFieldComponent` |
-| TimeFieldComponent | `tedi-time-field` | `string \| null` (HH:mm) |
-| TimePickerComponent | `tedi-time-picker` | `string \| null` (HH:mm) |
-| SelectComponent | `tedi-select` | `T \| T[]` |
-| TextEditorComponent | `tedi-text-editor` | `string` (Quill HTML) — `/community/text-editor` entry point |
+| Component              | Selector                 | Value type                                                   |
+| ---------------------- | ------------------------ | ------------------------------------------------------------ |
+| TextFieldComponent     | `input[tedi-text-field]` | `string`                                                     |
+| NumberFieldComponent   | `tedi-number-field`      | `number`                                                     |
+| SearchComponent        | `tedi-search`            | `string`                                                     |
+| SliderComponent        | `tedi-slider`            | `number`                                                     |
+| CheckboxGroupComponent | `tedi-checkbox-group`    | `string[]`                                                   |
+| RadioGroupComponent    | `tedi-radio-group`       | `string \| null`                                             |
+| ToggleComponent        | `tedi-toggle`            | `boolean`                                                    |
+| DateFieldComponent     | `tedi-date-field`        | `Date \| Date[] \| DateRange \| null`                        |
+| DateTimeFieldComponent | `tedi-date-time-field`   | `Date \| DateRange \| null` (each end carries a time)        |
+| FileUploadComponent    | `tedi-file-upload`       | `FileUploadFile[]` — also registers on `NG_VALIDATORS`       |
+| DatePickerComponent    | `tedi-date-picker`       | `Date \| null` — **deprecated**, use `DateFieldComponent`    |
+| TimeFieldComponent     | `tedi-time-field`        | `string \| null` (HH:mm)                                     |
+| TimePickerComponent    | `tedi-time-picker`       | `string \| null` (HH:mm)                                     |
+| SelectComponent        | `tedi-select`            | `T \| T[]`                                                   |
+| TextEditorComponent    | `tedi-text-editor`       | `string` (Quill HTML) — `/community/text-editor` entry point |
 
 `CheckboxComponent` (`input[type=checkbox][tedi-checkbox]`) is **not** a TEDI value accessor — it styles a native checkbox, so `[formControl]` on it is handled by Angular's built-in `CheckboxControlValueAccessor` and yields a `boolean`. Inside a managed `<tedi-checkbox-group>`, its `value` input is a `string` identity instead. `DropdownComponent` (`tedi-dropdown`) lives in `overlay/` and is not a form control — it exposes `[(value)]` but implements no `ControlValueAccessor`. `InlineEditComponent` (`tedi-inline-edit`) lives in `form/` but is likewise not a value accessor — it wraps a control you project into an `<ng-template tediInlineEditControl>`, and that control keeps its own `[formControl]` / `[(ngModel)]` binding.
 
 ## Basic Usage with Reactive Forms
 
 ```ts
-import { ReactiveFormsModule, FormGroup, FormControl } from '@angular/forms';
+import { ReactiveFormsModule, FormGroup, FormControl } from "@angular/forms";
 // import the TEDI control components you use into the component's `imports`
 
 form = new FormGroup({
-  email: new FormControl(''),
+  email: new FormControl(""),
   agree: new FormControl(false),
 });
 ```
@@ -81,8 +81,7 @@ Wrap a control with `tedi-form-field` to compose the label, control, and feedbac
 Controls that expose a `model()` input can be bound directly, no `FormControl` needed:
 
 ```html
-<input tedi-text-field [(value)]="email" />
-<tedi-toggle [(checked)]="enabled" />
+<input tedi-text-field [(value)]="email" /> <tedi-toggle [(checked)]="enabled" />
 ```
 
 Group controls (`tedi-checkbox-group`, `tedi-radio-group`) coordinate their children's selected state; they activate the full `ControlValueAccessor` behavior when bound to a form control, and expose a two-way model otherwise. Verify the exact model input name against the source.
@@ -124,17 +123,7 @@ The opt-in is `suggestions` being bound at all, not its length. Bind `[]` to kee
 When suggestions are objects, `bindLabel` names the display property, `bindDescription` adds a secondary line under it, and `bindDisabled` (default key `disabled`) greys a row out and takes it out of keyboard navigation and selection. `noResultsText`, `loadingText` and `resultsCountText` override the translated panel and live-region copy where the defaults do not fit.
 
 ```html
-<tedi-search
-  inputId="search"
-  label="Otsing"
-  bindLabel="name"
-  bindDescription="code"
-  [value]="value()"
-  [suggestions]="matches()"
-  [loading]="loading()"
-  (valueChange)="value.set($event)"
-  (suggestionSelect)="pick($event)"
->
+<tedi-search inputId="search" label="Otsing" bindLabel="name" bindDescription="code" [value]="value()" [suggestions]="matches()" [loading]="loading()" (valueChange)="value.set($event)" (suggestionSelect)="pick($event)">
   <ng-template tediSearchSuggestion let-item>
     <span tedi-text modifiers="bold">{{ item.name }}</span>
   </ng-template>
@@ -149,7 +138,7 @@ When suggestions are objects, `bindLabel` names the display property, `bindDescr
 
 `tediSearchSuggestion` replaces the default row, which bolds the substring matching the query; its context gives you `$implicit`/`item`, `label`, `description`, `disabled`, `query` and `index`. `tediSearchFooter` pins content below the list and renders in the no-results state too, which is what makes it the place for "nothing matched, try this instead" actions; `tedi-search-footer-actions` lays its buttons out. Navigating suggestions never moves focus off the input, so footer controls are reached with Tab, and Tab past the last one closes the panel.
 
-Building a combobox out of some *other* control? `aria-expanded` is the attribute to watch: it is not permitted on a plain textbox (`aria-allowed-attr`), so the input needs `role="combobox"`. `aria-controls` and `aria-haspopup` are global attributes and are valid on a plain text input either way. Point `aria-controls` at a `role="listbox"` popup for a list of options, or a `role="dialog"` popup (with `aria-haspopup="dialog"`) when the panel mixes results with other controls. Bind it conditionally, `[attr.aria-controls]="open() ? 'panel-id' : null"`, since a popup rendered with `@if` or a CDK overlay is absent while closed, and a reference to a missing id fails `aria-valid-attr-value`.
+Building a combobox out of some _other_ control? `aria-expanded` is the attribute to watch: it is not permitted on a plain textbox (`aria-allowed-attr`), so the input needs `role="combobox"`. `aria-controls` and `aria-haspopup` are global attributes and are valid on a plain text input either way. Point `aria-controls` at a `role="listbox"` popup for a list of options, or a `role="dialog"` popup (with `aria-haspopup="dialog"`) when the panel mixes results with other controls. Bind it conditionally, `[attr.aria-controls]="open() ? 'panel-id' : null"`, since a popup rendered with `@if` or a CDK overlay is absent while closed, and a reference to a missing id fails `aria-valid-attr-value`.
 
 ## Date Selection
 
@@ -158,12 +147,7 @@ Use `DateFieldComponent` (`tedi-date-field`) — it is the successor to the now-
 ```html
 <tedi-form-field>
   <label tedi-label for="date">Kuupäev</label>
-  <tedi-date-field
-    inputId="date"
-    [formControl]="dateControl"
-    [showWeekNumbers]="true"
-    monthYearSelectType="dropdown"
-  />
+  <tedi-date-field inputId="date" [formControl]="dateControl" [showWeekNumbers]="true" monthYearSelectType="dropdown" />
 </tedi-form-field>
 ```
 
@@ -210,9 +194,11 @@ on each end).
 the time picker together, `"multi-step"` asks for the date first and then advances to a separate
 time step.
 
-The form control only receives complete values. A date picked without its time, or a range whose
-end or times are still missing, is held in the picker (the missing time reads `--:--`) and dropped
-if the picker closes first, so don't expect partial ranges or a midnight default.
+The form control only receives complete values. A date picked without its time, a range whose
+end or times are still missing, a range that ends before it starts, or a time picked before a date
+the calendar disallows is held in the picker (a missing time reads `--:--`) and dropped if the
+picker closes first, so don't expect partial ranges or a midnight default. With `availableTimes`
+set, a typed time that isn't one of the day's slots is ignored.
 
 Set `availableTimes` — a `string[]` of `HH:mm` values, or a `(date: Date) => string[]` for
 per-date slots — to replace the scroll wheel with a grid of predefined slots; `timeGridVariant`
@@ -220,12 +206,7 @@ per-date slots — to replace the scroll wheel with a grid of predefined slots; 
 granularity.
 
 ```html
-<tedi-date-time-field
-  inputId="dt-slots"
-  [formControl]="dateTimeControl"
-  layout="multi-step"
-  [availableTimes]="slotsForDate"
-/>
+<tedi-date-time-field inputId="dt-slots" [formControl]="dateTimeControl" layout="multi-step" [availableTimes]="slotsForDate" />
 ```
 
 It takes the same calendar inputs as DateField (`minDate`/`maxDate`, `disablePast`/`disableFuture`,

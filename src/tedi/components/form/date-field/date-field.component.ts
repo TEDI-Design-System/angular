@@ -52,6 +52,7 @@ import {
   TEDI_FIELD_CONTEXT,
 } from "../form-field/field-context.token";
 import { deriveControlState } from "../form-field/derive-control-state";
+import { overlayMaxHeight } from "../../../utils/overlay.util";
 import {
   controlDescribedBy,
   TEDI_DESCRIBABLE_CONTROL,
@@ -644,7 +645,10 @@ export class DateFieldComponent
   private initialOpenEmit = true;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.cleanupScrollListener());
+    inject(DestroyRef).onDestroy(() => {
+      this.cleanupScrollListener();
+      window.removeEventListener("resize", this.updateOverlayMaxHeight);
+    });
 
     effect(() => {
       const v = this.value();
@@ -835,27 +839,18 @@ export class DateFieldComponent
 
   handleOverlayAttached(): void {
     this.updateOverlayMaxHeight();
+    window.addEventListener("resize", this.updateOverlayMaxHeight);
     this.calendar()?.focusActiveCell();
     if (this.hideOnScroll()) {
       this.setupScrollListener();
     }
   }
 
-  // Cap the popover to whichever side of the trigger has more room and let it
-  // scroll (only its height — never its width, which would make the calendar
-  // re-measure and wrap its months). Without this a tall calendar — e.g. two
-  // months stacked into a column on a phone — is laid out past the viewport
-  // edge, and because the overlay is fixed-positioned the page cannot scroll
-  // to it, leaving the far month unreachable.
-  private updateOverlayMaxHeight(): void {
-    const rect = this.hostEl.nativeElement.getBoundingClientRect();
-    const margin = 8;
-    const spaceBelow = window.innerHeight - rect.bottom - margin;
-    const spaceAbove = rect.top - margin;
-    this.overlayMaxHeight.set(Math.max(spaceBelow, spaceAbove));
-  }
+  private readonly updateOverlayMaxHeight = () =>
+    this.overlayMaxHeight.set(overlayMaxHeight(this.hostEl.nativeElement));
 
   handleOverlayDetached(): void {
+    window.removeEventListener("resize", this.updateOverlayMaxHeight);
     this.cleanupScrollListener();
     this.closeOverlay();
   }

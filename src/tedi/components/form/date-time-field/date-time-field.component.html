@@ -3,7 +3,8 @@
   cdkOverlayOrigin
   #overlayOrigin="cdkOverlayOrigin"
   [inputId]="inputId()"
-  [value]="displayValue()"
+  [value]="inputText()"
+  [ariaDescribedby]="describedBy.attribute()"
   [placeholder]="effectivePlaceholder()"
   [disabled]="fieldDisabled()"
   [readOnly]="readOnly()"
@@ -19,6 +20,7 @@
   (inputChange)="handleInputChange($event)"
   (iconClick)="handleIconClick()"
   (clear)="handleClear()"
+  (focusout)="handleInputFocusOut()"
 />
 
 @if (usePopover()) {
@@ -31,13 +33,13 @@
     [cdkConnectedOverlayPush]="true"
     (attach)="handleOverlayAttached()"
     (overlayOutsideClick)="handleOverlayOutsideClick($event)"
-    (detach)="closeOverlay()"
+    (detach)="handleOverlayDetached()"
   >
     <div
       #overlayPanel
       class="tedi-date-time-field__overlay"
       role="dialog"
-      [attr.aria-label]="'date-field.calendar-dialog' | tediTranslate"
+      [attr.aria-label]="'date-time-field.picker-dialog' | tediTranslate"
       [style.max-height.px]="overlayMaxHeight()"
       cdkTrapFocus
       (keydown)="handleOverlayKeydown($event)"
@@ -188,6 +190,9 @@
       class="tedi-date-time-field__native-time"
       [size]="resolvedSize()"
     >
+      <label tedi-label [for]="inputId() + '-time'" [visuallyHidden]="true">{{
+        timeHeading() ?? ("date-time-field.time-heading" | tediTranslate)
+      }}</label>
       <tedi-time-field
         [inputId]="inputId() + '-time'"
         [useNativePicker]="true"
@@ -206,8 +211,7 @@
       [showSlotIndicator]="resolvedGridVariant() === 'radio'"
       [columns]="slotColumnsResolved()"
       [minuteStep]="minuteStep()"
-      [trapFocus]="true"
-      (pointerdown)="setSlotPickSource(true)"
+      (pointerdown)="slotPick.set(true)"
       (keydown)="handleSingleSlotKeydown($event)"
       (valueChange)="handleTimeSelect($event)"
     />
@@ -242,6 +246,11 @@
               activeRangeEnd() === 'from'
                 ? fromAvailableTimes()
                 : toAvailableTimes(),
+            nativeLabel:
+              (activeRangeEnd() === 'from'
+                ? 'date-time-field.time-heading-from'
+                : 'date-time-field.time-heading-to'
+              ) | tediTranslate,
           }"
         />
       </div>
@@ -253,9 +262,7 @@
         kind: 'from',
         time: fromTime(),
         slots: fromAvailableTimes(),
-        heading:
-          timeHeading() ??
-          ('date-time-field.time-heading-from' | tediTranslate),
+        heading: 'date-time-field.time-heading-from' | tediTranslate,
         dateLabel: fromDateLabel(),
         shortDate: fromShortDate(),
       }"
@@ -266,8 +273,7 @@
         kind: 'to',
         time: toTime(),
         slots: toAvailableTimes(),
-        heading:
-          timeHeading() ?? ('date-time-field.time-heading-to' | tediTranslate),
+        heading: 'date-time-field.time-heading-to' | tediTranslate,
         dateLabel: toDateLabel(),
         shortDate: toShortDate(),
       }"
@@ -315,6 +321,7 @@
   let-time="time"
   let-slots="slots"
   let-label="label"
+  let-nativeLabel="nativeLabel"
   let-hint="hint"
 >
   @if (slots?.length) {
@@ -328,18 +335,21 @@
       [showSlotIndicator]="resolvedGridVariant() === 'radio'"
       [columns]="slotColumnsResolved()"
       [minuteStep]="minuteStep()"
-      [trapFocus]="true"
-      (pointerdown)="setSlotPickSource(true)"
-      (keydown)="setSlotPickSource(false)"
+      (pointerdown)="slotPick.set(true)"
+      (keydown)="slotPick.set(false)"
       (valueChange)="handleRangeSlotSelect(kind, $event)"
     />
   } @else if (useNativeTimeInput()) {
     <tedi-form-field
       class="tedi-date-time-field__native-time"
-      [attr.role]="label ? 'group' : null"
-      [attr.aria-label]="label"
       [size]="resolvedSize()"
     >
+      <label
+        tedi-label
+        [for]="inputId() + '-time-' + kind"
+        [visuallyHidden]="true"
+        >{{ label ?? nativeLabel }}</label
+      >
       <tedi-time-field
         [inputId]="inputId() + '-time-' + kind"
         [useNativePicker]="true"
@@ -361,7 +371,6 @@
       variant="scroll"
       [border]="true"
       [minuteStep]="minuteStep()"
-      [trapFocus]="true"
       (valueChange)="handleRangeTimeSelect(kind, $event)"
     />
   }

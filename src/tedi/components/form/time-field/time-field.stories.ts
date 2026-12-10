@@ -574,14 +574,16 @@ export const CustomStep: StoryObj = {
     template: `
       <tedi-row cols="1" [md]="{ cols: 3 }">
         <tedi-col>
+          <p tedi-text>Scroll wheel</p>
           <tedi-form-field>
             <label tedi-label for="scroll-picker-step">Aeg</label>
             <tedi-time-field inputId="scroll-picker-step" value="14:30" pickerVariant="scroll" [minuteStep]="15" />
           </tedi-form-field>
         </tedi-col>
         <tedi-col>
+          <p tedi-text>Native picker</p>
           <tedi-form-field>
-            <label tedi-label for="native-picker-step">Aeg (natiivne)</label>
+            <label tedi-label for="native-picker-step">Aeg</label>
             <tedi-time-field inputId="native-picker-step" value="14:30" [useNativePicker]="true" [minuteStep]="15" />
           </tedi-form-field>
         </tedi-col>

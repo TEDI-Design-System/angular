@@ -72,6 +72,11 @@
                     time: activeRangeEnd() === 'from' ? fromTime() : toTime(),
                     slots:
                       activeRangeEnd() === 'from' ? fromSlots() : toSlots(),
+                    nativeLabel:
+                      (activeRangeEnd() === 'from'
+                        ? 'date-time-field.time-heading-from'
+                        : 'date-time-field.time-heading-to'
+                      ) | tediTranslate,
                   }"
                 />
               </div>
@@ -83,9 +88,7 @@
                 kind: 'from',
                 time: fromTime(),
                 slots: fromSlots(),
-                heading:
-                  data.timeHeading ??
-                  ('date-time-field.time-heading-from' | tediTranslate),
+                heading: 'date-time-field.time-heading-from' | tediTranslate,
                 dateLabel: fromDateLabel(),
               }"
             />
@@ -95,9 +98,7 @@
                 kind: 'to',
                 time: toTime(),
                 slots: toSlots(),
-                heading:
-                  data.timeHeading ??
-                  ('date-time-field.time-heading-to' | tediTranslate),
+                heading: 'date-time-field.time-heading-to' | tediTranslate,
                 dateLabel: toDateLabel(),
               }"
             />
@@ -127,8 +128,12 @@
               class="tedi-date-time-field-modal__native-time"
               [size]="data.size"
             >
+              <label tedi-label [for]="timeInputId" [visuallyHidden]="true">{{
+                data.timeHeading ??
+                  ("date-time-field.time-heading" | tediTranslate)
+              }}</label>
               <tedi-time-field
-                inputId="dtf-modal-time"
+                [inputId]="timeInputId"
                 [useNativePicker]="true"
                 [minuteStep]="data.minuteStep"
                 [clearable]="false"
@@ -155,7 +160,9 @@
         type="button"
         variant="neutral"
         class="tedi-date-time-field-modal__back"
-        [attr.aria-label]="'date-time-field.back' | tediTranslate"
+        [attr.aria-label]="
+          data.backLabel ?? ('date-time-field.back' | tediTranslate)
+        "
         (click)="goToDateStep()"
       >
         <tedi-icon name="arrow_back" color="inherit" />
@@ -215,6 +222,7 @@
   let-time="time"
   let-slots="slots"
   let-label="label"
+  let-nativeLabel="nativeLabel"
 >
   @if (slots?.length) {
     <tedi-time-picker
@@ -225,19 +233,23 @@
       [timeSlots]="slots"
       [showSlotIndicator]="data.gridVariant === 'radio'"
       [columns]="data.slotColumns"
-      (pointerdown)="setSlotPickSource(true)"
-      (keydown)="setSlotPickSource(false)"
+      (pointerdown)="slotPick.set(true)"
+      (keydown)="slotPick.set(false)"
       (valueChange)="handleRangeSlotSelect(kind, $event)"
     />
   } @else if (data.useNativeTimeInput()) {
     <tedi-form-field
       class="tedi-date-time-field-modal__native-time"
-      [attr.role]="label ? 'group' : null"
-      [attr.aria-label]="label"
       [size]="data.size"
     >
+      <label
+        tedi-label
+        [for]="timeInputId + '-' + kind"
+        [visuallyHidden]="true"
+        >{{ label ?? nativeLabel }}</label
+      >
       <tedi-time-field
-        [inputId]="'dtf-modal-time-' + kind"
+        [inputId]="timeInputId + '-' + kind"
         [useNativePicker]="true"
         [minuteStep]="data.minuteStep"
         [clearable]="false"

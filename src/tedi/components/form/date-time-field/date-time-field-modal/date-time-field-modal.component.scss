@@ -1,4 +1,5 @@
 @use "@tedi-design-system/core/bootstrap-utility/breakpoints";
+@use "../date-time-field-mixins" as dtf;
 
 .tedi-date-time-field-modal {
   --_tedi-modal-body-padding: 0;
@@ -133,28 +134,15 @@
   }
 
   &__times .tedi-time-picker--scroll {
-    --tedi-time-picker-width: 100%;
-    --tedi-time-picker-columns-height: calc(
-      var(--tedi-time-picker-item-height) * 3
-    );
-
-    width: 100%;
+    @include dtf.stacked-scroll-picker;
   }
 
   &__back {
     margin-right: auto;
   }
 
-  // Groups the heading with its start/end date so they read as one label, and
-  // owns the gap down to the picker (same spacing whether or not a date shows).
   &__time-header {
-    display: flex;
-    gap: var(--layout-grid-gutters-08);
-    align-items: baseline;
-    align-self: stretch;
-    justify-content: space-between;
-    padding-top: var(--card-padding-md-default);
-    padding-bottom: var(--card-padding-xs);
+    @include dtf.range-time-header;
   }
 
   // Before a date is picked there is no date to sit opposite the heading.
@@ -166,41 +154,20 @@
     padding: 0;
   }
 
-  // Echoes the start/end date beside each heading so it stays clear which
-  // calendar end the picker below drives.
   &__date {
-    font-size: var(--body-regular-size);
-    line-height: var(--body-regular-line-height);
-    color: var(--general-text-primary);
+    @include dtf.range-date;
   }
 
   &__time {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 0 var(--card-padding-md-default) var(--card-padding-md-default);
-
-    // Matches the calendar's narrow-screen side padding so the headings and
-    // pickers line up with the day grid.
-    @media (width < 360px) {
-      padding-inline: var(--card-padding-xs);
-    }
+    @include dtf.time-panel;
   }
 
   &__native-time {
-    width: 100%;
-    max-width: var(--tedi-containers-01);
+    @include dtf.native-time;
   }
 
   &__heading {
-    align-self: stretch;
-    padding-top: var(--card-padding-md-default);
-    padding-bottom: var(--card-padding-xs);
-    font-size: var(--body-bold-size);
-    font-weight: var(--body-bold-weight);
-    line-height: var(--body-bold-line-height);
-    color: var(--general-text-primary);
-    text-align: center;
+    @include dtf.time-heading;
   }
 
   .tedi-time-picker--slots {
@@ -208,34 +175,7 @@
     width: auto;
   }
 
-  // See date-time-field.component.scss `&__overlay .tedi-time-picker__grid`.
   .tedi-time-picker__grid {
-    --_tedi-date-time-field-slot-min-width: var(--tedi-dimensions-19);
-    --_tedi-date-time-field-slot-max-columns: var(
-      --tedi-time-picker-grid-columns
-    );
-
-    display: grid;
-    grid-template-columns: repeat(
-      auto-fill,
-      minmax(
-        max(
-          var(--_tedi-date-time-field-slot-min-width),
-          (
-              100% - (var(--_tedi-date-time-field-slot-max-columns) - 1) *
-                var(--layout-grid-gutters-08)
-            ) /
-            var(--_tedi-date-time-field-slot-max-columns)
-        ),
-        1fr
-      )
-    );
-    padding: 0;
-
-    &:has(.tedi-radio-card:not(.tedi-radio-card--hide-indicator)) {
-      --_tedi-date-time-field-slot-min-width: calc(
-        var(--tedi-dimensions-23) + var(--tedi-dimensions-05)
-      );
-    }
+    @include dtf.slot-grid;
   }
 }

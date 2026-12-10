@@ -46,6 +46,12 @@ import {
 } from "../form-field/field-context.token";
 import { deriveControlState } from "../form-field/derive-control-state";
 import {
+  controlDescribedBy,
+  TEDI_DESCRIBABLE_CONTROL,
+} from "../form-field/control-described-by";
+import { LabelComponent } from "../../content/label/label.component";
+import { overlayMaxHeight } from "../../../utils/overlay.util";
+import {
   breakpointInput,
   BreakpointInput,
   BreakpointObject,
@@ -59,7 +65,7 @@ import {
   startOfMonth,
   toNativeDate,
 } from "../../../utils/date.util";
-import { matchAny, Matcher } from "../../../utils/matchers.util";
+import { Matcher } from "../../../utils/matchers.util";
 import { ModalService } from "../../overlay/modal/modal.service";
 import { ModalRef } from "../../overlay/modal/modal-ref";
 import { ModalFullscreen } from "../../overlay/modal/modal.types";
@@ -70,15 +76,20 @@ import {
   combineDateTime,
   DateTimeFieldAvailableTimes,
   DayAvailabilityInput,
-  EMPTY_TIME,
+  DayConstraints,
+  formatRangeEnd,
   getTimeOf,
   isComplete,
+  isDaySelectable,
+  isTimeOffered,
   MonthPredicate,
   pad,
   PendingTimes,
   RangeEnd,
   RangeParts,
   resolveAvailableTimes,
+  shortDateFormatter,
+  SlotPickSource,
   timeOf,
   toRangeParts,
   toSingle,
@@ -123,6 +134,7 @@ export type DateTimeFieldFormatter = (value: DateTimeFieldValue) => string;
     FeedbackTextComponent,
     ButtonComponent,
     IconComponent,
+    LabelComponent,
     DateTimeFieldRangeSwitchComponent,
     NgTemplateOutlet,
     OverlayModule,
@@ -137,6 +149,10 @@ export type DateTimeFieldFormatter = (value: DateTimeFieldValue) => string;
     },
     {
       provide: TEDI_FORM_FIELD_CONTROL,
+      useExisting: forwardRef(() => DateTimeFieldComponent),
+    },
+    {
+      provide: TEDI_DESCRIBABLE_CONTROL,
       useExisting: forwardRef(() => DateTimeFieldComponent),
     },
     {
@@ -236,10 +252,7 @@ export class DateTimeFieldComponent
    * @default false
    */
   readonly autoAdvanceToTime = input<boolean>(false);
-  /**
-   * Heading above the time picker. Falls back to the `date-time-field.time-heading` label. The
-   * `button-group` range tabs keep their start/end labels.
-   */
+  /** Heading above the time picker in `single` mode. Falls back to `date-time-field.time-heading`. */
   readonly timeHeading = input<string | undefined>(undefined);
   /** Footer link label in the multi-step calendar. Falls back to `date-time-field.select-time`. */
   readonly selectTimeLabel = input<string | undefined>(undefined);
@@ -350,8 +363,13 @@ export class DateTimeFieldComponent
    * What the picker shows: `value`, plus any pick that is still missing its time. It is emitted
    * only once complete, and falls back to `value` whenever `value` changes or the picker closes.
    */
-  readonly draft = linkedSignal<DateTimeFieldValue>(() => this.value());
-  readonly pendingTimes = linkedSignal<DateTimeFieldValue, PendingTimes>({
+  protected readonly draft = linkedSignal<DateTimeFieldValue>(() =>
+    this.value(),
+  );
+  protected readonly pendingTimes = linkedSignal<
+    DateTimeFieldValue,
+    PendingTimes
+  >({
     source: this.value,
     computation: () => ({}),
   });
@@ -387,7 +405,16 @@ export class DateTimeFieldComponent
     },
   ]);
 
+  /** `aria-describedby` ids for the input: the wrapping form-field's feedback text, plus any set on the host. */
+  readonly describedBy = controlDescribedBy();
+
   private readonly cvaDisabled = signal(false);
+  // Shown instead of the formatted value until the input loses focus, so a commit
+  // made mid-typing doesn't rewrite what is being typed.
+  private readonly typedText = linkedSignal<DateTimeFieldValue, string | null>({
+    source: this.value,
+    computation: () => null,
+  });
   private modalRef: ModalRef<DateTimeFieldValue> | null = null;
 
   private onChange: (value: DateTimeFieldValue) => void = () => {};
@@ -462,6 +489,12 @@ export class DateTimeFieldComponent
       (this.resolvedLayout() === "multi-step" ? "radio" : "button"),
   );
 
+  private readonly dayConstraints = computed<DayConstraints>(() => ({
+    disabledMatchers: this.resolvedDisabledMatchers(),
+    availableDays: this.availableDays(),
+    unavailableDays: this.unavailableDays(),
+  }));
+
   readonly resolvedDisabledMatchers = computed<Matcher[]>(() => {
     const result: Matcher[] = [];
     const explicit = this.disabledMatchers();
@@ -528,10 +561,18 @@ export class DateTimeFieldComponent
   );
 
   readonly fromDateLabel = computed(() =>
-    this.formatRangeEnd(this.rangeValue().from, this.fromTime()),
+    formatRangeEnd(
+      this.shortDateFormatter(),
+      this.rangeValue().from,
+      this.fromTime(),
+    ),
   );
   readonly toDateLabel = computed(() =>
-    this.formatRangeEnd(this.rangeValue().to, this.toTime()),
+    formatRangeEnd(
+      this.shortDateFormatter(),
+      this.rangeValue().to,
+      this.toTime(),
+    ),
   );
 
   readonly singleAvailableTimes = computed(() =>
@@ -596,13 +637,10 @@ export class DateTimeFieldComponent
     return this.defaultFormat(v);
   });
 
-  private readonly shortDateFormatter = computed(
-    () =>
-      new Intl.DateTimeFormat(this.localeCode(), {
-        day: "2-digit",
-        month: "2-digit",
-        year: "2-digit",
-      }),
+  readonly inputText = computed(() => this.typedText() ?? this.displayValue());
+
+  private readonly shortDateFormatter = computed(() =>
+    shortDateFormatter(this.localeCode()),
   );
 
   readonly shortSelectedDate = computed(() =>
@@ -680,9 +718,18 @@ export class DateTimeFieldComponent
         this.discardDraft();
       });
     });
+
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener("resize", this.updateOverlayMaxHeight);
+      // The modal renders in the overlay container, outside this view.
+      const ref = this.modalRef;
+      this.modalRef = null;
+      ref?.close();
+    });
   }
 
   writeValue(value: DateTimeFieldValue): void {
+    this.typedText.set(null);
     this.value.set(value);
   }
 
@@ -698,6 +745,10 @@ export class DateTimeFieldComponent
     this.cvaDisabled.set(isDisabled);
   }
 
+  setDescribedBy(ids: string[]): void {
+    this.describedBy.set(ids);
+  }
+
   focus(): void {
     if (this.fieldDisabled()) return;
     this.dateInput().focusInput();
@@ -706,6 +757,10 @@ export class DateTimeFieldComponent
   reset(): void {
     if (this.fieldDisabled() || this.readOnly()) return;
     this.commitValue(null);
+  }
+
+  handleInputFocusOut(): void {
+    this.typedText.set(null);
   }
 
   handleClear(): void {
@@ -752,9 +807,10 @@ export class DateTimeFieldComponent
     if (this.mode() !== "single") return;
 
     const parsed = this.parseDateTimeText(value);
-    if (!parsed) return;
-    if (matchAny(parsed.date, this.resolvedDisabledMatchers())) return;
-    this.updateDraft(parsed.date, parsed.pending ? { single: true } : {});
+    if (parsed && this.isSelectable(parsed.date)) {
+      this.updateDraft(parsed.date, parsed.pending ? { single: true } : {});
+    }
+    this.typedText.set(value);
   }
 
   handleCalendarSelect(): void {
@@ -790,8 +846,12 @@ export class DateTimeFieldComponent
   handleTimeSelect(time: string | null): void {
     if (!time) return;
     const baseDate = this.singleValue() ?? new Date();
-    this.updateDraft(combineDateTime(baseDate, time), {});
-    if (this.takePointerPick() && this.closesOnSlotPick(baseDate)) {
+    this.applySingleTime(time);
+    if (
+      this.slotPick.take() &&
+      this.isCommitted() &&
+      this.closesOnSlotPick(baseDate)
+    ) {
       this.closeOverlay();
     }
   }
@@ -799,7 +859,7 @@ export class DateTimeFieldComponent
   // Arrow keys only move the selection; Enter or Space confirms the slot and
   // closes, like a click does.
   handleSingleSlotKeydown(event: KeyboardEvent): void {
-    this.setSlotPickSource(false);
+    this.slotPick.set(false);
     const target = event.target as HTMLInputElement;
     if (event.key !== "Enter" && event.key !== " ") return;
     const slot =
@@ -808,8 +868,8 @@ export class DateTimeFieldComponent
     const baseDate = this.singleValue() ?? new Date();
     if (!this.closesOnSlotPick(baseDate)) return;
     event.preventDefault();
-    this.updateDraft(combineDateTime(baseDate, slot), {});
-    this.closeOverlay();
+    this.applySingleTime(slot);
+    if (this.isCommitted()) this.closeOverlay();
   }
 
   private closesOnSlotPick(baseDate: Date): boolean {
@@ -821,36 +881,35 @@ export class DateTimeFieldComponent
 
   handleRangeTimeSelect(kind: RangeEnd, time: string | null): void {
     if (!time) return;
-    this.updateDraft(
-      applyRangeTime(kind, time, this.rangeValue(), new Date()) as DateRange,
-      { ...this.pendingTimes(), [kind]: false },
-    );
+    const next = applyRangeTime(kind, time, this.rangeValue(), new Date());
+    const pending = { ...this.pendingTimes(), [kind]: false };
+    if (!this.rangeValue().from && !this.isSelectable(next.from!)) {
+      this.holdDraft(next as DateRange, pending);
+      return;
+    }
+    this.updateDraft(next as DateRange, pending);
   }
 
-  // Radio arrow keys select as they move, so only a pointer pick counts as
-  // a decision that may switch to the end time (WCAG 3.2.2).
-  slotPickedByPointer = false;
+  // A time picked before any date lands on today; if today can't be picked, it
+  // waits in the picker for the date picked next.
+  private applySingleTime(time: string): void {
+    const date = this.singleValue();
+    const next = combineDateTime(date ?? new Date(), time);
+    if (!date && !this.isSelectable(next)) {
+      this.holdDraft(next, {});
+      return;
+    }
+    this.updateDraft(next, {});
+  }
+
+  readonly slotPick = new SlotPickSource();
   private readonly liveAnnouncer = inject(LiveAnnouncer);
   private readonly translationService = inject(TediTranslationService);
-
-  // A method, not an inline assignment: a binding that evaluates to `false`
-  // makes Angular call preventDefault, which would swallow arrow keys and Tab.
-  setSlotPickSource(byPointer: boolean): void {
-    this.slotPickedByPointer = byPointer;
-  }
-
-  // Read once: a pick with neither a pointer nor a key event before it
-  // (screen reader browse mode, voice control) must not reuse a stale value.
-  private takePointerPick(): boolean {
-    const byPointer = this.slotPickedByPointer;
-    this.slotPickedByPointer = false;
-    return byPointer;
-  }
 
   handleRangeSlotSelect(kind: RangeEnd, time: string | null): void {
     this.handleRangeTimeSelect(kind, time);
     if (
-      this.takePointerPick() &&
+      this.slotPick.take() &&
       time &&
       kind === "from" &&
       this.rangeSwitch() &&
@@ -908,6 +967,7 @@ export class DateTimeFieldComponent
 
   handleOverlayAttached(): void {
     this.updateOverlayMaxHeight();
+    window.addEventListener("resize", this.updateOverlayMaxHeight);
     if (this.step() === "time") {
       this.focusTimeStep();
       return;
@@ -927,17 +987,13 @@ export class DateTimeFieldComponent
     this.timeStep()?.nativeElement.querySelector<HTMLElement>("input")?.focus();
   }
 
-  // Cap the popover to whichever side of the trigger has more room and let it
-  // scroll (only its height — never its width, which would make the calendar
-  // re-measure and wrap its months). Without this a tall content set — e.g. many
-  // predefined slots stacked in range mode — spills past the viewport.
-  private updateOverlayMaxHeight(): void {
-    const rect = this.hostEl.nativeElement.getBoundingClientRect();
-    const margin = 8;
-    const spaceBelow = window.innerHeight - rect.bottom - margin;
-    const spaceAbove = rect.top - margin;
-    this.overlayMaxHeight.set(Math.max(spaceBelow, spaceAbove));
+  handleOverlayDetached(): void {
+    window.removeEventListener("resize", this.updateOverlayMaxHeight);
+    this.closeOverlay();
   }
+
+  private readonly updateOverlayMaxHeight = () =>
+    this.overlayMaxHeight.set(overlayMaxHeight(this.hostEl.nativeElement));
 
   handleOverlayKeydown(event: KeyboardEvent): void {
     if (event.key === "Escape") {
@@ -991,12 +1047,14 @@ export class DateTimeFieldComponent
       minuteStep: this.minuteStep(),
       slotColumns: this.slotColumnsResolved(),
       layout: this.resolvedLayout(),
-      gridVariant: this.timeGridVariant() ?? "button",
+      gridVariant: this.resolvedGridVariant(),
       useNativeTimeInput: this.useNativeTimeInput,
       timeHeading: this.timeHeading(),
       rangeTimeLayout: this.rangeTimeLayout(),
       rangeTimeAutoSwitch: this.rangeTimeAutoSwitch(),
       autoAdvanceToTime: this.autoAdvanceToTime(),
+      backLabel: this.backLabel(),
+      selectTimeLabel: this.selectTimeLabel(),
       availableTimes: this.availableTimes(),
       size: this.resolvedSize(),
     };
@@ -1019,10 +1077,8 @@ export class DateTimeFieldComponent
     });
     this.modalRef = ref;
 
-    // The modal outlives this component's view — it renders in the CDK overlay
-    // container — so without this the callback can still run after the field is
-    // destroyed and write to a torn-down control.
     ref.closed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
+      if (this.modalRef !== ref) return;
       this.modalRef = null;
       this.overlayOpen.set(false);
       this.onTouched();
@@ -1053,11 +1109,12 @@ export class DateTimeFieldComponent
     ) {
       return;
     }
-    if (matchAny(parsed, this.resolvedDisabledMatchers())) return;
+    if (!this.isSelectable(parsed)) return;
     this.commitValue(parsed);
   }
 
-  // A date typed without a time takes the current time, or waits for one in the picker.
+  // A date typed without a time keeps the current time if the new day offers it, or waits for one
+  // in the picker.
   private parseDateTimeText(
     value: string,
   ): { date: Date; pending: boolean } | undefined {
@@ -1069,14 +1126,19 @@ export class DateTimeFieldComponent
       const hour = Number(timeMatch[2]);
       const minute = Number(timeMatch[3]);
       if (hour > 23 || minute > 59) return undefined;
-      return {
-        date: combineDateTime(datePart, `${hour}:${minute}`),
-        pending: false,
-      };
+      const time = `${hour}:${minute}`;
+      if (!isTimeOffered(this.availableTimes(), datePart, time)) {
+        return undefined;
+      }
+      return { date: combineDateTime(datePart, time), pending: false };
     }
     const dateOnly = parseLocaleDate(input, this.localeCode());
     if (!dateOnly) return undefined;
-    const time = this.singleTime();
+    const current = this.singleTime();
+    const time =
+      current && isTimeOffered(this.availableTimes(), dateOnly, current)
+        ? current
+        : null;
     return {
       date: combineDateTime(dateOnly, time ?? "00:00"),
       pending: !time,
@@ -1089,10 +1151,22 @@ export class DateTimeFieldComponent
       this.commitValue(next);
       return;
     }
+    this.holdDraft(next, pending);
+  }
+
+  private holdDraft(next: DateTimeFieldValue, pending: PendingTimes): void {
     this.draft.set(next);
     this.pendingTimes.set(pending);
     const anchor = this.deriveAnchor(next);
     if (anchor) this.currentMonth.set(startOfMonth(anchor));
+  }
+
+  private isCommitted(): boolean {
+    return this.draft() === this.value();
+  }
+
+  private isSelectable(date: Date): boolean {
+    return isDaySelectable(date, this.dayConstraints());
   }
 
   private discardDraft(): void {
@@ -1101,6 +1175,7 @@ export class DateTimeFieldComponent
   }
 
   private commitValue(next: DateTimeFieldValue): void {
+    this.typedText.set(null);
     this.draft.set(next);
     this.pendingTimes.set({});
     this.value.set(next);
@@ -1124,12 +1199,6 @@ export class DateTimeFieldComponent
 
   private formatShortDate(date: Date | undefined): string {
     return date ? this.shortDateFormatter().format(date) : "";
-  }
-
-  private formatRangeEnd(date: Date | undefined, time: string | null): string {
-    return date
-      ? `${this.shortDateFormatter().format(date)} ${time ?? EMPTY_TIME}`
-      : "";
   }
 
   private deriveAnchor(value: DateTimeFieldValue): Date | null {

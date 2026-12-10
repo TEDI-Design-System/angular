@@ -10,6 +10,7 @@ import { TediTranslationService } from "../../../../services/translation/transla
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../../tokens/translation.token";
 import { DateRange } from "../../../content/calendar/types";
 import { LiveAnnouncer } from "@angular/cdk/a11y";
+import { CalendarComponent } from "../../../content/calendar/calendar.component";
 
 class TranslationMock {
   translate(key: string): string {
@@ -49,6 +50,8 @@ function makeData(
     rangeTimeLayout: "stacked",
     rangeTimeAutoSwitch: true,
     autoAdvanceToTime: false,
+    backLabel: undefined,
+    selectTimeLabel: undefined,
     availableTimes: undefined,
     size: "default",
     ...overrides,
@@ -350,6 +353,46 @@ describe("DateTimeFieldModalComponent", () => {
       expect(component.step()).toBe("date");
     });
 
+    it("returns focus to the calendar when Back is pressed", async () => {
+      setup(makeData({ layout: "multi-step" }));
+      component.draft.set(new Date(2026, 4, 14, 9, 0));
+      component.goToTimeStep();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const focus = jest.spyOn(CalendarComponent.prototype, "focusActiveCell");
+      query(".tedi-date-time-field-modal__back").click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(focus).toHaveBeenCalled();
+      focus.mockRestore();
+    });
+
+    it("uses the field's custom Back and select-time labels", () => {
+      setup(
+        makeData({
+          mode: "range",
+          layout: "multi-step",
+          autoAdvanceToTime: true,
+          backLabel: "Return",
+          selectTimeLabel: "Pick a time",
+        }),
+      );
+      const announce = jest
+        .spyOn(TestBed.inject(LiveAnnouncer), "announce")
+        .mockResolvedValue();
+      stubCalendar({
+        from: new Date(2026, 4, 14),
+        to: new Date(2026, 4, 16),
+      } as DateRange);
+      component.handleCalendarSelect();
+      fixture.detectChanges();
+      expect(announce).toHaveBeenCalledWith("Pick a time", "polite");
+      expect(
+        query(".tedi-date-time-field-modal__back").getAttribute("aria-label"),
+      ).toBe("Return");
+    });
+
     it("advances a single value once a date is picked", () => {
       setup(makeData({ layout: "multi-step" }));
       expect(component.canAdvance()).toBe(false);
@@ -447,7 +490,7 @@ describe("DateTimeFieldModalComponent", () => {
           rangeTimeAutoSwitch: false,
         }),
       );
-      component.slotPickedByPointer = true;
+      component.slotPick.set(true);
       component.handleRangeSlotSelect("from", "10:00");
       expect(component.activeRangeEnd()).toBe("from");
     });
@@ -476,6 +519,56 @@ describe("DateTimeFieldModalComponent", () => {
         }),
       );
       expect(component.toSlots()).toEqual(["14:00"]);
+    });
+  });
+
+  describe("constraints and naming", () => {
+    it("does not confirm a time that landed on a day the calendar disallows", () => {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      setup(makeData({ disabledMatchers: [{ before: tomorrow }] }));
+      component.handleTimeSelect("10:00");
+      expect(component.canConfirm()).toBe(false);
+
+      stubCalendar(tomorrow);
+      component.handleCalendarSelect();
+      expect(component.canConfirm()).toBe(true);
+      expect((component.draft() as Date).getHours()).toBe(10);
+    });
+
+    it("does not confirm a range that ends before it starts", () => {
+      setup(
+        makeData({
+          mode: "range",
+          value: {
+            from: new Date(2026, 4, 14, 14, 0),
+            to: new Date(2026, 4, 14, 10, 0),
+          } as DateRange,
+        }),
+      );
+      expect(component.canConfirm()).toBe(false);
+    });
+
+    it("labels the native time inputs with generated ids", () => {
+      setup(makeData({ mode: "range", useNativeTimeInput: signal(true) }));
+      const inputs = Array.from(
+        fixture.nativeElement.querySelectorAll("tedi-time-field input"),
+      ) as HTMLInputElement[];
+      expect(inputs.length).toBe(2);
+      for (const input of inputs) {
+        expect(input.id).toMatch(/^tedi-date-time-field-modal-time-/);
+        const label = fixture.nativeElement.querySelector(
+          `label[for="${input.id}"]`,
+        );
+        expect(label?.textContent?.trim()).toMatch(
+          /^date-time-field\.time-heading-(from|to)$/,
+        );
+      }
+    });
+
+    it("keeps the start/end headings in range even with timeHeading set", () => {
+      setup(makeData({ mode: "range", timeHeading: "Visit time" }));
+      expect(fixture.nativeElement.textContent).not.toContain("Visit time");
     });
   });
 });

@@ -4,7 +4,14 @@
   --tedi-time-picker-item-height: var(--tedi-dimensions-16);
   --tedi-time-picker-columns-height: 12.5rem;
   --tedi-time-picker-width: var(--tedi-containers-01);
-  --_tedi-time-picker-snap-padding: calc((var(--tedi-time-picker-columns-height) - var(--tedi-time-picker-item-height)) / 2);
+  --_tedi-time-picker-snap-padding: calc(
+    (
+        var(--tedi-time-picker-columns-height) - var(
+            --tedi-time-picker-item-height
+          )
+      ) /
+      2
+  );
 
   display: block;
   width: fit-content;
@@ -46,11 +53,13 @@
     z-index: 3;
     pointer-events: none;
     content: "";
-    background: linear-gradient(to bottom,
-        var(--card-background-primary) 0%,
-        transparent 30%,
-        transparent 70%,
-        var(--card-background-primary) 100%);
+    background: linear-gradient(
+      to bottom,
+      var(--card-background-primary) 0%,
+      transparent 30%,
+      transparent 70%,
+      var(--card-background-primary) 100%
+    );
   }
 
   &::after {
@@ -64,6 +73,18 @@
     content: "";
     background: var(--form-datepicker-date-selected);
     transform: translateY(-50%);
+  }
+}
+
+// With no time picked there is no selection band until a column has keyboard
+// focus, where the band marks the row Enter would pick.
+.tedi-time-picker--empty .tedi-time-picker__columns:not(:has(:focus-visible)) {
+  &::after {
+    content: none;
+  }
+
+  .tedi-time-picker__item--selected {
+    color: inherit;
   }
 }
 

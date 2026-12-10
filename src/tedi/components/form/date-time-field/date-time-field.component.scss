@@ -1,5 +1,6 @@
 @use "@tedi-design-system/core/bootstrap-utility/breakpoints";
 @use "../field-surface-mixins" as field-surface;
+@use "date-time-field-mixins" as dtf;
 
 .tedi-date-time-field {
   @include field-surface.tokens;
@@ -87,16 +88,7 @@
   }
 
   &__split-time {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 0 var(--card-padding-md-default) var(--card-padding-md-default);
-
-    // Matches the calendar's narrow-screen side padding so the headings and
-    // pickers line up with the day grid.
-    @media (width < 360px) {
-      padding-inline: var(--card-padding-xs);
-    }
+    @include dtf.time-panel;
   }
 
   &__overlay .tedi-time-picker--slots {
@@ -104,56 +96,16 @@
     width: auto;
   }
 
-  // The time picker's slot grid declares `display: grid`, but tedi-radio-card-group's
-  // own `display: flex` can win by stylesheet-injection order, collapsing the grid to a
-  // single flex row, so grid is re-asserted here. Slots stretch edge to edge, up to
-  // `slotColumns` per row, dropping a column whenever a slot would get narrower than
-  // its minimum (wider with the radio indicator). The grid's own padding is dropped:
-  // `&__split-time` already provides it.
   &__overlay .tedi-time-picker__grid {
-    --_tedi-date-time-field-slot-min-width: var(--tedi-dimensions-19);
-    --_tedi-date-time-field-slot-max-columns: var(
-      --tedi-time-picker-grid-columns
-    );
-
-    display: grid;
-    grid-template-columns: repeat(
-      auto-fill,
-      minmax(
-        max(
-          var(--_tedi-date-time-field-slot-min-width),
-          (
-              100% - (var(--_tedi-date-time-field-slot-max-columns) - 1) *
-                var(--layout-grid-gutters-08)
-            ) /
-            var(--_tedi-date-time-field-slot-max-columns)
-        ),
-        1fr
-      )
-    );
-    padding: 0;
-
-    &:has(.tedi-radio-card:not(.tedi-radio-card--hide-indicator)) {
-      --_tedi-date-time-field-slot-min-width: calc(
-        var(--tedi-dimensions-23) + var(--tedi-dimensions-05)
-      );
-    }
+    @include dtf.slot-grid;
   }
 
   &__native-time {
-    width: 100%;
-    max-width: var(--tedi-containers-01);
+    @include dtf.native-time;
   }
 
   &__split-heading {
-    align-self: stretch;
-    padding-top: var(--card-padding-md-default);
-    padding-bottom: var(--card-padding-xs);
-    font-size: var(--body-bold-size);
-    font-weight: var(--body-bold-weight);
-    line-height: var(--body-bold-line-height);
-    color: var(--general-text-primary);
-    text-align: center;
+    @include dtf.time-heading;
   }
 
   &__range {
@@ -208,25 +160,11 @@
   }
 
   &__range-times .tedi-time-picker--scroll {
-    --tedi-time-picker-width: 100%;
-    --tedi-time-picker-columns-height: calc(
-      var(--tedi-time-picker-item-height) * 3
-    );
-
-    width: 100%;
+    @include dtf.stacked-scroll-picker;
   }
 
-  // Groups the heading with its start/end date so they read as one label, and
-  // owns the gap down to the picker (so the spacing is the same whether or not a
-  // date is shown).
   &__range-time-header {
-    display: flex;
-    gap: var(--layout-grid-gutters-08);
-    align-items: baseline;
-    align-self: stretch;
-    justify-content: space-between;
-    padding-top: var(--card-padding-md-default);
-    padding-bottom: var(--card-padding-xs);
+    @include dtf.range-time-header;
   }
 
   // Before a date is picked there is no date to sit opposite the heading.
@@ -239,12 +177,9 @@
   }
 
   // Echoes the start/end date beside each heading so it stays clear which
-  // calendar end the picker below drives: the calendar↔time link is otherwise
-  // ambiguous with a single calendar and two pickers.
+  // calendar end the picker below drives.
   &__range-date {
-    font-size: var(--body-regular-size);
-    line-height: var(--body-regular-line-height);
-    color: var(--general-text-primary);
+    @include dtf.range-date;
   }
 
   &__time-step {
@@ -314,20 +249,5 @@
   &__select-time-wrapper {
     display: flex;
     justify-content: center;
-  }
-}
-
-// With no time picked the wheel shows no selection band until a column has
-// keyboard focus (where the band marks the row Enter would pick).
-.tedi-date-time-field__overlay,
-.tedi-date-time-field-modal {
-  .tedi-time-picker--empty .tedi-time-picker__columns:not(:has(:focus-visible)) {
-    &::after {
-      content: none;
-    }
-
-    .tedi-time-picker__item--selected {
-      color: inherit;
-    }
   }
 }

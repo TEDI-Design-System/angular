@@ -27,6 +27,7 @@ import { CalendarComponent } from "../../../content/calendar/calendar.component"
 import { TimePickerComponent } from "../../time-picker/time-picker.component";
 import { TimeFieldComponent } from "../../time-field/time-field.component";
 import { FormFieldComponent } from "../../form-field/form-field.component";
+import { LabelComponent } from "../../../content/label/label.component";
 import { InputSize } from "../../form-field/field-context.token";
 import { CalendarView, DateRange } from "../../../content/calendar/types";
 import { Matcher } from "../../../../utils/matchers.util";
@@ -44,13 +45,16 @@ import {
   combineDateTime,
   DateTimeFieldAvailableTimes,
   DayAvailabilityInput,
-  EMPTY_TIME,
+  formatRangeEnd,
   isComplete,
+  isDaySelectable,
   MonthPredicate,
   PendingTimes,
   RangeEnd,
   RangeParts,
   resolveAvailableTimes,
+  shortDateFormatter,
+  SlotPickSource,
   timeOf,
   toRangeParts,
   toSingle,
@@ -84,6 +88,8 @@ export interface DateTimeFieldModalData {
   rangeTimeLayout: DateTimeFieldRangeTimeLayout;
   rangeTimeAutoSwitch: boolean;
   autoAdvanceToTime: boolean;
+  backLabel: string | undefined;
+  selectTimeLabel: string | undefined;
   availableTimes: DateTimeFieldAvailableTimes;
   size: InputSize;
 }
@@ -101,6 +107,7 @@ export interface DateTimeFieldModalData {
     TimePickerComponent,
     TimeFieldComponent,
     FormFieldComponent,
+    LabelComponent,
     DateTimeFieldRangeSwitchComponent,
     ModalComponent,
     ModalContentComponent,
@@ -133,8 +140,12 @@ export class DateTimeFieldModalComponent {
   readonly rangeSwitch =
     this.data.rangeTimeLayout === "button-group" && !!this.data.availableTimes;
   readonly activeRangeEnd = signal<RangeEnd>("from");
-  readonly rangePanelId = inject(_IdGenerator).getId(
+  private readonly idGenerator = inject(_IdGenerator);
+  readonly rangePanelId = this.idGenerator.getId(
     "tedi-date-time-field-modal-range-time-",
+  );
+  readonly timeInputId = this.idGenerator.getId(
+    "tedi-date-time-field-modal-time-",
   );
   readonly titleKey = computed(() => {
     if (!this.multiStep) return "date-time-field.modal-title";
@@ -145,8 +156,13 @@ export class DateTimeFieldModalComponent {
   readonly canAdvance = computed(() =>
     this.isRange ? !!this.rangeValue().to : !!this.singleValue(),
   );
+  // A time picked before any date lands on today, which may not be allowed.
+  private readonly onDisallowedToday = signal(false);
   readonly canConfirm = computed(
-    () => !this.draft() || isComplete(this.draft(), this.pendingTimes()),
+    () =>
+      !this.draft() ||
+      (isComplete(this.draft(), this.pendingTimes()) &&
+        !this.onDisallowedToday()),
   );
 
   readonly singleValue = computed(() => toSingle(this.draft()));
@@ -163,10 +179,18 @@ export class DateTimeFieldModalComponent {
   );
 
   readonly fromDateLabel = computed(() =>
-    this.formatRangeEnd(this.rangeValue().from, this.fromTime()),
+    formatRangeEnd(
+      this.shortDateFormatter,
+      this.rangeValue().from,
+      this.fromTime(),
+    ),
   );
   readonly toDateLabel = computed(() =>
-    this.formatRangeEnd(this.rangeValue().to, this.toTime()),
+    formatRangeEnd(
+      this.shortDateFormatter,
+      this.rangeValue().to,
+      this.toTime(),
+    ),
   );
 
   readonly singleSlots = computed(() =>
@@ -205,6 +229,10 @@ export class DateTimeFieldModalComponent {
 
   goToDateStep(): void {
     this.step.set("date");
+    // The Back button that had focus is gone after the swap.
+    afterNextRender(() => this.calendar()?.focusActiveCell(), {
+      injector: this.injector,
+    });
   }
 
   handleCalendarSelect(): void {
@@ -217,6 +245,7 @@ export class DateTimeFieldModalComponent {
       this.pendingTimes(),
       this.data.availableTimes,
     );
+    this.onDisallowedToday.set(false);
     this.draft.set(value as DateTimeFieldValue);
     this.pendingTimes.set(pending);
     if (!this.rangeValue().to) this.activeRangeEnd.set("from");
@@ -225,7 +254,8 @@ export class DateTimeFieldModalComponent {
       // The calendar is swapped out without warning; the moved focus alone
       // doesn't say why.
       this.liveAnnouncer.announce(
-        this.translationService.translate("date-time-field.select-time"),
+        this.data.selectTimeLabel ??
+          this.translationService.translate("date-time-field.select-time"),
         "polite",
       );
     }
@@ -244,6 +274,7 @@ export class DateTimeFieldModalComponent {
 
   handleTimeSelect(time: string | null): void {
     if (!time) return;
+    if (!this.singleValue()) this.flagDisallowedToday();
     const base = this.singleValue() ?? new Date();
     this.draft.set(combineDateTime(base, time));
     this.pendingTimes.set({});
@@ -251,36 +282,25 @@ export class DateTimeFieldModalComponent {
 
   handleRangeTimeSelect(kind: RangeEnd, time: string | null): void {
     if (!time) return;
+    if (!this.rangeValue().from) this.flagDisallowedToday();
     this.draft.set(
       applyRangeTime(kind, time, this.rangeValue(), new Date()) as DateRange,
     );
     this.pendingTimes.update((pending) => ({ ...pending, [kind]: false }));
   }
 
-  // Radio arrow keys select as they move, so only a pointer pick counts as
-  // a decision that may switch to the end time (WCAG 3.2.2).
-  slotPickedByPointer = false;
+  private flagDisallowedToday(): void {
+    this.onDisallowedToday.set(!isDaySelectable(new Date(), this.data));
+  }
+
+  readonly slotPick = new SlotPickSource();
   private readonly liveAnnouncer = inject(LiveAnnouncer);
   private readonly translationService = inject(TediTranslationService);
-
-  // A method, not an inline assignment: a binding that evaluates to `false`
-  // makes Angular call preventDefault, which would swallow arrow keys and Tab.
-  setSlotPickSource(byPointer: boolean): void {
-    this.slotPickedByPointer = byPointer;
-  }
-
-  // Read once: a pick with neither a pointer nor a key event before it
-  // (screen reader browse mode, voice control) must not reuse a stale value.
-  private takePointerPick(): boolean {
-    const byPointer = this.slotPickedByPointer;
-    this.slotPickedByPointer = false;
-    return byPointer;
-  }
 
   handleRangeSlotSelect(kind: RangeEnd, time: string | null): void {
     this.handleRangeTimeSelect(kind, time);
     if (
-      this.takePointerPick() &&
+      this.slotPick.take() &&
       time &&
       kind === "from" &&
       this.rangeSwitch &&
@@ -298,18 +318,11 @@ export class DateTimeFieldModalComponent {
     }
   }
 
-  private readonly shortDateFormatter = new Intl.DateTimeFormat(
+  private readonly shortDateFormatter = shortDateFormatter(
     this.data.localeCode,
-    { day: "2-digit", month: "2-digit", year: "2-digit" },
   );
 
   private formatShortDate(date: Date | undefined): string {
     return date ? this.shortDateFormatter.format(date) : "";
-  }
-
-  private formatRangeEnd(date: Date | undefined, time: string | null): string {
-    return date
-      ? `${this.shortDateFormatter.format(date)} ${time ?? EMPTY_TIME}`
-      : "";
   }
 }

@@ -1,4 +1,9 @@
-import { type Meta, type StoryObj, moduleMetadata } from "@storybook/angular";
+import {
+  type Meta,
+  type StoryObj,
+  argsToTemplate,
+  moduleMetadata,
+} from "@storybook/angular";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { DateTimeFieldComponent } from "./date-time-field.component";
 import { FormFieldComponent } from "../form-field/form-field.component";
@@ -7,26 +12,95 @@ import { FeedbackTextComponent } from "../feedback-text/feedback-text.component"
 import { RowComponent } from "../../helpers/grid/row/row.component";
 import { ColComponent } from "../../helpers/grid/col/col.component";
 import { TextComponent } from "../../base/text/text.component";
-import type { DateTimeFieldValue } from "./date-time-field.component";
+import type {
+  DateTimeFieldAvailableTimes,
+  DateTimeFieldFormatter,
+  DateTimeFieldLayout,
+  DateTimeFieldModalInput,
+  DateTimeFieldMode,
+  DateTimeFieldRangeTimeLayout,
+  DateTimeFieldSize,
+  DateTimeFieldTimeGridVariant,
+  DateTimeFieldUseNativePicker,
+  DateTimeFieldValue,
+  DayAvailabilityInput,
+  MonthPredicate,
+  YearPredicate,
+} from "./date-time-field.component";
+import type { BreakpointInput } from "../../../services/breakpoint/breakpoint.service";
+import type { CalendarView } from "../../content/calendar/types";
+import type { Matcher } from "../../../utils/matchers.util";
+import type { ModalFullscreen } from "../../overlay/modal/modal.types";
 
-/**
- * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.65.80?node-id=9938-87564&m=dev" target="_blank">Figma ↗</a>
- *
- * DateTimeField pairs a typed text input with a popover that holds the Calendar and a
- * TimePicker. `side-by-side` shows both together; `multi-step` picks the date first, then
- * advances to a time step. Set `availableTimes` to swap the scroll-wheel for a grid of slots.
- * It supports `single` and `range` modes, a native `datetime-local` fallback, and a mobile modal.
- * Like DateField it owns no label — compose it with `tedi-form-field` + `tedi-label`.
- */
-
-type DateTimeFieldStoryArgs = DateTimeFieldComponent & {
-  /** Story-only: text rendered in the sibling `<label tedi-label>`. */
-  label?: string;
-  /** Story-only: text rendered in a `tedi-feedback-text` below the field. */
-  feedback?: string;
-  /** Story-only: initial value seeded into the field's form control. */
-  initialValue?: DateTimeFieldValue;
+type DateTimeFieldStoryArgs = {
+  inputId: string;
+  mode: DateTimeFieldMode;
+  layout: BreakpointInput<DateTimeFieldLayout>;
+  placeholder: string;
+  availableTimes: DateTimeFieldAvailableTimes;
+  timeGridVariant: DateTimeFieldTimeGridVariant;
+  useNativeTimePicker: BreakpointInput<boolean>;
+  minuteStep: number;
+  slotColumns: number;
+  rangeTimeLayout: DateTimeFieldRangeTimeLayout;
+  rangeTimeAutoSwitch: boolean;
+  autoAdvanceToTime: boolean;
+  timeHeading: string;
+  selectTimeLabel: string;
+  backLabel: string;
+  disabledMatchers: Matcher | Matcher[];
+  inputDisabled: boolean;
+  readOnly: boolean;
+  required: boolean;
+  size: DateTimeFieldSize;
+  clearable: boolean;
+  invalid: boolean;
+  minDate: Date;
+  maxDate: Date;
+  disablePast: boolean;
+  disableFuture: boolean;
+  shouldDisableMonth: MonthPredicate;
+  shouldDisableYear: YearPredicate;
+  availableDays: DayAvailabilityInput;
+  unavailableDays: DayAvailabilityInput;
+  selectionLevel: CalendarView;
+  monthYearSelectType: "dropdown" | "grid";
+  initialMonth: Date;
+  localeCode: string;
+  showOutsideDays: boolean;
+  showWeekNumbers: boolean;
+  numberOfMonths: BreakpointInput<number>;
+  useNativePicker: DateTimeFieldUseNativePicker;
+  modal: DateTimeFieldModalInput;
+  fullscreen: ModalFullscreen;
+  formatDate: DateTimeFieldFormatter;
+  /** Story-only: text of the sibling `<label tedi-label>`. */
+  label: string;
+  /** Story-only: text of a `tedi-feedback-text` below the field. */
+  feedback: string;
+  /** Story-only: initial value of the field's form control. */
+  initialValue: DateTimeFieldValue;
 };
+
+// argsToTemplate binds a function as an output, so inputs that take one are bound by hand.
+const FUNCTION_INPUTS: (keyof DateTimeFieldStoryArgs)[] = [
+  "availableTimes",
+  "disabledMatchers",
+  "shouldDisableMonth",
+  "shouldDisableYear",
+  "availableDays",
+  "unavailableDays",
+  "formatDate",
+];
+const FUNCTION_BINDINGS = FUNCTION_INPUTS.map(
+  (key) => `[${key}]="${key}"`,
+).join(" ");
+const NOT_BOUND: (keyof DateTimeFieldStoryArgs)[] = [
+  "label",
+  "feedback",
+  "initialValue",
+  ...FUNCTION_INPUTS,
+];
 
 const renderSingle: NonNullable<StoryObj<DateTimeFieldStoryArgs>["render"]> = (
   args,
@@ -40,36 +114,9 @@ const renderSingle: NonNullable<StoryObj<DateTimeFieldStoryArgs>["render"]> = (
       <tedi-form-field [size]="size">
         <label tedi-label [for]="inputId" [required]="required">{{ label }}</label>
         <tedi-date-time-field
-          [inputId]="inputId"
           [formControl]="control"
-          [mode]="mode"
-          [layout]="layout"
-          [size]="size"
-          [placeholder]="placeholder"
-          [availableTimes]="availableTimes"
-          [timeGridVariant]="timeGridVariant"
-          [useNativeTimePicker]="useNativeTimePicker"
-          [minuteStep]="minuteStep"
-          [slotColumns]="slotColumns"
-          [rangeTimeLayout]="rangeTimeLayout"
-          [rangeTimeAutoSwitch]="rangeTimeAutoSwitch"
-          [autoAdvanceToTime]="autoAdvanceToTime"
-          [numberOfMonths]="numberOfMonths"
-          [selectionLevel]="selectionLevel"
-          [monthYearSelectType]="monthYearSelectType"
-          [localeCode]="localeCode"
-          [inputDisabled]="inputDisabled"
-          [readOnly]="readOnly"
-          [required]="required"
-          [clearable]="clearable"
-          [disablePast]="disablePast"
-          [disableFuture]="disableFuture"
-          [minDate]="minDate"
-          [maxDate]="maxDate"
-          [showOutsideDays]="showOutsideDays"
-          [useNativePicker]="useNativePicker"
-          [modal]="modal"
-          [fullscreen]="fullscreen"
+          ${argsToTemplate(args, { exclude: NOT_BOUND })}
+          ${FUNCTION_BINDINGS}
         />
         @if (feedback) {
           <tedi-feedback-text [text]="feedback" />
@@ -79,7 +126,28 @@ const renderSingle: NonNullable<StoryObj<DateTimeFieldStoryArgs>["render"]> = (
   };
 };
 
-const meta: Meta<DateTimeFieldStoryArgs> = {
+const inputs = (
+  type: string,
+  defaultValue?: string,
+): {
+  category: string;
+  type: { summary: string };
+  defaultValue?: { summary: string };
+} => ({
+  category: "inputs",
+  type: { summary: type },
+  ...(defaultValue === undefined
+    ? {}
+    : { defaultValue: { summary: defaultValue } }),
+});
+
+/**
+ * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.65.80?node-id=9938-87564&m=dev" target="_blank">Figma ↗</a><br />
+ * <a href="https://www.tedi.ee/1ee8444b7/p/78211a-date-and-time-picker" target="_blank">Zeroheight ↗</a>
+ *
+ * Like DateField it owns no label: compose it with `tedi-form-field` and `tedi-label`.
+ */
+export default {
   title: "TEDI-Ready/Components/Form/DateTimeField",
   component: DateTimeFieldComponent,
   decorators: [
@@ -119,77 +187,245 @@ const meta: Meta<DateTimeFieldStoryArgs> = {
     inputDisabled: false,
     readOnly: false,
     required: false,
+    invalid: false,
     disablePast: false,
     disableFuture: false,
     showOutsideDays: true,
+    showWeekNumbers: false,
     useNativePicker: false,
     modal: false,
     fullscreen: false,
   },
   argTypes: {
+    inputId: {
+      description: "Id of the input, matched by the sibling label's `for`.",
+      control: "text",
+      table: inputs("string"),
+    },
     mode: {
-      control: { type: "radio" },
+      description: "Picks one date and time, or a `{ from, to }` pair.",
+      control: "radio",
       options: ["single", "range"],
-      description: "Selection mode — one date+time or a `{ from, to }` pair.",
+      table: inputs("DateTimeFieldMode", "single"),
     },
     layout: {
-      control: { type: "radio" },
-      options: ["side-by-side", "multi-step"],
       description:
-        "`side-by-side` shows the calendar and time together; `multi-step` picks the date first. Accepts a `BreakpointInput`.",
+        "`side-by-side` shows the calendar and time together; `multi-step` picks the date first.",
+      control: "object",
+      table: inputs("BreakpointInput<DateTimeFieldLayout>", "side-by-side"),
     },
-    useNativeTimePicker: {
-      control: { type: "boolean" },
-      description:
-        "Native time input instead of the scroll-wheel. When unset, native below `md` in `side-by-side` only.",
+    placeholder: {
+      description: "Placeholder shown while the input is empty.",
+      control: "text",
+      table: inputs("string", ""),
     },
-    numberOfMonths: {
-      control: { type: "object" },
+    availableTimes: {
       description:
-        "Months shown in `range` mode. With one month from `md` up, the times sit beside the calendar.",
+        "Predefined `HH:mm` slots, or a function of the selected day.",
+      control: "object",
+      table: inputs("string[] | ((date: Date) => string[])"),
     },
     timeGridVariant: {
-      control: { type: "radio" },
+      description: "Slot style when `availableTimes` is set.",
+      control: "radio",
       options: ["button", "radio"],
-      description:
-        "Slot grid style when `availableTimes` is set. Defaults per layout when unset.",
+      table: inputs(
+        "DateTimeFieldTimeGridVariant",
+        "button, radio in multi-step",
+      ),
     },
-    rangeTimeLayout: {
-      control: { type: "radio" },
-      options: ["stacked", "button-group"],
-      description:
-        "Range-mode time layout: both pickers stacked, or one behind start/end tabs. `button-group` needs `availableTimes`.",
-    },
-    rangeTimeAutoSwitch: {
-      control: { type: "boolean" },
-      description:
-        "With `button-group`, clicking a start slot switches to the end time.",
-    },
-    autoAdvanceToTime: {
-      control: { type: "boolean" },
-      description:
-        "With `multi-step`, moves to the time step once the date or range is picked.",
+    useNativeTimePicker: {
+      description: "Renders a native time input instead of the scroll wheel.",
+      control: "boolean",
+      table: inputs("BreakpointInput<boolean>", "below md in side-by-side"),
     },
     minuteStep: {
-      control: { type: "number" },
       description:
-        "Minute interval for the scroll-wheel and the native inputs' `step`. Ignored with `availableTimes`.",
+        "Minute interval of the scroll wheel and the native time input.",
+      control: "number",
+      table: inputs("number", "1"),
+    },
+    slotColumns: {
+      description: "Maximum number of columns in the slot grid.",
+      control: "number",
+      table: inputs("number", "4"),
+    },
+    rangeTimeLayout: {
+      description:
+        "Range times stacked, or one at a time behind start and end tabs.",
+      control: "radio",
+      options: ["stacked", "button-group"],
+      table: inputs("DateTimeFieldRangeTimeLayout", "stacked"),
+    },
+    rangeTimeAutoSwitch: {
+      description:
+        "With `button-group`, a start slot click switches to the end time.",
+      control: "boolean",
+      table: inputs("boolean", "true"),
+    },
+    autoAdvanceToTime: {
+      description:
+        "With `multi-step`, moves to the time step once the date is picked.",
+      control: "boolean",
+      table: inputs("boolean", "false"),
+    },
+    timeHeading: {
+      description: "Heading above the time picker in `single` mode.",
+      control: "text",
+      table: inputs("string"),
+    },
+    selectTimeLabel: {
+      description: "Label of the multi-step calendar's select-time button.",
+      control: "text",
+      table: inputs("string"),
+    },
+    backLabel: {
+      description: "Label of the multi-step time step's Back button.",
+      control: "text",
+      table: inputs("string"),
+    },
+    disabledMatchers: {
+      description: "Matchers for days that can't be picked.",
+      control: false,
+      table: inputs("Matcher | Matcher[]"),
+    },
+    inputDisabled: {
+      description: "Disables the input, the picker button and the picker.",
+      control: "boolean",
+      table: inputs("boolean", "false"),
+    },
+    readOnly: {
+      description: "Blocks typing but keeps the picker usable.",
+      control: "boolean",
+      table: inputs("boolean", "false"),
+    },
+    required: {
+      description: "Marks the input as required.",
+      control: "boolean",
+      table: inputs("boolean", "false"),
+    },
+    size: {
+      description: "Field size; inherits from a wrapping `tedi-form-field`.",
+      control: "radio",
+      options: ["default", "small"],
+      table: inputs("DateTimeFieldSize", "inherited"),
     },
     clearable: {
-      control: { type: "boolean" },
-      description:
-        "Shows the clear button once there is a value. When unset, follows the wrapping `tedi-form-field`.",
+      description: "Shows the clear button once there is a value.",
+      control: "boolean",
+      table: inputs("boolean", "inherited, else true"),
     },
-    availableTimes: { control: false },
-    minDate: { control: false },
-    maxDate: { control: false },
+    invalid: {
+      description: "Forces the error state.",
+      control: "boolean",
+      table: inputs("boolean", "false"),
+    },
+    minDate: {
+      description: "Earliest day that can be picked.",
+      control: false,
+      table: inputs("Date"),
+    },
+    maxDate: {
+      description: "Latest day that can be picked.",
+      control: false,
+      table: inputs("Date"),
+    },
+    disablePast: {
+      description: "Disables days before today.",
+      control: "boolean",
+      table: inputs("boolean", "false"),
+    },
+    disableFuture: {
+      description: "Disables days after today.",
+      control: "boolean",
+      table: inputs("boolean", "false"),
+    },
+    shouldDisableMonth: {
+      description: "Returns `true` for months that can't be picked.",
+      control: false,
+      table: inputs("(month: Date) => boolean"),
+    },
+    shouldDisableYear: {
+      description: "Returns `true` for years that can't be picked.",
+      control: false,
+      table: inputs("(year: Date) => boolean"),
+    },
+    availableDays: {
+      description: "The only days that can be picked.",
+      control: false,
+      table: inputs("Date[] | ((date: Date) => boolean)"),
+    },
+    unavailableDays: {
+      description: "Days that can't be picked; wins over `availableDays`.",
+      control: false,
+      table: inputs("Date[] | ((date: Date) => boolean)"),
+    },
+    selectionLevel: {
+      description: "Lowest calendar level the user can pick at.",
+      control: "radio",
+      options: ["days", "months", "years"],
+      table: inputs("CalendarView", "days"),
+    },
+    monthYearSelectType: {
+      description: "Month and year picking in the calendar header.",
+      control: "radio",
+      options: ["dropdown", "grid"],
+      table: inputs('"dropdown" | "grid"', "dropdown"),
+    },
+    initialMonth: {
+      description: "Month the calendar opens on without a value.",
+      control: false,
+      table: inputs("Date"),
+    },
+    localeCode: {
+      description: "BCP 47 locale of the calendar and the formatted value.",
+      control: "text",
+      table: inputs("string", "et-EE"),
+    },
+    showOutsideDays: {
+      description: "Shows days of the adjacent months in the day grid.",
+      control: "boolean",
+      table: inputs("boolean", "true"),
+    },
+    showWeekNumbers: {
+      description: "Shows ISO week numbers in the day grid.",
+      control: "boolean",
+      table: inputs("boolean", "false"),
+    },
+    numberOfMonths: {
+      description: "Months shown in `range` mode.",
+      control: "object",
+      table: inputs("BreakpointInput<number>", "{ xs: 1, md: 2 }"),
+    },
+    useNativePicker: {
+      description:
+        "Uses the native `datetime-local` picker in `single` mode, always or below a breakpoint.",
+      control: "radio",
+      options: [false, true, "sm", "md", "lg", "xl"],
+      table: inputs("boolean | Breakpoint", "false"),
+    },
+    modal: {
+      description: "Opens the picker in a modal, always or below a breakpoint.",
+      control: "radio",
+      options: [false, true, "sm", "md", "lg", "xl"],
+      table: inputs("boolean | Breakpoint", "false"),
+    },
+    fullscreen: {
+      description: "Makes the modal fullscreen, always or below a breakpoint.",
+      control: "radio",
+      options: [false, true, "sm", "md", "lg", "xl"],
+      table: inputs("ModalFullscreen", "false"),
+    },
+    formatDate: {
+      description: "Formats the value shown in the input.",
+      control: false,
+      table: inputs("(value: DateTimeFieldValue) => string"),
+    },
     label: { table: { disable: true } },
     feedback: { table: { disable: true } },
     initialValue: { table: { disable: true } },
   },
-};
-
-export default meta;
+} as Meta<DateTimeFieldStoryArgs>;
 
 type Story = StoryObj<DateTimeFieldStoryArgs>;
 
@@ -296,7 +532,6 @@ export const States: Story = {
   },
 };
 
-/** Calendar + grid of predefined slots, rendered as bordered buttons. */
 export const PredefinedTimeSlots: Story = {
   args: {
     inputId: "date-time-predefined",
@@ -306,10 +541,7 @@ export const PredefinedTimeSlots: Story = {
   },
 };
 
-/**
- * `availableTimes` accepts a `(date) => string[]` evaluated with the selected date — use it
- * when the slot list depends on the day (e.g. different weekday vs. weekend hours).
- */
+/** Weekdays, Saturdays and Sundays offer different slots. */
 export const PerDayTimeSlots: Story = {
   args: {
     inputId: "date-time-per-day",
@@ -324,7 +556,7 @@ export const PerDayTimeSlots: Story = {
   },
 };
 
-/** Pick the date first, then advance to a separate time step with radio slots. */
+/** The time step opens from the calendar's footer button. */
 export const MultiSteps: Story = {
   args: {
     inputId: "date-time-multi-step",
@@ -337,6 +569,7 @@ export const MultiSteps: Story = {
 
 interface RangeExample {
   id: string;
+  title: string;
   label: string;
   numberOfMonths?: number;
   availableTimes?: string[] | ((date: Date) => string[]);
@@ -362,6 +595,14 @@ const rangeSlots = [
   "20:30",
 ];
 
+const RANGE_OVERRIDES: (keyof DateTimeFieldStoryArgs)[] = [
+  "inputId",
+  "mode",
+  "layout",
+  "numberOfMonths",
+  "useNativeTimePicker",
+];
+
 /** One range field per example, each overriding the story args it names. */
 const renderRangeExamples =
   (examples: RangeExample[]): NonNullable<Story["render"]> =>
@@ -377,6 +618,7 @@ const renderRangeExamples =
       <tedi-row [cols]="1" [gap]="5">
         @for (example of examples; track example.id) {
           <tedi-col>
+            <p tedi-text modifiers="bold">{{ example.title }}</p>
             <tedi-form-field [size]="size">
               <label tedi-label [for]="example.id">{{ example.label }}</label>
               <tedi-date-time-field
@@ -385,27 +627,15 @@ const renderRangeExamples =
                 mode="range"
                 [layout]="example.layout ?? layout"
                 [numberOfMonths]="example.numberOfMonths ?? numberOfMonths"
-                [availableTimes]="example.availableTimes ?? availableTimes"
                 [useNativeTimePicker]="example.useNativeTimePicker ?? useNativeTimePicker"
-                [size]="size"
-                [placeholder]="placeholder"
-                [timeGridVariant]="timeGridVariant"
-                [minuteStep]="minuteStep"
-                [slotColumns]="slotColumns"
-                [rangeTimeLayout]="rangeTimeLayout"
-                [rangeTimeAutoSwitch]="rangeTimeAutoSwitch"
-                [autoAdvanceToTime]="autoAdvanceToTime"
-                [monthYearSelectType]="monthYearSelectType"
-                [localeCode]="localeCode"
-                [inputDisabled]="inputDisabled"
-                [readOnly]="readOnly"
-                [required]="required"
-                [clearable]="clearable"
-                [disablePast]="disablePast"
-                [disableFuture]="disableFuture"
-                [showOutsideDays]="showOutsideDays"
-                [modal]="modal"
-                [fullscreen]="fullscreen"
+                ${argsToTemplate(args, { exclude: [...NOT_BOUND, ...RANGE_OVERRIDES] })}
+                [availableTimes]="example.availableTimes ?? availableTimes"
+                [disabledMatchers]="disabledMatchers"
+                [shouldDisableMonth]="shouldDisableMonth"
+                [shouldDisableYear]="shouldDisableYear"
+                [availableDays]="availableDays"
+                [unavailableDays]="unavailableDays"
+                [formatDate]="formatDate"
               />
             </tedi-form-field>
           </tedi-col>
@@ -426,28 +656,42 @@ export const Range: Story = {
     modal: "md",
   },
   render: renderRangeExamples([
-    { id: "dtf-range-default", label: "Kaks kuud", numberOfMonths: 2 },
-    { id: "dtf-range-one-month", label: "Üks kuu", numberOfMonths: 1 },
+    {
+      id: "dtf-range-default",
+      title: "Two months",
+      label: "Auto rent",
+      numberOfMonths: 2,
+    },
+    {
+      id: "dtf-range-one-month",
+      title: "One month",
+      label: "Koosolekuruumi broneering",
+      numberOfMonths: 1,
+    },
     {
       id: "dtf-range-slots-two-months",
-      label: "Etteantud ajad, kaks kuud",
+      title: "Predefined times, two months",
+      label: "Seadme laenutus",
       numberOfMonths: 2,
       availableTimes: rangeSlots,
     },
     {
       id: "dtf-range-slots",
-      label: "Etteantud ajad, üks kuu",
+      title: "Predefined times, one month",
+      label: "Saali broneering",
       numberOfMonths: 1,
       availableTimes: rangeSlots,
     },
     {
       id: "dtf-range-native",
-      label: "Natiivne kellaaja valik",
+      title: "Native time inputs",
+      label: "Töövahetus",
       useNativeTimePicker: true,
     },
     {
       id: "dtf-range-multi-step",
-      label: "Mitmesammuline kõigil ekraanidel",
+      title: "Multi-step on every screen",
+      label: "Lähetus",
       layout: "multi-step",
     },
   ]),
@@ -487,24 +731,22 @@ export const RangeWithButtonGroup: Story = {
   render: renderRangeExamples([
     {
       id: "dtf-range-group-two-months",
-      label: "Kaks kuud",
+      title: "Two months",
+      label: "Parkimiskoha broneering",
       numberOfMonths: 2,
       availableTimes: openingHourSlots,
     },
     {
       id: "dtf-range-group-one-month",
-      label: "Üks kuu",
+      title: "One month",
+      label: "Ruumi broneering",
       numberOfMonths: 1,
       availableTimes: openingHourSlots,
     },
   ]),
 };
 
-/**
- * Calendar constraints (`disablePast` / `disableFuture` / `minDate` / `maxDate`) gate the
- * calendar grid. The time picker is not time-of-day bounded — every minute inside an allowed
- * day is selectable.
- */
+/** The constraints apply to days only: any time on an allowed day can be picked. */
 export const DateConstraints: Story = {
   args: {
     inputId: "date-time-disable-past",
@@ -513,7 +755,6 @@ export const DateConstraints: Story = {
   },
 };
 
-/** Header month/year picking rendered as a grid instead of dropdowns. */
 export const YearGrid: Story = {
   args: {
     inputId: "date-time-year-grid",
@@ -522,10 +763,7 @@ export const YearGrid: Story = {
   },
 };
 
-/**
- * Renders `<input type="datetime-local">` and skips the custom popover — the browser's native
- * date+time picker opens from the icon. Single mode only; range silently falls back to custom.
- */
+/** Single mode only: a range field falls back to the custom picker. */
 export const Native: Story = {
   args: {
     inputId: "date-time-native",
@@ -534,11 +772,7 @@ export const Native: Story = {
   },
 };
 
-/**
- * Opens the calendar and time picker in a centered modal instead of a popover. Set `modal` to a
- * breakpoint name (e.g. `md`) to use the modal only below that breakpoint — the
- * platform-idiomatic choice on phones.
- */
+/** The picker opens in a modal instead of a popover. */
 export const Modal: Story = {
   args: {
     inputId: "date-time-modal",

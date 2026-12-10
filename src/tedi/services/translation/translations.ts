@@ -1531,7 +1531,7 @@ export const translationsMap = {
   },
   "date-field.modal-title": {
     description: "Title shown in the mobile date picker modal header.",
-    components: ["DateField"],
+    components: ["DateField", "DateTimeField"],
     et: "Kuupäev",
     en: "Date",
     ru: "Дата",
@@ -1539,7 +1539,7 @@ export const translationsMap = {
   "date-field.confirm": {
     description:
       "Label for the confirm button in the mobile date picker modal.",
-    components: ["DateField"],
+    components: ["DateField", "DateTimeField"],
     et: "Kinnita",
     en: "Confirm",
     ru: "Подтвердить",
@@ -1622,6 +1622,14 @@ export const translationsMap = {
     et: "Edasi",
     en: "Next",
     ru: "Далее",
+  },
+  "date-time-field.picker-dialog": {
+    description:
+      "ARIA label for the calendar and time picker popover opened from the date-time field.",
+    components: ["DateTimeField"],
+    et: "Vali kuupäev ja kellaaeg",
+    en: "Choose date and time",
+    ru: "Выберите дату и время",
   },
   "date-time-field.modal-title": {
     description: "Title shown in the mobile date-time picker modal header.",
