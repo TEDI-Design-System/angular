@@ -1256,6 +1256,59 @@ describe("TediTableComponent", () => {
 
       expect(scroll.scrollTop).toBe(0);
     });
+
+    describe("manual pagination with an unknown total", () => {
+      const restoreThirdPage = (
+        host: HostComponent,
+        counts: { rowCount?: number; pageCount?: number },
+        rows: Person[] = [],
+      ) => {
+        host.data.set(rows);
+        host.pagination.set(true);
+        host.manualPagination.set(true);
+        host.rowCount.set(counts.rowCount);
+        host.pageCount.set(counts.pageCount);
+        host.state.set({ pagination: { pageIndex: 2, pageSize: 10 } });
+      };
+
+      it.each([
+        ["rowCount is 0", { rowCount: 0 }, []],
+        ["pageCount is -1", { pageCount: -1 }, data],
+        ["neither count is set", {}, data],
+      ])(
+        "keeps the restored page index when %s",
+        (_, counts: { rowCount?: number; pageCount?: number }, rows) => {
+          const fixture = setupHost((host) =>
+            restoreThirdPage(host, counts, rows),
+          );
+          fixture.detectChanges();
+
+          expect(
+            fixture.componentInstance.onStateChange,
+          ).not.toHaveBeenCalled();
+        },
+      );
+
+      it("clamps the page index once a smaller total is known", () => {
+        const fixture = setupHost((host) =>
+          restoreThirdPage(host, { rowCount: 0 }),
+        );
+        fixture.componentInstance.data.set(data);
+        fixture.componentInstance.rowCount.set(15);
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.onStateChange).toHaveBeenCalledTimes(
+          1,
+        );
+        expect(
+          fixture.componentInstance.onStateChange,
+        ).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            pagination: { pageIndex: 1, pageSize: 10 },
+          }),
+        );
+      });
+    });
   });
 
   describe("pagination results slot", () => {

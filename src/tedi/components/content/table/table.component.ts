@@ -556,6 +556,8 @@ export class TediTableComponent<TData> {
   /**
    * Switch pagination to server-side mode: the table renders `data` as the
    * current page as-is and does not slice it. Supply `pageCount` or `rowCount`.
+   * A `rowCount` of 0 counts as an unknown total and never resets the page
+   * index, so reset `pageIndex` yourself when filters or search change.
    * @default false
    */
   readonly manualPagination = input(false, { transform: booleanAttribute });
@@ -1283,7 +1285,12 @@ export class TediTableComponent<TData> {
 
   protected readonly paginationPageCount = computed(() => {
     this.trackTableInputs();
-    return untracked(() => Math.max(1, this.table.getPageCount()));
+    const pageCount = untracked(() => this.table.getPageCount());
+    if (!this.manualPagination()) return Math.max(1, pageCount);
+    // An unknown total must not reach tedi-pagination as 1 page: its clamp overwrites a restored page index.
+    const totalUnknown =
+      this.pageCount() === undefined && this.rowCount() === undefined;
+    return totalUnknown ? 0 : Math.max(0, pageCount);
   });
 
   protected readonly maxHeightStyle = computed(() => {
