@@ -201,8 +201,14 @@ export class DropdownComponent implements OnDestroy {
     const triggerEl = this.dropdownTrigger().host.nativeElement;
     const contentEl = this.dropdownContent().host.nativeElement;
 
+    // Safari doesn't focus a tapped button: focus goes to its nearest focusable
+    // ancestor (e.g. a dialog container) before the click. Closing here would
+    // let that click reopen the panel, so a toggling tap could never close it.
+    // Real outside taps still close it through `onOutsideClick`.
     const focusedInside =
-      triggerEl.contains(target) || contentEl.contains(target);
+      triggerEl.contains(target) ||
+      contentEl.contains(target) ||
+      target.contains(triggerEl);
 
     if (!focusedInside) {
       this.hideDropdown();
