@@ -1,4 +1,4 @@
-import { Component } from "@angular/core";
+import { Component, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
@@ -303,6 +303,48 @@ describe("RadioGroupComponent — managed with [(value)]", () => {
     inputs[1].dispatchEvent(new Event("change", { bubbles: true }));
     fixture.detectChanges();
     expect(fixture.componentInstance.selected).toBe("b");
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [RadioGroupComponent, RadioComponent],
+  template: `
+    <tedi-radio-group [(value)]="selected" label="Answer">
+      <input tedi-radio type="radio" value="a" checked />
+      <input tedi-radio type="radio" value="b" />
+    </tedi-radio-group>
+  `,
+})
+class TwoWayNullHostComponent {
+  selected = signal<string | null>(null);
+}
+
+describe("RadioGroupComponent — [(value)] starting as null", () => {
+  let fixture: ComponentFixture<TwoWayNullHostComponent>;
+  let groupElement: HTMLElement;
+  let inputs: HTMLInputElement[];
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [TwoWayNullHostComponent] });
+    fixture = TestBed.createComponent(TwoWayNullHostComponent);
+    fixture.detectChanges();
+    groupElement = fixture.nativeElement.querySelector("tedi-radio-group");
+    inputs = Array.from(
+      groupElement.querySelectorAll('input[type="radio"]'),
+    ) as HTMLInputElement[];
+  });
+
+  it("should be managed with nothing selected", () => {
+    expect(groupElement.getAttribute("role")).toBe("radiogroup");
+    expect(inputs.every((input) => !input.checked)).toBe(true);
+  });
+
+  it("should update bound value on click", () => {
+    inputs[1].checked = true;
+    inputs[1].dispatchEvent(new Event("change", { bubbles: true }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.selected()).toBe("b");
   });
 });
 

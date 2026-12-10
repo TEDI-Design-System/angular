@@ -8,8 +8,10 @@ import {
   input,
   isDevMode,
   model,
+  OnChanges,
   Renderer2,
   signal,
+  SimpleChanges,
   ViewEncapsulation,
 } from "@angular/core";
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
@@ -43,7 +45,7 @@ let nextGroupId = 0;
     "[attr.aria-disabled]": "isManaged() && isDisabled() ? 'true' : null",
   },
 })
-export class RadioGroupComponent implements ControlValueAccessor {
+export class RadioGroupComponent implements ControlValueAccessor, OnChanges {
   /**
    * Label text displayed above the radio group.
    */
@@ -55,8 +57,8 @@ export class RadioGroupComponent implements ControlValueAccessor {
   readonly direction = input<RadioGroupDirection>("horizontal");
   /**
    * Selected value. Bind with `[(value)]` or use a FormControl on the group.
-   * When set, the group enters managed mode and coordinates `checked` on every
-   * registered child.
+   * Any binding, including `null`, puts the group in managed mode, where it
+   * coordinates `checked` on every registered child.
    * @default null
    */
   readonly value = model<string | null>(null);
@@ -119,6 +121,12 @@ export class RadioGroupComponent implements ControlValueAccessor {
         this.renderer.setAttribute(child.hostElement, "name", groupName);
       }
     });
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes["value"]) {
+      this.managed.set(true);
+    }
   }
 
   writeValue(value: string | null): void {
