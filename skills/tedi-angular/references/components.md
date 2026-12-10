@@ -508,6 +508,11 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
 - **Set `meta: { rowHeader: true }` on the column that identifies a row** (a name, say). Its cells
   render as `<th scope="row">`, so screen readers announce that value as row context. Give row
   action buttons the same context, e.g. `Muuda<span class="sr-only"> {{ row.name }}</span>`.
+- **With `manualPagination`, reset `pageIndex` to 0 yourself when filters or search change.** The
+  table treats `rowCount: 0` (and a missing or `-1` count) as "total not loaded yet", so a restored
+  page index survives the first request. The flip side: an empty result on page 3 stays on page 3,
+  and the pager hides itself, leaving the user no way back. Once a non-zero total arrives, the table
+  moves an out-of-range index to the last page and emits `stateChange`.
 - **`tedi-tabs` `overflowMode`** decides what happens when tabs don't fit: `"dropdown"` (default)
   collapses the overflow into a More menu, `"scroll"` gives horizontal scrolling with fade
   indicators.
