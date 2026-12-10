@@ -539,6 +539,18 @@ describe("DropdownComponent", () => {
       expect(hideSpy).not.toHaveBeenCalled();
     });
 
+    it("should stay open when focus lands on an ancestor of the trigger (Safari tap on a button)", () => {
+      openDropdown();
+
+      const hideSpy = jest.spyOn(dropdown, "hideDropdown");
+
+      dropdown.handleFocusOut({
+        target: dropdown.dropdownTrigger()!.host.nativeElement.parentElement,
+      } as unknown as FocusEvent);
+
+      expect(hideSpy).not.toHaveBeenCalled();
+    });
+
     it("should hide dropdown without refocusing trigger when focus leaves (e.g. Tab)", () => {
       openDropdown();
 

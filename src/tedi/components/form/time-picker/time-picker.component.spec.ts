@@ -601,7 +601,9 @@ describe("TimePickerComponent", () => {
 
       const grid = el.querySelector(".tedi-time-picker__grid") as HTMLElement;
       expect(getComputedStyle(grid).display).toBe("grid");
-      expect(grid.style.gridTemplateColumns).toBe("repeat(2, 1fr)");
+      expect(
+        grid.style.getPropertyValue("--tedi-time-picker-grid-columns"),
+      ).toBe("2");
     });
 
     it("should have radiogroup role on grid", () => {
@@ -1533,5 +1535,126 @@ describe("TimePickerComponent with ReactiveFormsModule", () => {
     fixture.detectChanges();
 
     expect(host.control.value).toBe("08:00");
+  });
+});
+
+describe("TimePickerComponent min and max time", () => {
+  let fixture: ComponentFixture<TimePickerComponent>;
+  let component: TimePickerComponent;
+  let el: HTMLElement;
+
+  function setup(inputs: Record<string, unknown>): void {
+    TestBed.configureTestingModule({
+      imports: [TimePickerComponent],
+      providers: [{ provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" }],
+    });
+    fixture = TestBed.createComponent(TimePickerComponent);
+    component = fixture.componentInstance;
+    el = fixture.nativeElement;
+    for (const [k, v] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(k, v);
+    }
+    fixture.detectChanges();
+  }
+
+  const slots = ["09:00", "10:00", "11:00", "12:00"];
+
+  it("disables slots outside the bounds and ignores picks on them", () => {
+    setup({
+      variant: "slots",
+      timeSlots: slots,
+      minTime: "10:00",
+      maxTime: "11:00",
+    });
+    const inputs = Array.from(
+      el.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+    );
+    expect(inputs.map((i) => i.disabled)).toEqual([true, false, false, true]);
+    component.selectSlot("09:00");
+    expect(component.value()).toBeNull();
+    component.selectSlot("10:00");
+    expect(component.value()).toBe("10:00");
+  });
+
+  it("focuses the first enabled slot when none is selected", () => {
+    setup({ variant: "slots", timeSlots: slots, minTime: "11:00" });
+    document.body.appendChild(el);
+    component.focusActiveItem();
+    const inputs = el.querySelectorAll('input[type="radio"]');
+    expect(document.activeElement).toBe(inputs[2]);
+    el.remove();
+  });
+
+  it("puts the first enabled dropdown item in the tab order", () => {
+    setup({ variant: "dropdown", timeSlots: slots, minTime: "10:00" });
+    const items = Array.from(
+      el.querySelectorAll(".tedi-time-picker__dropdown-item"),
+    );
+    expect(items.map((i) => i.getAttribute("tabindex"))).toEqual([
+      "-1",
+      "0",
+      "-1",
+      "-1",
+    ]);
+    expect(items[0].getAttribute("aria-disabled")).toBe("true");
+    component.selectSlot("09:00");
+    expect(component.value()).toBeNull();
+  });
+
+  describe("scroll wheel", () => {
+    it("marks out-of-range hours and minutes disabled", () => {
+      setup({ minTime: "14:30", minuteStep: 15, value: "14:45" });
+      expect(component.isHourDisabled("13")).toBe(true);
+      expect(component.isHourDisabled("14")).toBe(false);
+      expect(component.isMinuteDisabled("15")).toBe(true);
+      expect(component.isMinuteDisabled("30")).toBe(false);
+      const hourItems = el
+        .querySelectorAll(".tedi-time-picker__column")[0]
+        .querySelectorAll(".tedi-time-picker__item");
+      expect(hourItems[13].getAttribute("aria-disabled")).toBe("true");
+      expect(hourItems[13].classList).toContain(
+        "tedi-time-picker__item--disabled",
+      );
+      expect(hourItems[14].hasAttribute("aria-disabled")).toBe(false);
+    });
+
+    it("clamps a pick below minTime up to the first allowed time", () => {
+      setup({ minTime: "14:07", minuteStep: 5, value: "15:00" });
+      component.selectHour("13");
+      expect(component.value()).toBe("14:10");
+    });
+
+    it("clamps a pick above maxTime down to the last allowed time", () => {
+      setup({ maxTime: "09:52", minuteStep: 5, value: "08:00" });
+      component.selectHour("11");
+      expect(component.value()).toBe("09:50");
+    });
+
+    it("keeps the value when the clamp lands on it", () => {
+      const onChange = jest.fn();
+      setup({ minTime: "14:30", minuteStep: 15, value: "14:30" });
+      component.registerOnChange(onChange);
+      component.selectMinute("15");
+      expect(component.value()).toBe("14:30");
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("emits nothing when no wheel time fits the bounds", () => {
+      setup({ minTime: "23:58", minuteStep: 5 });
+      component.selectMinute("55");
+      expect(component.value()).toBeNull();
+    });
+
+    it("ignores clicks on disabled rows", () => {
+      setup({ minTime: "14:00", value: "15:00" });
+      component.onHourClick("10");
+      expect(component.value()).toBe("15:00");
+    });
+
+    it("parks on the allowed time nearest 12:00 without a value", () => {
+      setup({ minTime: "14:30", minuteStep: 15 });
+      expect(component.selectedHourIndex()).toBe(14);
+      expect(component.selectedMinuteIndex()).toBe(2);
+    });
   });
 });

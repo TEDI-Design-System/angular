@@ -56,6 +56,7 @@
   <div
     #fieldEl
     class="tedi-time-field__field"
+    [class.tedi-time-field__field--native]="hasNativePicker()"
     [class.tedi-field-surface]="paintsSurface()"
     [class.tedi-field-surface--invalid]="paintsSurface() && invalid()"
     [class.tedi-field-surface--valid]="paintsSurface() && valid()"
@@ -108,6 +109,9 @@
     class="tedi-time-field__input"
     inputmode="numeric"
     [type]="inputType()"
+    [attr.step]="nativeStep()"
+    [attr.min]="inputType() === 'time' ? minTime() : null"
+    [attr.max]="inputType() === 'time' ? maxTime() : null"
     [id]="inputId()"
     [attr.name]="name()"
     [attr.placeholder]="placeholder()"
@@ -147,6 +151,8 @@
     [columns]="columns()"
     [showSlotIndicator]="showSlotIndicator()"
     [minuteStep]="minuteStep()"
+    [minTime]="minTime()"
+    [maxTime]="maxTime()"
     [trapFocus]="true"
     [style.--tedi-time-picker-dropdown-min-width.px]="dropdownMinWidth()"
     (valueChange)="onPickerValueChange($event)"

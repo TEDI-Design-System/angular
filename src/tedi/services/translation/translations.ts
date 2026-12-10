@@ -1531,7 +1531,7 @@ export const translationsMap = {
   },
   "date-field.modal-title": {
     description: "Title shown in the mobile date picker modal header.",
-    components: ["DateField"],
+    components: ["DateField", "DateTimeField"],
     et: "Kuupäev",
     en: "Date",
     ru: "Дата",
@@ -1539,7 +1539,7 @@ export const translationsMap = {
   "date-field.confirm": {
     description:
       "Label for the confirm button in the mobile date picker modal.",
-    components: ["DateField"],
+    components: ["DateField", "DateTimeField"],
     et: "Kinnita",
     en: "Confirm",
     ru: "Подтвердить",
@@ -1550,6 +1550,101 @@ export const translationsMap = {
     et: "Tühista",
     en: "Cancel",
     ru: "Отмена",
+  },
+  "date-time-field.time-heading": {
+    description:
+      "Heading rendered above the time picker in the date-time field.",
+    components: ["DateTimeField"],
+    et: "Kellaaeg",
+    en: "Time",
+    ru: "Время",
+  },
+  "date-time-field.time-heading-from": {
+    description:
+      "Heading above the start-time picker in the date-time field range mode.",
+    components: ["DateTimeField"],
+    et: "Algusaeg",
+    en: "Start time",
+    ru: "Время начала",
+  },
+  "date-time-field.time-heading-to": {
+    description:
+      "Heading above the end-time picker in the date-time field range mode.",
+    components: ["DateTimeField"],
+    et: "Lõpuaeg",
+    en: "End time",
+    ru: "Время окончания",
+  },
+  "date-time-field.range-time-switch": {
+    description:
+      "Accessible name of the start/end tab list above the date-time field range time picker.",
+    components: ["DateTimeField"],
+    et: "Määratav aeg",
+    en: "Time to set",
+    ru: "Устанавливаемое время",
+  },
+  "date-time-field.time-not-picked": {
+    description:
+      "Read by screen readers in place of the --:-- shown for a date-time field range end whose time is not picked yet.",
+    components: ["DateTimeField"],
+    et: "kellaaeg valimata",
+    en: "time not selected",
+    ru: "время не выбрано",
+  },
+  "date-time-field.range-end-active": {
+    description:
+      "Announced when picking a start time slot switches the date-time field range picker to the end time.",
+    components: ["DateTimeField"],
+    et: "Vali lõpuaeg",
+    en: "Choose the end time",
+    ru: "Выберите время окончания",
+  },
+  "date-time-field.select-time": {
+    description:
+      "Footer link in the multi-step date-time field calendar that advances to the time picker; also announced when the field moves there automatically.",
+    components: ["DateTimeField"],
+    et: "Vali kellaaeg",
+    en: "Select time",
+    ru: "Выбрать время",
+  },
+  "date-time-field.back": {
+    description:
+      "Back link in the multi-step date-time field time picker that returns to the calendar.",
+    components: ["DateTimeField"],
+    et: "Tagasi",
+    en: "Back",
+    ru: "Назад",
+  },
+  "date-time-field.next": {
+    description:
+      "Button in the multi-step date-time field modal that advances from the calendar to the time step.",
+    components: ["DateTimeField"],
+    et: "Edasi",
+    en: "Next",
+    ru: "Далее",
+  },
+  "date-time-field.pick-dates-first": {
+    description:
+      "Shown in place of the date-time field's start/end time slots until both range dates are picked.",
+    components: ["DateTimeField"],
+    et: "Kellaaegade valimiseks vali kõigepealt kalendrist algus- ja lõppkuupäev.",
+    en: "To choose the times, first pick the start and end dates in the calendar.",
+    ru: "Чтобы выбрать время, сначала выберите в календаре даты начала и окончания.",
+  },
+  "date-time-field.picker-dialog": {
+    description:
+      "ARIA label for the calendar and time picker popover opened from the date-time field.",
+    components: ["DateTimeField"],
+    et: "Vali kuupäev ja kellaaeg",
+    en: "Choose date and time",
+    ru: "Выберите дату и время",
+  },
+  "date-time-field.modal-title": {
+    description: "Title shown in the mobile date-time picker modal header.",
+    components: ["DateTimeField"],
+    et: "Kuupäev ja kellaaeg",
+    en: "Date and time",
+    ru: "Дата и время",
   },
   "text-editor.bold": {
     description: "Label for the bold button in the text editor toolbar.",

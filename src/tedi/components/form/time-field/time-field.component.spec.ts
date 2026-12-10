@@ -52,6 +52,24 @@ describe("TimeFieldComponent", () => {
     expect(component.value()).toBeNull();
   });
 
+  describe("min and max time", () => {
+    it("sets the native input's min and max", () => {
+      fixture.componentRef.setInput("useNativePicker", true);
+      fixture.componentRef.setInput("minTime", "09:00");
+      fixture.componentRef.setInput("maxTime", "17:00");
+      fixture.detectChanges();
+      const input = el.querySelector("input")!;
+      expect(input.getAttribute("min")).toBe("09:00");
+      expect(input.getAttribute("max")).toBe("17:00");
+    });
+
+    it("leaves min and max off the text input", () => {
+      fixture.componentRef.setInput("minTime", "09:00");
+      fixture.detectChanges();
+      expect(el.querySelector("input")!.hasAttribute("min")).toBe(false);
+    });
+  });
+
   describe("input", () => {
     it("should have correct id", () => {
       const input = el.querySelector("input");
@@ -412,6 +430,16 @@ describe("TimeFieldComponent", () => {
       expect(input.type).toBe("time");
     });
 
+    it("should set the native step from minuteStep", () => {
+      const input = el.querySelector(
+        ".tedi-time-field__input",
+      ) as HTMLInputElement;
+      expect(input.hasAttribute("step")).toBe(false);
+      fixture.componentRef.setInput("minuteStep", 15);
+      fixture.detectChanges();
+      expect(input.getAttribute("step")).toBe("900");
+    });
+
     it("should render trigger button without popover", () => {
       expect(el.querySelector("tedi-popover")).toBeNull();
       const btn = el.querySelector(
@@ -663,6 +691,8 @@ describe("TimeFieldComponent", () => {
           timeSlots: ["09:00", "09:30"],
           columns: 2,
           minuteStep: 5,
+          minTime: null,
+          maxTime: null,
         }),
       );
     });
