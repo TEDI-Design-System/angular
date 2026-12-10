@@ -1522,19 +1522,34 @@ describe("DateTimeFieldComponent", () => {
       fixture.detectChanges();
     });
 
-    it("stays on the start time until an end date is set", () => {
+    it("shows an empty state instead of the slots until both dates are picked", () => {
       const { component, fixture } = createField({
         mode: "range",
         rangeTimeLayout: "button-group",
         availableTimes: slots,
-        value: { from: value.from },
       });
       component.handleIconClick();
       fixture.detectChanges();
-      slotPicker().dispatchEvent(new Event("pointerdown"));
-      component.stepTimePicker()?.selectSlot("10:00");
+      const panel = () =>
+        document.querySelector(".tedi-date-time-field-range-panel")!;
+      expect(panel().querySelector("tedi-time-picker")).toBeNull();
+      expect(panel().querySelector("tedi-empty-state")?.textContent).toContain(
+        "date-time-field.pick-dates-first",
+      );
+
+      stubCalendar(component, { from: new Date(2025, 8, 1) } as DateRange);
+      component.handleCalendarSelect();
       fixture.detectChanges();
-      expect(component.activeRangeEnd()).toBe("from");
+      expect(panel().querySelector("tedi-empty-state")).not.toBeNull();
+
+      stubCalendar(component, {
+        from: new Date(2025, 8, 1),
+        to: new Date(2025, 8, 3),
+      } as DateRange);
+      component.handleCalendarSelect();
+      fixture.detectChanges();
+      expect(panel().querySelector("tedi-empty-state")).toBeNull();
+      expect(panel().querySelector("tedi-time-picker")).not.toBeNull();
       component.closeOverlay();
       fixture.detectChanges();
     });

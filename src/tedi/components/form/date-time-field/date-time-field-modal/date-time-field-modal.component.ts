@@ -28,6 +28,7 @@ import { TimePickerComponent } from "../../time-picker/time-picker.component";
 import { TimeFieldComponent } from "../../time-field/time-field.component";
 import { FormFieldComponent } from "../../form-field/form-field.component";
 import { LabelComponent } from "../../../content/label/label.component";
+import { EmptyStateComponent } from "../../../content/empty-state/empty-state.component";
 import { InputSize } from "../../form-field/field-context.token";
 import { CalendarView, DateRange } from "../../../content/calendar/types";
 import { Matcher } from "../../../../utils/matchers.util";
@@ -108,6 +109,7 @@ export interface DateTimeFieldModalData {
     TimeFieldComponent,
     FormFieldComponent,
     LabelComponent,
+    EmptyStateComponent,
     DateTimeFieldRangeSwitchComponent,
     ModalComponent,
     ModalContentComponent,
@@ -205,6 +207,10 @@ export class DateTimeFieldModalComponent {
       this.data.availableTimes,
       this.rangeValue().to ?? this.rangeValue().from,
     ),
+  );
+
+  readonly rangeDatesPicked = computed(
+    () => !!this.rangeValue().from && !!this.rangeValue().to,
   );
 
   readonly fromShortDate = computed(() =>

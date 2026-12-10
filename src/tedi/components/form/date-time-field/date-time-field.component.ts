@@ -50,6 +50,7 @@ import {
   TEDI_DESCRIBABLE_CONTROL,
 } from "../form-field/control-described-by";
 import { LabelComponent } from "../../content/label/label.component";
+import { EmptyStateComponent } from "../../content/empty-state/empty-state.component";
 import { overlayMaxHeight } from "../../../utils/overlay.util";
 import {
   breakpointInput,
@@ -135,6 +136,7 @@ export type DateTimeFieldFormatter = (value: DateTimeFieldValue) => string;
     ButtonComponent,
     IconComponent,
     LabelComponent,
+    EmptyStateComponent,
     DateTimeFieldRangeSwitchComponent,
     NgTemplateOutlet,
     OverlayModule,
@@ -662,6 +664,9 @@ export class DateTimeFieldComponent
       this.slotColumns() ??
       (this.rangeSwitch() && this.numberOfMonthsResolved() > 1 ? 9 : 4),
   );
+  readonly rangeDatesPicked = computed(
+    () => !!this.rangeValue().from && !!this.rangeValue().to,
+  );
   readonly rangePanelId = computed(() => `${this.inputId()}-range-time`);
 
   readonly singleMonthRange = computed(
@@ -977,14 +982,18 @@ export class DateTimeFieldComponent
 
   // The step's trigger button is gone after the swap, so move focus into the
   // new step rather than letting it fall back to the overlay root. Native time
-  // inputs have no picker instance, hence the DOM fallback.
+  // inputs have no picker instance, and an empty state has only the Back button.
   private focusTimeStep(): void {
     const picker = this.stepTimePicker();
     if (picker) {
       picker.focusActiveItem();
       return;
     }
-    this.timeStep()?.nativeElement.querySelector<HTMLElement>("input")?.focus();
+    const step = this.timeStep()?.nativeElement;
+    (
+      step?.querySelector<HTMLElement>("input") ??
+      step?.querySelector<HTMLElement>("button")
+    )?.focus();
   }
 
   handleOverlayDetached(): void {

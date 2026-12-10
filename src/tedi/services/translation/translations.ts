@@ -1623,6 +1623,14 @@ export const translationsMap = {
     en: "Next",
     ru: "Далее",
   },
+  "date-time-field.pick-dates-first": {
+    description:
+      "Shown in place of the date-time field's start/end time slots until both range dates are picked.",
+    components: ["DateTimeField"],
+    et: "Kellaaegade valimiseks vali kõigepealt kalendrist algus- ja lõppkuupäev.",
+    en: "To choose the times, first pick the start and end dates in the calendar.",
+    ru: "Чтобы выбрать время, сначала выберите в календаре даты начала и окончания.",
+  },
   "date-time-field.picker-dialog": {
     description:
       "ARIA label for the calendar and time picker popover opened from the date-time field.",

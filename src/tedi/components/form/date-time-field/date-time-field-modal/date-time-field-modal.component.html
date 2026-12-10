@@ -65,20 +65,31 @@
                   rangePanelId + '-' + activeRangeEnd() + '-tab'
                 "
               >
-                <ng-container
-                  [ngTemplateOutlet]="rangePickerTpl"
-                  [ngTemplateOutletContext]="{
-                    kind: activeRangeEnd(),
-                    time: activeRangeEnd() === 'from' ? fromTime() : toTime(),
-                    slots:
-                      activeRangeEnd() === 'from' ? fromSlots() : toSlots(),
-                    nativeLabel:
-                      (activeRangeEnd() === 'from'
-                        ? 'date-time-field.time-heading-from'
-                        : 'date-time-field.time-heading-to'
-                      ) | tediTranslate,
-                  }"
-                />
+                @if (rangeDatesPicked()) {
+                  <ng-container
+                    [ngTemplateOutlet]="rangePickerTpl"
+                    [ngTemplateOutletContext]="{
+                      kind: activeRangeEnd(),
+                      time: activeRangeEnd() === 'from' ? fromTime() : toTime(),
+                      slots:
+                        activeRangeEnd() === 'from' ? fromSlots() : toSlots(),
+                      nativeLabel:
+                        (activeRangeEnd() === 'from'
+                          ? 'date-time-field.time-heading-from'
+                          : 'date-time-field.time-heading-to'
+                        ) | tediTranslate,
+                    }"
+                  />
+                } @else {
+                  <tedi-empty-state
+                    type="inside"
+                    icon="calendar_today"
+                    iconColor="tertiary"
+                    >{{
+                      "date-time-field.pick-dates-first" | tediTranslate
+                    }}</tedi-empty-state
+                  >
+                }
               </div>
             </div>
           } @else {

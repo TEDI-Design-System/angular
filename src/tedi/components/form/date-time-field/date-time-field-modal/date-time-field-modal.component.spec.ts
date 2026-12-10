@@ -571,4 +571,26 @@ describe("DateTimeFieldModalComponent", () => {
       expect(fixture.nativeElement.textContent).not.toContain("Visit time");
     });
   });
+
+  it("shows an empty state in the tab layout until both dates are picked", () => {
+    setup(
+      makeData({
+        mode: "range",
+        rangeTimeLayout: "button-group",
+        availableTimes: ["09:00", "10:00"],
+      }),
+    );
+    const panel = () =>
+      fixture.nativeElement.querySelector(".tedi-date-time-field-range-panel");
+    expect(panel().querySelector("tedi-empty-state")).not.toBeNull();
+    expect(panel().querySelector("tedi-time-picker")).toBeNull();
+
+    component.draft.set({
+      from: new Date(2026, 4, 14),
+      to: new Date(2026, 4, 16),
+    } as DateRange);
+    fixture.detectChanges();
+    expect(panel().querySelector("tedi-empty-state")).toBeNull();
+    expect(panel().querySelector("tedi-time-picker")).not.toBeNull();
+  });
 });
