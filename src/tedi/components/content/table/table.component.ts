@@ -158,7 +158,7 @@ interface ResolvedPaginationSlot {
   boundaryCount: number;
   siblingCount: number;
   labels: TablePaginationOptions["labels"];
-  background: NonNullable<TablePaginationOptions["background"]>;
+  backgroundColor: NonNullable<TablePaginationOptions["backgroundColor"]>;
   align: NonNullable<TablePaginationOptions["align"]>;
   dividerPosition: NonNullable<TablePaginationOptions["dividerPosition"]>;
   hideResults: NonNullable<TablePaginationOptions["hideResults"]>;
@@ -183,7 +183,7 @@ const SLOT_DEFAULTS_BOTTOM: ResolvedPaginationSlot = {
   boundaryCount: 1,
   siblingCount: 1,
   labels: undefined,
-  background: "white",
+  backgroundColor: "white",
   align: "between",
   dividerPosition: "top",
   hideResults: false,
@@ -219,6 +219,9 @@ function resolveSlotOptions(
   for (const key of Object.keys(defaults) as (keyof ResolvedPaginationSlot)[]) {
     const override = (value as Record<string, unknown>)[key];
     if (override !== undefined) merged[key] = override;
+  }
+  if (value.backgroundColor === undefined && value.background !== undefined) {
+    merged["backgroundColor"] = value.background;
   }
   return merged as unknown as ResolvedPaginationSlot;
 }

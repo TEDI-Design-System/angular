@@ -30,6 +30,7 @@ export const translationsMap = {
       "Dropdown",
       "Tooltip",
       "HeaderRole",
+      "Sheet",
     ],
     et: "Sulge",
     en: "Close",
@@ -252,6 +253,14 @@ export const translationsMap = {
     en: "Search",
     ru: "Поиск",
   },
+  "skip-links.main-content": {
+    description:
+      "Default label for the skip link that moves focus to the main content",
+    components: ["SkipLinks"],
+    et: "Liigu edasi põhisisu juurde",
+    en: "Skip to main content",
+    ru: "Перейти к основному содержанию",
+  },
   "file-upload.add": {
     description: "Label for add file button",
     components: ["FileUpload"],
@@ -347,12 +356,51 @@ export const translationsMap = {
     en: "All files removed",
     ru: "Все файлы удалены",
   },
-  "file-dropzone.label": {
-    description: "Default label for dropzone",
+  "file-dropzone.required": {
+    description:
+      "Appended to the dropzone's accessible name when the field is required",
+    components: ["FileDropzone"],
+    et: "Kohustuslik väli",
+    en: "Required field",
+    ru: "Обязательное поле",
+  },
+  "file-dropzone.instructions": {
+    description: "Default instructions inside the dropzone",
     components: ["FileDropzone"],
     et: "Lohista failid siia või klõpsa failide valimiseks",
     en: "Drop files here, or click to browse",
     ru: "Перетащите файлы сюда или нажмите, чтобы выбрать",
+  },
+  "file-dropzone.selected-files": {
+    description: "Accessible name for the list of selected files",
+    components: ["FileDropzone"],
+    et: "Valitud failid",
+    en: "Selected files",
+    ru: "Выбранные файлы",
+  },
+  "file-dropzone.file-rejected-extension": {
+    description:
+      "Validation message shown under a single file that has a disallowed type",
+    components: ["FileDropzone"],
+    et: "Failiformaat ei ole lubatud",
+    en: "File format is not allowed",
+    ru: "Формат файла не разрешен",
+  },
+  "file-dropzone.file-rejected-size": {
+    description:
+      "Validation message shown under a single file that is too large",
+    components: ["FileDropzone"],
+    et: "Fail on liiga suur",
+    en: "File is too large",
+    ru: "Файл слишком велик",
+  },
+  "file-dropzone.single-file-kept": {
+    description:
+      "Announced when a selection brings more files than a single-file dropzone holds",
+    components: ["FileDropzone"],
+    et: (file: string) => `Lisada saab ainult ühe faili, lisatud ${file}`,
+    en: (file: string) => `Only one file can be added, added ${file}`,
+    ru: (file: string) => `Можно добавить только один файл, добавлен ${file}`,
   },
   "file-upload.added": {
     description: "Announced to assistive technology when files are added",
@@ -394,6 +442,14 @@ export const translationsMap = {
     en: "An error occurred while uploading the file",
     ru: "Произошла ошибка при загрузке файла",
   },
+  "file-attachment.invalid": {
+    description:
+      "Accessible name of the error icon on an attachment marked invalid without a message of its own",
+    components: ["Attachment"],
+    et: "Sobimatu fail",
+    en: "Invalid file",
+    ru: "Недопустимый файл",
+  },
   "file-attachment.uploading": {
     description:
       "Default hint label shown under the progress bar in Attachment while a file is being uploaded",
@@ -408,6 +464,22 @@ export const translationsMap = {
     et: "Sulge modaal",
     en: "Close modal",
     ru: "Закрыть модальное окно",
+  },
+  "sheet.collapse": {
+    description:
+      "Label for the Sheet collapse toggle when the sheet is expanded",
+    components: ["Sheet"],
+    et: "Ahenda",
+    en: "Collapse",
+    ru: "Свернуть",
+  },
+  "sheet.expand": {
+    description:
+      "Label for the Sheet collapse toggle when the sheet is collapsed",
+    components: ["Sheet"],
+    et: "Laienda",
+    en: "Expand",
+    ru: "Развернуть",
   },
   "select.loading": {
     description: "Text when select options are loading",
@@ -617,6 +689,13 @@ export const translationsMap = {
   "table.select-row": {
     description: "Row selection - Label for check in table row",
     components: ["Table"],
+    et: "Vali rida",
+    en: "Select row",
+    ru: "Выбрать строку",
+  },
+  "table-card.select-row": {
+    description: "Accessible label for the TableCard selection checkbox",
+    components: ["TableCard"],
     et: "Vali rida",
     en: "Select row",
     ru: "Выбрать строку",
@@ -1744,6 +1823,14 @@ export const translationsMap = {
     et: "Lõpetatud",
     en: "Completed",
     ru: "Завершено",
+  },
+  "inline-edit.edit": {
+    description:
+      "Action appended to the inline edit trigger's accessible name, so a screen reader announces the value as editable",
+    components: ["InlineEdit"],
+    et: "Muuda",
+    en: "Edit",
+    ru: "Редактировать",
   },
   "vertical-stepper.error": {
     description:
