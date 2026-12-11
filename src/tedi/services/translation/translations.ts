@@ -988,15 +988,15 @@ export const translationsMap = {
   },
   "pagination.page-title": {
     description:
-      "Title of the mobile page-jump picker modal, shown when `showModalTitle` is enabled.",
+      "Title of the mobile page-jump picker sheet, shown when `showModalTitle` is enabled.",
     components: ["Pagination"],
-    et: "Vali lehekülg",
+    et: "Vali leht",
     en: "Select page",
-    ru: "Выбрать страницу",
+    ru: "Выберите страницу",
   },
   "pagination.page-size-title": {
     description:
-      "Title of the mobile page-size picker modal, shown when `showModalTitle` is enabled.",
+      "Title of the mobile page-size picker sheet, shown when `showModalTitle` is enabled.",
     components: ["Pagination"],
     et: "Tulemusi lehel",
     en: "Results per page",
