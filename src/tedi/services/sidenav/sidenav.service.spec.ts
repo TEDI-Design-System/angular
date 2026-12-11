@@ -477,6 +477,20 @@ describe("SideNavService", () => {
       expect(service.isSecondaryOpen()).toBe(false);
     });
 
+    it("keeps the secondary sidenav open on a page click only without its overlay", () => {
+      const nav = document.createElement("nav");
+      const inNav = nav.appendChild(document.createElement("button"));
+      const onPage = document.createElement("main");
+      service.registerNav(nav);
+
+      expect(service.keepsSecondaryOpenOnClick(onPage)).toBe(false);
+
+      service.showSecondaryOverlay.set(false);
+
+      expect(service.keepsSecondaryOpenOnClick(onPage)).toBe(true);
+      expect(service.keepsSecondaryOpenOnClick(inNav)).toBe(false);
+    });
+
     it("closeSecondary closes the collapsed item's dropdown", () => {
       const item = makeItem(true);
       service.registerItem(item);

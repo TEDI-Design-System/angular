@@ -70,7 +70,10 @@
   "
   [attr.id]="isCollapsedSecondary() ? panelId : null"
   [attr.role]="isCollapsedSecondary() ? 'group' : null"
-  [attr.aria-label]="isCollapsedSecondary() ? textContent() : null"
+  [attr.aria-labelledby]="
+    isCollapsedSecondary() && dropdown ? panelId + '-title' : null
+  "
+  [attr.aria-label]="isCollapsedSecondary() && !dropdown ? textContent() : null"
   [style.top.px]="
     isCollapsedSecondary() ? sidenavService.secondaryPosition()?.top : null
   "
@@ -83,9 +86,13 @@
 >
   @if (isCollapsedSecondary() && dropdown) {
     <div class="tedi-sidenav-item__panel-header">
-      @if (!href() && !route()) {
-        <span class="tedi-sidenav-item__panel-title">{{ textContent() }}</span>
-      }
+      <!-- Hidden, the title still names the panel. -->
+      <span
+        class="tedi-sidenav-item__panel-title"
+        [id]="panelId + '-title'"
+        [hidden]="!dropdown.showTitle()"
+        >{{ textContent() }}</span
+      >
       <button
         type="button"
         tedi-closing-button
@@ -190,9 +197,11 @@
     }
   }
   @if (collapsedLabel()) {
-    <span class="tedi-sidenav-item__collapsed-label">{{
-      collapsedLabel()
-    }}</span>
+    <span
+      class="tedi-sidenav-item__collapsed-label"
+      [attr.aria-hidden]="isCollapsedLabelInText() ? 'true' : null"
+      >{{ collapsedLabel() }}</span
+    >
   }
   <span class="tedi-sidenav-item__text">
     <ng-content></ng-content>

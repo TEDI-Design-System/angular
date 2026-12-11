@@ -44,6 +44,7 @@ describe("SideNavComponent", () => {
     collapsible: ReturnType<typeof signal>;
     showMobileHeadingIcon: ReturnType<typeof signal>;
     tooltipDelay: ReturnType<typeof signal>;
+    showSecondaryOverlay: ReturnType<typeof signal>;
     hasHeader: ReturnType<typeof signal>;
     tooltipEnabled: ReturnType<typeof signal>;
     toggleElement: WritableSignal<HTMLElement | null>;
@@ -80,6 +81,7 @@ describe("SideNavComponent", () => {
       collapsible: signal(false),
       showMobileHeadingIcon: signal(false),
       tooltipDelay: signal(300),
+      showSecondaryOverlay: signal(true),
       hasHeader: signal(false),
       tooltipEnabled: signal(false),
       toggleElement: signal<HTMLElement | null>(null),
@@ -384,6 +386,15 @@ describe("SideNavComponent", () => {
     fixture.componentRef.setInput("showMobileHeadingIcon", true);
     fixture.detectChanges();
     expect(sidenavService.showMobileHeadingIcon()).toBe(true);
+  });
+
+  it("passes showSecondaryOverlay on to the overlay through the service", () => {
+    expect(sidenavService.showSecondaryOverlay()).toBe(true);
+
+    fixture.componentRef.setInput("showSecondaryOverlay", false);
+    fixture.detectChanges();
+
+    expect(sidenavService.showSecondaryOverlay()).toBe(false);
   });
 
   it("passes tooltipDelay on to the items through the service", () => {

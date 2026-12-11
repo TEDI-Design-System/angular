@@ -46,7 +46,8 @@ export class SideNavOverlayComponent {
 
     if (
       this.sidenavService.isMobileDrawerOpen() ||
-      this.sidenavService.isSecondaryOpen()
+      (this.sidenavService.isSecondaryOpen() &&
+        this.sidenavService.showSecondaryOverlay())
     ) {
       classList.push("tedi-sidenav-overlay--visible");
     }

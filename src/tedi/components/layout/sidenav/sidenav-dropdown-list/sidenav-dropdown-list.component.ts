@@ -35,4 +35,10 @@ export class SideNavDropdownListComponent {
    * @default false
    */
   divided = input(false, { transform: booleanAttribute });
+  /**
+   * Show the parent's name as the title of the secondary sidenav, whether or not the parent
+   * has its own page.
+   * @default true
+   */
+  showTitle = input(true, { transform: booleanAttribute });
 }

@@ -52,6 +52,8 @@
 .tedi-theme--dark .tedi-sidenav {
   --_sidenav-item-background-selected-hover: var(--tedi-neutral-750);
   --_sidenav-secondary-background-selected-hover: var(--tedi-primary-600);
+  --_sidenav-secondary-arrow-background-hover: var(--tedi-neutral-800);
+  --_sidenav-secondary-arrow-background-active: var(--tedi-neutral-750);
 }
 
 .tedi-sidenav {
@@ -69,6 +71,12 @@
   --_sidenav-secondary-background-selected-hover: var(
     --navigation-vertical-item-background-hover
   );
+
+  // TODO(core#189): the secondary arrow button's `hover` and `active` background tokens.
+  --_sidenav-secondary-arrow-background-hover: var(
+    --dropdown-item-hover-background
+  );
+  --_sidenav-secondary-arrow-background-active: var(--tedi-primary-200);
 
   // The tree column is as wide as the item's icon.
   --_sidenav-tree-container: var(--_sidenav-item-icon-size);
@@ -469,7 +477,7 @@
         animation: none;
       }
 
-      // Hidden visually only: the full text stays in the accessible name, after the short label.
+      // Hidden visually only: the full text stays in the accessible name.
       &:has(.tedi-sidenav-item__collapsed-label) .tedi-sidenav-item__text {
         @include mixins.visually-hidden;
       }
@@ -498,6 +506,15 @@
 
       .tedi-sidenav-item .tedi-sidenav-item__collapsed-label {
         display: none;
+      }
+
+      .tedi-sidenav-item {
+        --_sidenav-item-caret-size: var(--icon-02);
+      }
+
+      .tedi-sidenav-item .tedi-sidenav-item__trigger .tedi-sidenav-item__caret {
+        top: 50%;
+        left: calc(50% + var(--_sidenav-item-icon-size) / 2 + 2px);
       }
     }
 
@@ -558,7 +575,7 @@
         display: flex;
         align-items: center;
 
-        &[role="button"] {
+        &.tedi-sidenav-dropdown-parent__row--trigger {
           cursor: pointer;
         }
 
@@ -579,7 +596,8 @@
         }
 
         &:has(> .tedi-sidenav-dropdown-parent__toggle) {
-          gap: var(--layout-grid-gutters-08);
+          // TODO(core#189): --navigation-vertical-item-link-inner-spacing once core has it.
+          gap: var(--layout-grid-gutters-04);
           min-height: var(--navigation-vertical-item-min-height-small);
           padding: var(--layout-grid-gutters-04)
             var(--navigation-vertical-item-padding-right)
@@ -593,6 +611,9 @@
           > .tedi-sidenav-dropdown-item__trigger {
             min-height: 0;
             padding: var(--layout-grid-gutters-04) var(--layout-grid-gutters-08);
+
+            // TODO(core#189): --navigation-vertical-item-radius once core has it.
+            border-radius: var(--button-radius-sm);
 
             &:hover {
               color: var(--dropdown-item-hover-text);
@@ -636,13 +657,11 @@
           }
 
           &.tedi-sidenav-dropdown-item--selected
-            > .tedi-sidenav-dropdown-parent__toggle:hover {
-            color: var(--dropdown-item-hover-text);
-          }
-
+            > .tedi-sidenav-dropdown-parent__toggle:hover,
           &.tedi-sidenav-dropdown-item--selected
             > .tedi-sidenav-dropdown-parent__toggle:active {
-            color: var(--dropdown-item-active-text);
+            color: inherit;
+            background: var(--_sidenav-secondary-background-selected-hover);
           }
         }
       }
@@ -667,12 +686,12 @@
 
         &:hover {
           color: var(--dropdown-item-hover-text);
-          background: var(--button-main-neutral-icon-only-background-active);
+          background: var(--_sidenav-secondary-arrow-background-hover);
         }
 
         &:active {
-          color: var(--dropdown-item-active-text);
-          background: var(--dropdown-item-active-background);
+          color: var(--dropdown-item-hover-text);
+          background: var(--_sidenav-secondary-arrow-background-active);
         }
 
         &:focus-visible {

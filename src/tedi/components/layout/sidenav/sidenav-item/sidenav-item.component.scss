@@ -81,7 +81,8 @@
         1.5rem + 2 * var(--_sidenav-item-link-padding-y)
       );
 
-      gap: 0;
+      // TODO(core#189): --navigation-vertical-item-link-inner-spacing once core has it.
+      gap: var(--layout-grid-gutters-04);
       padding: calc(
           (var(--_sidenav-item-min-height) - var(--_link-min-height)) / 2
         )
@@ -108,8 +109,12 @@
           var(--_sidenav-item-link-padding-y) var(--layout-grid-gutters-08);
         border-radius: var(--button-radius-sm);
 
+        // TODO(core#189): --navigation-vertical-item-primary-background-link-hover once
+        // core has it; it has the arrow button's hover colour.
         &:hover {
-          background: var(--navigation-vertical-item-background-hover);
+          background: var(
+            --navigation-vertical-item-background-arrow-button-hover
+          );
 
           .tedi-sidenav-item__text {
             text-decoration: underline;

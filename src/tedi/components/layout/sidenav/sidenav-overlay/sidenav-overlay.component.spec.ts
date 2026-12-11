@@ -15,6 +15,7 @@ describe("SideNavOverlayComponent", () => {
     isMobileDrawerOpen: Signal<boolean>;
     drawerTop: ReturnType<typeof signal>;
     isSecondaryOpen: ReturnType<typeof signal>;
+    showSecondaryOverlay: ReturnType<typeof signal>;
     secondaryPosition: ReturnType<typeof signal>;
     tooltipEnabled: ReturnType<typeof signal>;
     registerItem: jest.Mock;
@@ -40,6 +41,7 @@ describe("SideNavOverlayComponent", () => {
       isMobileDrawerOpen: computed(() => isMobile() && isMobileOpen()),
       drawerTop: signal<number | null>(null),
       isSecondaryOpen: signal(false),
+      showSecondaryOverlay: signal(true),
       secondaryPosition: signal<{ top: number; left: number } | null>(null),
       tooltipEnabled: signal(false),
       registerItem: jest.fn(),
@@ -133,6 +135,27 @@ describe("SideNavOverlayComponent", () => {
       ).toBe(true);
       expect(overlayElement.style.top).toBe("84px");
       expect(overlayElement.style.left).toBe("240px");
+    });
+
+    it("should stay hidden while a secondary sidenav is open without its overlay", () => {
+      sidenavService.showSecondaryOverlay.set(false);
+      sidenavService.isSecondaryOpen.set(true);
+      fixture.detectChanges();
+
+      expect(overlayElement.classList).not.toContain(
+        "tedi-sidenav-overlay--visible",
+      );
+    });
+
+    it("should still dim the page behind the mobile menu without the secondary overlay", () => {
+      sidenavService.showSecondaryOverlay.set(false);
+      sidenavService.isMobile.set(true);
+      sidenavService.isMobileOpen.set(true);
+      fixture.detectChanges();
+
+      expect(overlayElement.classList).toContain(
+        "tedi-sidenav-overlay--visible",
+      );
     });
 
     it("should close the secondary sidenav on click without touching the mobile drawer", () => {

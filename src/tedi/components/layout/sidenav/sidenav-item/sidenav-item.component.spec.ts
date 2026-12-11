@@ -29,7 +29,12 @@ describe("SideNavItemComponent", () => {
   let fixture: ComponentFixture<SideNavItemComponent>;
   let itemElement: HTMLElement;
   const dropdownRef = signal<unknown>(undefined);
-  const setDropdown = (dropdown: unknown) => dropdownRef.set(dropdown);
+  const setDropdown = (dropdown: unknown) => {
+    if (dropdown && !("showTitle" in (dropdown as object))) {
+      Object.assign(dropdown as object, { showTitle: () => true });
+    }
+    dropdownRef.set(dropdown);
+  };
   let sidenavService: {
     items: ReturnType<typeof signal>;
     isCollapsed: ReturnType<typeof signal>;
@@ -37,6 +42,7 @@ describe("SideNavItemComponent", () => {
     isMobileItemOpen: ReturnType<typeof signal>;
     showMobileHeadingIcon: ReturnType<typeof signal>;
     tooltipDelay: ReturnType<typeof signal>;
+    showSecondaryOverlay: ReturnType<typeof signal>;
     isMobileOpen: ReturnType<typeof signal>;
     tooltipEnabled: ReturnType<typeof signal>;
     secondaryPosition: ReturnType<typeof signal>;
@@ -44,6 +50,7 @@ describe("SideNavItemComponent", () => {
     unregisterItem: jest.Mock;
     handleGoToMainMenu: jest.Mock;
     handleCollapse: jest.Mock;
+    keepsSecondaryOpenOnClick: jest.Mock;
   };
 
   beforeEach(() => {
@@ -54,12 +61,14 @@ describe("SideNavItemComponent", () => {
       isMobileItemOpen: signal(false),
       showMobileHeadingIcon: signal(false),
       tooltipDelay: signal(300),
+      showSecondaryOverlay: signal(true),
       isMobileOpen: signal(false),
       tooltipEnabled: signal(false),
       secondaryPosition: signal<{ top: number; left: number } | null>(null),
       registerItem: jest.fn(),
       unregisterItem: jest.fn(),
       handleGoToMainMenu: jest.fn(),
+      keepsSecondaryOpenOnClick: jest.fn(() => false),
       handleCollapse: jest.fn(),
     };
 
@@ -295,6 +304,23 @@ describe("SideNavItemComponent", () => {
 
     document.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(dropdownStub.open()).toBe(false);
+  });
+
+  it("click on the page should leave the dropdown open when the nav has no secondary overlay", () => {
+    const dropdownStub = {
+      open: signal(true),
+      element: () => document.createElement("div"),
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    setDropdown(dropdownStub as any);
+    fixture.componentInstance.ngAfterViewInit();
+    sidenavService.keepsSecondaryOpenOnClick.mockReturnValue(true);
+    sidenavService.isCollapsed.set(true);
+    fixture.detectChanges();
+
+    document.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+    expect(dropdownStub.open()).toBe(true);
   });
 
   it("Escape key should close dropdown and focus trigger when collapsed", async () => {
@@ -545,6 +571,30 @@ describe("SideNavItemComponent", () => {
     );
   });
 
+  it("leaves the collapsed label out of the name when the full text already says it", () => {
+    fixture.componentInstance.textContent.set("Minu töölaud");
+    fixture.componentRef.setInput("collapsedLabel", "Töölaud");
+    fixture.detectChanges();
+
+    expect(
+      itemElement
+        .querySelector(".tedi-sidenav-item__collapsed-label")
+        ?.getAttribute("aria-hidden"),
+    ).toBe("true");
+  });
+
+  it("keeps the collapsed label in the name when the full text has it only inside a word", () => {
+    fixture.componentInstance.textContent.set("Tervisetõendid");
+    fixture.componentRef.setInput("collapsedLabel", "Tõendid");
+    fixture.detectChanges();
+
+    expect(
+      itemElement
+        .querySelector(".tedi-sidenav-item__collapsed-label")
+        ?.hasAttribute("aria-hidden"),
+    ).toBe(false);
+  });
+
   it("should not open the dropdown on content init when defaultOpen is false", () => {
     const openSignal = signal(false);
     const dropdownStub = { open: openSignal, element: jest.fn() };
@@ -642,13 +692,40 @@ describe("SideNavItemComponent", () => {
       expect(openSignal()).toBe(false);
     });
 
-    it("leaves out the title when the item is itself a link", () => {
+    it("keeps the title when the item is itself a link", () => {
       fixture.componentRef.setInput("href", "/history");
       fixture.detectChanges();
 
       expect(
-        wrapper().querySelector(".tedi-sidenav-item__panel-title"),
-      ).toBeNull();
+        wrapper().querySelector(".tedi-sidenav-item__panel-title")?.textContent,
+      ).toContain("Minu tervise ajalugu");
+    });
+
+    it("names the panel by its title", () => {
+      const title = wrapper().querySelector(
+        ".tedi-sidenav-item__panel-title",
+      ) as HTMLElement;
+
+      expect(wrapper().getAttribute("aria-labelledby")).toBe(title.id);
+      expect(wrapper().hasAttribute("aria-label")).toBe(false);
+    });
+
+    it("hides the title when the dropdown's showTitle is false, still naming the panel by it", () => {
+      fixture.componentRef.setInput("href", "/history");
+      setDropdown({
+        open: openSignal,
+        element: () => null,
+        showTitle: () => false,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any);
+      fixture.detectChanges();
+
+      const title = wrapper().querySelector(
+        ".tedi-sidenav-item__panel-title",
+      ) as HTMLElement;
+
+      expect(title.hidden).toBe(true);
+      expect(wrapper().getAttribute("aria-labelledby")).toBe(title.id);
       expect(wrapper().querySelector(".tedi-closing-button")).not.toBeNull();
     });
 

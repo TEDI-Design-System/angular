@@ -74,6 +74,9 @@ export class SideNavDropdownItemComponent implements OnInit, OnDestroy {
   protected readonly sidenavService = inject(SideNavService);
   private readonly trigger = viewChild<ElementRef<HTMLElement>>("trigger");
   private readonly children = contentChild(SideNavDropdownListComponent);
+  protected readonly showTitle = computed(
+    () => this.children()?.showTitle() ?? true,
+  );
 
   protected readonly panelId = `tedi-sidenav-secondary-${nextId++}`;
 
@@ -259,7 +262,13 @@ export class SideNavDropdownItemComponent implements OnInit, OnDestroy {
         }
       };
       const handleClick = (event: MouseEvent) => {
-        if (!this.host.nativeElement.contains(event.target as Node)) {
+        const target = event.target as Node;
+
+        if (this.sidenavService.keepsSecondaryOpenOnClick(target)) {
+          return;
+        }
+
+        if (!this.host.nativeElement.contains(target)) {
           this.close();
         }
       };
@@ -324,21 +333,6 @@ export class SideNavDropdownItemComponent implements OnInit, OnDestroy {
     );
   }
 
-  protected handleRowClick(): void {
-    if (this.isRowTrigger()) {
-      this.toggle();
-    }
-  }
-
-  protected handleRowKeydown(event: Event): void {
-    if (!this.isRowTrigger()) {
-      return;
-    }
-
-    event.preventDefault();
-    this.toggle();
-  }
-
   protected handlePanelClick(event: MouseEvent): void {
     if (this.isSecondaryOpen() && (event.target as Element).closest("a")) {
       this.close();
@@ -362,10 +356,18 @@ export class SideNavDropdownItemComponent implements OnInit, OnDestroy {
   /** @internal */
   focusTrigger(): void {
     const host = this.host.nativeElement;
-    (
+    const find = () =>
       host.querySelector<HTMLElement>(
-        ".tedi-sidenav-dropdown-parent__toggle",
-      ) ?? host.querySelector<HTMLElement>(".tedi-sidenav-dropdown-parent__row")
-    )?.focus();
+        ".tedi-sidenav-dropdown-parent__toggle, .tedi-sidenav-dropdown-parent__row--trigger",
+      );
+    const trigger = find();
+
+    if (trigger) {
+      trigger.focus();
+      return;
+    }
+
+    // The row becomes a button again only once the closed state has rendered.
+    afterNextRender(() => find()?.focus(), { injector: this.injector });
   }
 }

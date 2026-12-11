@@ -49,6 +49,30 @@ import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../tokens/translation.toke
 })
 class NativeHost {}
 
+@Component({
+  standalone: true,
+  imports: [
+    SideNavComponent,
+    SideNavListComponent,
+    SideNavItemComponent,
+    SideNavDropdownComponent,
+    SideNavDropdownItemComponent,
+  ],
+  template: `
+    <nav tedi-sidenav aria-label="Peamenüü">
+      <ul tedi-sidenav-list>
+        <li tedi-sidenav-item icon="work" href="/clinical">
+          Clinical
+          <ul tedi-sidenav-dropdown showTitle="false">
+            <li tedi-sidenav-dropdown-item href="/vitals">Vitals</li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+  `,
+})
+class UntitledLinkParentHost {}
+
 const desktopService = () => {
   const isMobile = signal(false);
   const isMobileOpen = signal(false);
@@ -69,6 +93,7 @@ const desktopService = () => {
     collapsible: signal(false),
     showMobileHeadingIcon: signal(false),
     tooltipDelay: signal(300),
+    showSecondaryOverlay: signal(true),
     hasHeader: signal(false),
     secondaryPosition: signal(null),
     openItemText: signal(""),
@@ -155,5 +180,37 @@ describe("SideNav native API", () => {
     expect(nav.querySelectorAll('[style*="display: contents"]')).toHaveLength(
       0,
     );
+  });
+});
+
+describe("SideNav secondary sidenav title", () => {
+  it("hides the title from a plain showTitle attribute, still naming the panel by it", () => {
+    const service = desktopService();
+    service.isCollapsed.set(true);
+    TestBed.configureTestingModule({
+      imports: [UntitledLinkParentHost],
+      providers: [
+        { provide: SideNavService, useValue: service },
+        { provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" },
+      ],
+    });
+    const fixture = TestBed.createComponent(UntitledLinkParentHost);
+    fixture.detectChanges();
+
+    const panel = fixture.nativeElement.querySelector(
+      ".tedi-sidenav-dropdown-wrapper--secondary",
+    ) as HTMLElement;
+    const title = panel.querySelector(
+      ".tedi-sidenav-item__panel-title",
+    ) as HTMLElement;
+
+    expect(title.hidden).toBe(true);
+    expect(panel.getAttribute("aria-labelledby")).toBe(title.id);
+    expect(title.textContent).toContain("Clinical");
+    expect(
+      panel.querySelector(
+        '.tedi-sidenav-dropdown-item--parent a[href="/clinical"]',
+      ),
+    ).not.toBeNull();
   });
 });

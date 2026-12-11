@@ -1519,9 +1519,9 @@ export const LoggedInWithSidenav: StoryObj<HeaderComponent> = {
               </ul>
             </li>
             <li tedi-sidenav-item icon="dashboard" href="#">Minu töölaud</li>
-            <li tedi-sidenav-item icon="event" href="#">Vastuvõtud ja saatekirjad</li>
-            <li tedi-sidenav-item icon="medication" href="#">Retseptid ja meditsiiniseadmed</li>
-            <li tedi-sidenav-item icon="history" href="#">Minu tervise ajalugu</li>
+            <li tedi-sidenav-item icon="event" href="#">Saatekirjad</li>
+            <li tedi-sidenav-item icon="medication" href="#">Retseptid</li>
+            <li tedi-sidenav-item icon="history" href="#">Tervise ajalugu</li>
             <li tedi-sidenav-item icon="dentistry" href="#">Hammaste tervis</li>
             <li tedi-sidenav-item icon="vaccines" href="#">Vaktsineerimine</li>
             <li tedi-sidenav-item icon="business_center" href="#">Töövõime</li>

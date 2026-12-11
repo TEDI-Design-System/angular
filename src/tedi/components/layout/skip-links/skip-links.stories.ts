@@ -178,10 +178,10 @@ export const UsageExample: StoryObj<SkipLinksComponent> = {
           <nav tedi-sidenav ariaLabel="Peamenüü">
             <ul tedi-sidenav-list>
               <li tedi-sidenav-item icon="dashboard" href="#">Minu töölaud</li>
-              <li tedi-sidenav-item icon="calendar_today" href="#">Vastuvõtud ja saatekirjad</li>
-              <li tedi-sidenav-item icon="medication" href="#">Retseptid ja meditsiiniseadmed</li>
+              <li tedi-sidenav-item icon="calendar_today" href="#">Saatekirjad</li>
+              <li tedi-sidenav-item icon="medication" href="#">Retseptid</li>
               <li tedi-sidenav-item icon="history">
-                Minu tervise ajalugu
+                Tervise ajalugu
                 <ul tedi-sidenav-dropdown>
                   <li tedi-sidenav-dropdown-item href="#">Eelmised retseptid</li>
                   <li tedi-sidenav-dropdown-item href="#">Haiguslugu</li>
@@ -189,7 +189,7 @@ export const UsageExample: StoryObj<SkipLinksComponent> = {
               </li>
               <li tedi-sidenav-item icon="dentistry" href="#">Hammaste tervis</li>
               <li tedi-sidenav-item icon="vaccines" href="#">Vaktsineerimine</li>
-              <li tedi-sidenav-item icon="assignment" href="#">Tervisetõendid ja -&#8288;deklaratsioonid</li>
+              <li tedi-sidenav-item icon="assignment" href="#">Tervisetõendid</li>
               <li tedi-sidenav-item icon="business_center" href="#">Töövõime</li>
               <li tedi-sidenav-item icon="credit_card" href="#">Raviarved</li>
               <li tedi-sidenav-item icon="settings" href="#">Minu seaded</li>

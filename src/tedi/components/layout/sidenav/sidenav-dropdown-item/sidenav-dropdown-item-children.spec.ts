@@ -45,6 +45,34 @@ class LinkParentHost {}
   standalone: true,
   imports,
   template: `
+    <li tedi-sidenav-dropdown-item>
+      Haiguslugu
+      <ul tedi-sidenav-dropdown-list [showTitle]="false">
+        <li tedi-sidenav-dropdown-item href="#2026">2026</li>
+      </ul>
+    </li>
+  `,
+})
+class UntitledPlainParentHost {}
+
+@Component({
+  standalone: true,
+  imports,
+  template: `
+    <li tedi-sidenav-dropdown-item href="#treatments">
+      Treatments
+      <ul tedi-sidenav-dropdown-list [showTitle]="false">
+        <li tedi-sidenav-dropdown-item href="#active">Active</li>
+      </ul>
+    </li>
+  `,
+})
+class UntitledLinkParentHost {}
+
+@Component({
+  standalone: true,
+  imports,
+  template: `
     <li tedi-sidenav-dropdown-item [selected]="true">
       Haiguslugu
       <ul tedi-sidenav-dropdown-list>
@@ -204,8 +232,9 @@ describe("SideNavDropdownItemComponent with children", () => {
       expect(groupEl(fixture).classList).toContain(
         "tedi-sidenav-dropdown-parent--secondary",
       );
-      expect(el.getAttribute("role")).toBe("button");
-      expect(el.getAttribute("tabindex")).toBe("0");
+      expect(el.tagName).toBe("BUTTON");
+      expect(el.getAttribute("type")).toBe("button");
+      expect(el.hasAttribute("role")).toBe(false);
       expect(el.getAttribute("aria-expanded")).toBe("false");
       expect(el.getAttribute("aria-controls")).toBe(panel(fixture).id);
       expect(el.querySelector("tedi-icon")?.getAttribute("name")).toBe(
@@ -242,10 +271,8 @@ describe("SideNavDropdownItemComponent with children", () => {
       );
     });
 
-    it("opens on Enter", () => {
-      parent(fixture).dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Enter" }),
-      );
+    it("opens when the button is activated", () => {
+      parent(fixture).click();
       fixture.detectChanges();
 
       expect(group(fixture).open()).toBe(true);
@@ -288,6 +315,16 @@ describe("SideNavDropdownItemComponent with children", () => {
       (fixture.nativeElement.querySelector(".outside") as HTMLElement).click();
       fixture.detectChanges();
       expect(group(fixture).open()).toBe(false);
+    });
+
+    it("stays open on a click on the page when the nav has no secondary overlay", () => {
+      TestBed.inject(SideNavService).showSecondaryOverlay.set(false);
+      openSecondary();
+
+      (fixture.nativeElement.querySelector(".outside") as HTMLElement).click();
+      fixture.detectChanges();
+
+      expect(group(fixture).open()).toBe(true);
     });
 
     it("closes when a link in the secondary sidenav is followed", () => {
@@ -403,7 +440,7 @@ describe("SideNavDropdownItemComponent with children", () => {
     expect(groupEl(fixture).classList).not.toContain(
       "tedi-sidenav-dropdown-parent--secondary",
     );
-    expect(el.getAttribute("role")).toBe("button");
+    expect(el.tagName).toBe("BUTTON");
     expect(el.getAttribute("aria-controls")).toBeNull();
     expect(el.querySelector("tedi-icon")?.getAttribute("name")).toBe(
       "expand_more",
@@ -513,18 +550,43 @@ describe("SideNavDropdownItemComponent with children", () => {
       expect(click.defaultPrevented).toBe(false);
     });
 
-    it("shows only the items in the secondary sidenav: no title or parent link", () => {
-      const fixture = setup(LinkParentHost);
+    it("hides the title when the list's showTitle is false, still naming the panel by it", () => {
+      const fixture = setup(UntitledPlainParentHost);
+      const title = panel(fixture).querySelector(
+        ".tedi-sidenav-dropdown-parent__panel-title",
+      ) as HTMLElement;
+
+      expect(title.hidden).toBe(true);
+      expect(title.textContent).toContain("Haiguslugu");
+      expect(panel(fixture).getAttribute("aria-labelledby")).toBe(title.id);
+    });
+
+    it("hides a link parent's title too when the list's showTitle is false", () => {
+      const fixture = setup(UntitledLinkParentHost);
       toggleButton(fixture)!.click();
       fixture.detectChanges();
 
       expect(
-        panel(fixture).querySelector(
-          ".tedi-sidenav-dropdown-parent__panel-title",
-        ),
-      ).toBeNull();
+        (
+          panel(fixture).querySelector(
+            ".tedi-sidenav-dropdown-parent__panel-title",
+          ) as HTMLElement
+        ).hidden,
+      ).toBe(true);
+    });
+
+    it("titles the secondary sidenav without repeating the parent link", () => {
+      const fixture = setup(LinkParentHost);
+      toggleButton(fixture)!.click();
+      fixture.detectChanges();
+      const title = panel(fixture).querySelector(
+        ".tedi-sidenav-dropdown-parent__panel-title",
+      ) as HTMLElement;
+
+      expect(title.hidden).toBe(false);
+      expect(title.textContent).toContain("Treatments");
       expect(panel(fixture).querySelector('a[href="#treatments"]')).toBeNull();
-      expect(panel(fixture).getAttribute("aria-label")).toBe("Treatments");
+      expect(panel(fixture).getAttribute("aria-labelledby")).toBe(title.id);
     });
 
     it("makes a route parent a router link", () => {
@@ -569,7 +631,7 @@ describe("SideNavDropdownItemComponent with children", () => {
 
       expect(toggleButton(fixture)).toBeNull();
       expect(parent(fixture).querySelector("a")).toBeNull();
-      expect(parent(fixture).getAttribute("role")).toBe("button");
+      expect(parent(fixture).tagName).toBe("BUTTON");
       expect(parent(fixture).getAttribute("aria-expanded")).toBe("false");
       expect(
         parent(fixture).querySelector("tedi-icon")?.getAttribute("name"),
@@ -582,7 +644,7 @@ describe("SideNavDropdownItemComponent with children", () => {
       expect(TestBed.inject(SideNavService).openDropdownItem()).toBe(
         group(fixture),
       );
-      expect(parent(fixture).getAttribute("role")).toBeNull();
+      expect(parent(fixture).tagName).toBe("DIV");
       expect(document.activeElement).toBe(parentLink(fixture));
     });
   });

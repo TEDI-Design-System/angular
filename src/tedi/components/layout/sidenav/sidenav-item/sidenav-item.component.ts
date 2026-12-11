@@ -32,6 +32,18 @@ import { ClosingButtonComponent } from "../../../buttons/closing-button/closing-
 
 let nextId = 0;
 
+/** Whether `text` has `word` as a whole word, ignoring case. */
+const includesWord = (text: string, word: string) => {
+  const escaped = word.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  return (
+    !!escaped &&
+    new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}($|[^\\p{L}\\p{N}])`, "iu").test(
+      text,
+    )
+  );
+};
+
 @Component({
   selector: "li[tedi-sidenav-item]",
   standalone: true,
@@ -219,6 +231,11 @@ export class SideNavItemComponent
       this.renderer.listen("document", "click", (event: MouseEvent) => {
         if (this.sidenavService.isCollapsed()) {
           const target = event.target as HTMLElement;
+
+          if (this.sidenavService.keepsSecondaryOpenOnClick(target)) {
+            return;
+          }
+
           const clickedInsideDropdown = dropdown.element()?.contains(target);
           const clickedInsideTrigger = this.host.nativeElement.contains(target);
 
@@ -242,6 +259,16 @@ export class SideNavItemComponent
       }),
     );
   }
+
+  /**
+   * The full text already says the short label, so the full text alone is the item's name.
+   * Otherwise the name starts with the short label, which is what is visible (WCAG 2.5.3).
+   */
+  protected readonly isCollapsedLabelInText = computed(() => {
+    const label = this.collapsedLabel();
+
+    return !!label && includesWord(this.textContent(), label);
+  });
 
   protected readonly isCollapsedSecondary = computed(
     () => this.sidenavService.isCollapsed() && !this.sidenavService.isMobile(),

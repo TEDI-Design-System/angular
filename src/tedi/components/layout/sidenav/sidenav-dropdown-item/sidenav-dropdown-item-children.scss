@@ -1,5 +1,19 @@
 @use "../sidenav-secondary" as secondary;
 
+// A parent's row that opens its children is a button: it keeps the row's look.
+:where(.tedi-sidenav-dropdown-parent__row--trigger) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
 .tedi-sidenav-dropdown-parent {
   --_parent-padding-left: var(--navigation-vertical-item-padding-left-level-2);
 
@@ -66,7 +80,7 @@
     display: flex;
     align-items: center;
 
-    &[role="button"] {
+    &.tedi-sidenav-dropdown-parent__row--trigger {
       cursor: pointer;
     }
 
@@ -104,6 +118,8 @@
     }
 
     &:has(> .tedi-sidenav-dropdown-parent__toggle) {
+      // TODO(core#189): --navigation-vertical-item-link-inner-spacing once core has it.
+      gap: var(--layout-grid-gutters-04);
       align-items: stretch;
       padding: var(--layout-grid-gutters-04)
         var(--_sidenav-item-split-padding-right) var(--layout-grid-gutters-04)

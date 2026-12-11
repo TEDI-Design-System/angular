@@ -35,6 +35,8 @@ export class SideNavService {
   showMobileHeadingIcon = signal(false);
   // Mirrors the nav's `tooltipDelay` input for the items' tooltips on the collapsed rail.
   tooltipDelay = signal<0 | 100 | 200 | 300>(300);
+  // Mirrors the nav's `showSecondaryOverlay` input for the overlay.
+  showSecondaryOverlay = signal(true);
   isMobileDrawerOpen = computed(() => this.isMobile() && this.isMobileOpen());
 
   /**
@@ -296,6 +298,14 @@ export class SideNavService {
   closeOpenDropdownItem() {
     this.openDropdownItem()?.open.set(false);
     this.openDropdownItem.set(null);
+  }
+
+  /**
+   * Without the overlay the page stays in use beside the secondary sidenav, so a click on the
+   * page leaves the secondary sidenav open. A click elsewhere in the nav still closes it.
+   */
+  keepsSecondaryOpenOnClick(target: Node) {
+    return !this.showSecondaryOverlay() && !this.nav()?.contains(target);
   }
 
   closeSecondary() {

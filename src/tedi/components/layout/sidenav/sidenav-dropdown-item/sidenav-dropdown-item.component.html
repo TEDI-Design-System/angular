@@ -1,67 +1,40 @@
 @if (hasChildren()) {
-  <div
-    class="tedi-sidenav-dropdown-item tedi-sidenav-dropdown-parent__row"
-    [class.tedi-sidenav-dropdown-parent__row--drillable]="isDrillable()"
-    [class.tedi-sidenav-dropdown-parent__row--secondary]="hasSecondary()"
-    [class.tedi-sidenav-dropdown-parent__row--inline]="isInlineToggle()"
-    [class.tedi-sidenav-dropdown-item--selected]="
-      selected() || (isSecondaryOpen() && !isLink())
-    "
-    [attr.role]="isRowTrigger() ? 'button' : null"
-    [attr.tabindex]="isRowTrigger() ? 0 : null"
-    [attr.aria-expanded]="isRowTrigger() ? open() : null"
-    [attr.aria-controls]="isRowTrigger() && hasSecondary() ? panelId : null"
-    (click)="handleRowClick()"
-    (keydown.enter)="handleRowKeydown($event)"
-    (keydown.space)="handleRowKeydown($event)"
-  >
-    <ng-container *ngTemplateOutlet="triggerTemplate"></ng-container>
-    @if (hasToggleButton()) {
-      <button
-        type="button"
-        class="tedi-sidenav-dropdown-parent__toggle"
-        [attr.aria-expanded]="open()"
-        [attr.aria-controls]="hasSecondary() ? panelId : null"
-        [attr.aria-label]="
-          'sidenav.toggleSubmenu' | tediTranslate: textContent()
-        "
-        (click)="toggle()"
-      >
-        <tedi-icon
-          [name]="isInlineToggle() ? 'expand_more' : 'chevron_right'"
-          class="tedi-sidenav-item__caret"
-          color="inherit"
-          [attr.data-open]="isInlineToggle() ? open() : null"
-        />
-      </button>
-    } @else if (isDrillable() && !open()) {
-      <tedi-icon
-        name="chevron_right"
-        class="tedi-sidenav-item__caret"
-        color="inherit"
-      />
-    } @else if (isInlineToggle()) {
-      <tedi-icon
-        name="expand_more"
-        class="tedi-sidenav-item__caret"
-        color="inherit"
-        [attr.data-open]="open()"
-      />
-    } @else if (hasSecondary()) {
-      <tedi-icon
-        name="chevron_right"
-        class="tedi-sidenav-item__caret"
-        color="inherit"
-      />
-    }
-  </div>
+  @if (isRowTrigger()) {
+    <button
+      type="button"
+      class="tedi-sidenav-dropdown-item tedi-sidenav-dropdown-parent__row tedi-sidenav-dropdown-parent__row--trigger"
+      [class.tedi-sidenav-dropdown-parent__row--drillable]="isDrillable()"
+      [class.tedi-sidenav-dropdown-parent__row--secondary]="hasSecondary()"
+      [class.tedi-sidenav-dropdown-parent__row--inline]="isInlineToggle()"
+      [class.tedi-sidenav-dropdown-item--selected]="
+        selected() || (isSecondaryOpen() && !isLink())
+      "
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="hasSecondary() ? panelId : null"
+      (click)="toggle()"
+    >
+      <ng-container *ngTemplateOutlet="rowContent"></ng-container>
+    </button>
+  } @else {
+    <div
+      class="tedi-sidenav-dropdown-item tedi-sidenav-dropdown-parent__row"
+      [class.tedi-sidenav-dropdown-parent__row--drillable]="isDrillable()"
+      [class.tedi-sidenav-dropdown-parent__row--secondary]="hasSecondary()"
+      [class.tedi-sidenav-dropdown-parent__row--inline]="isInlineToggle()"
+      [class.tedi-sidenav-dropdown-item--selected]="
+        selected() || (isSecondaryOpen() && !isLink())
+      "
+    >
+      <ng-container *ngTemplateOutlet="rowContent"></ng-container>
+    </div>
+  }
   <div
     class="tedi-sidenav-dropdown-parent__panel"
     [class.tedi-sidenav-dropdown-parent__panel--secondary]="hasSecondary()"
     [class.tedi-sidenav-dropdown-parent__panel--open]="isSecondaryOpen()"
     [attr.id]="hasSecondary() ? panelId : null"
     [attr.role]="hasSecondary() ? 'group' : null"
-    [attr.aria-label]="hasSecondary() ? textContent() : null"
+    [attr.aria-labelledby]="hasSecondary() ? panelId + '-title' : null"
     [style.top.px]="
       isSecondaryOpen() ? sidenavService.secondaryPosition()?.top : null
     "
@@ -75,11 +48,13 @@
   >
     @if (hasSecondary()) {
       <div class="tedi-sidenav-dropdown-parent__panel-header">
-        @if (!isLink()) {
-          <span class="tedi-sidenav-dropdown-parent__panel-title">{{
-            textContent()
-          }}</span>
-        }
+        <!-- Hidden, the title still names the panel. -->
+        <span
+          class="tedi-sidenav-dropdown-parent__panel-title"
+          [id]="panelId + '-title'"
+          [hidden]="!showTitle()"
+          >{{ textContent() }}</span
+        >
         <button
           type="button"
           tedi-closing-button
@@ -93,6 +68,46 @@
 } @else {
   <ng-container *ngTemplateOutlet="triggerTemplate"></ng-container>
 }
+
+<ng-template #rowContent>
+  <ng-container *ngTemplateOutlet="triggerTemplate"></ng-container>
+  @if (hasToggleButton()) {
+    <button
+      type="button"
+      class="tedi-sidenav-dropdown-parent__toggle"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="hasSecondary() ? panelId : null"
+      [attr.aria-label]="'sidenav.toggleSubmenu' | tediTranslate: textContent()"
+      (click)="toggle()"
+    >
+      <tedi-icon
+        [name]="isInlineToggle() ? 'expand_more' : 'chevron_right'"
+        class="tedi-sidenav-item__caret"
+        color="inherit"
+        [attr.data-open]="isInlineToggle() ? open() : null"
+      />
+    </button>
+  } @else if (isDrillable() && !open()) {
+    <tedi-icon
+      name="chevron_right"
+      class="tedi-sidenav-item__caret"
+      color="inherit"
+    />
+  } @else if (isInlineToggle()) {
+    <tedi-icon
+      name="expand_more"
+      class="tedi-sidenav-item__caret"
+      color="inherit"
+      [attr.data-open]="open()"
+    />
+  } @else if (hasSecondary()) {
+    <tedi-icon
+      name="chevron_right"
+      class="tedi-sidenav-item__caret"
+      color="inherit"
+    />
+  }
+</ng-template>
 
 <ng-template #triggerTemplate>
   @if (rendersLink() && route()) {
@@ -117,6 +132,10 @@
     >
       <ng-container *ngTemplateOutlet="content"></ng-container>
     </a>
+  } @else if (isRowTrigger()) {
+    <span #trigger class="tedi-sidenav-dropdown-item__trigger">
+      <ng-container *ngTemplateOutlet="content"></ng-container>
+    </span>
   } @else {
     <div #trigger class="tedi-sidenav-dropdown-item__trigger">
       <ng-container *ngTemplateOutlet="content"></ng-container>

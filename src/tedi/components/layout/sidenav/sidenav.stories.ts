@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   Directive,
   effect,
   ElementRef,
@@ -62,6 +63,37 @@ class SideNavStoryScopeDirective {}
 class SideNavStoryCollapsedDirective {
   constructor() {
     inject(SideNavService, { self: true }).isCollapsed.set(true);
+  }
+}
+
+/**
+ * Story-only: opens a secondary sidenav laid out in place, and keeps it open, as a click outside
+ * would close it. On a dropdown item, opens its subitems once.
+ */
+@Directive({
+  selector: "[tedi-sidenav-story-open]",
+  standalone: true,
+})
+class SideNavStoryOpenDirective {
+  constructor() {
+    const dropdown = inject(SideNavDropdownComponent, {
+      optional: true,
+      self: true,
+    });
+    const item = inject(SideNavDropdownItemComponent, {
+      optional: true,
+      self: true,
+    });
+
+    if (dropdown) {
+      effect(() => {
+        if (!dropdown.open()) {
+          dropdown.open.set(true);
+        }
+      });
+    }
+
+    afterNextRender(() => item?.open.set(true));
   }
 }
 
@@ -155,6 +187,7 @@ type SideNavStoryArgs = SideNavComponent & {
   dropdownItemRel: string;
   dropdownTextSize: "default" | "small";
   dropdownDivided: boolean;
+  dropdownShowTitle: boolean;
   headerSeparator: boolean;
   footerSticky: boolean;
   footerCollapsedIcon: string;
@@ -162,11 +195,12 @@ type SideNavStoryArgs = SideNavComponent & {
   footerCollapsedCaret: boolean;
   toggleShowLabel: boolean;
   toggleLabel: string;
+  showHeader: boolean;
   showFooter: boolean;
 };
 
 /**
- * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.66.83?node-id=6367-171750&m=dev" target="_BLANK">Figma ↗</a><br/>
+ * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.115.107?node-id=6380-61718&m=dev" target="_BLANK">Figma ↗</a><br/>
  * <a href="https://www.tedi.ee/1ee8444b7/p/136091-side-navigation" target="_BLANK">Zeroheight ↗</a>
  */
 export default {
@@ -181,6 +215,7 @@ export default {
         SideNavStoryScopeDirective,
         SideNavStoryCollapsedDirective,
         SideNavStoryMobileDirective,
+        SideNavStoryOpenDirective,
         SideNavComponent,
         SideNavListComponent,
         SideNavItemComponent,
@@ -290,6 +325,16 @@ export default {
         category: "sidenav",
         type: { summary: "0 | 100 | 200 | 300" },
         defaultValue: { summary: "300" },
+      },
+    },
+    showSecondaryOverlay: {
+      description:
+        "Dims the page behind an open secondary sidenav; without it, a click on the page closes the secondary sidenav only if it moves focus there.",
+      control: "boolean",
+      table: {
+        category: "sidenav",
+        type: { summary: "boolean" },
+        defaultValue: { summary: "true" },
       },
     },
     desktopBreakpoint: {
@@ -451,6 +496,17 @@ export default {
         defaultValue: { summary: "false" },
       },
     },
+    dropdownShowTitle: {
+      name: "showTitle",
+      description:
+        "Show the parent's name as the title of the secondary sidenav, whether or not the parent has its own page.",
+      control: "boolean",
+      table: {
+        category: "sidenav-dropdown",
+        type: { summary: "boolean" },
+        defaultValue: { summary: "true" },
+      },
+    },
     dropdownItemRoute: {
       name: "route",
       description: "Router link; takes precedence over `href`.",
@@ -477,6 +533,16 @@ export default {
       table: {
         category: "sidenav-dropdown-item",
         type: { summary: "string" },
+      },
+    },
+    showHeader: {
+      description:
+        "Story only: render a `div[tedi-sidenav-header]` with a logo; the `sidenav-header` control applies to it.",
+      control: "boolean",
+      table: {
+        category: "story-only",
+        type: { summary: "boolean" },
+        defaultValue: { summary: "false" },
       },
     },
     showFooter: {
@@ -564,6 +630,23 @@ export default {
   },
 } as Meta<SideNavStoryArgs>;
 
+// The inputs of `nav[tedi-sidenav]`. Stories that bind only these show only these controls.
+const navInputs: (keyof SideNavComponent)[] = [
+  "ariaLabel",
+  "divided",
+  "density",
+  "textSize",
+  "collapsible",
+  "defaultCollapsed",
+  "collapsedIconsOnly",
+  "showMobileHeadingIcon",
+  "tooltipDelay",
+  "showSecondaryOverlay",
+  "desktopBreakpoint",
+  "backToMainMenuLabel",
+  "backToParentMenuLabel",
+];
+
 // The demo page: at least the viewport height on desktop so the sidebar fills the
 // column, growing with a nav taller than the viewport (so the page background
 // doesn't end mid-nav), but natural height once the nav collapses to the mobile
@@ -582,14 +665,14 @@ const storyLayout = (inner: string, fullHeight = true, toggleInputs = "") => `
 
 const leadingItems = `
   <li tedi-sidenav-item icon="dashboard" href="#">Minu töölaud</li>
-  <li tedi-sidenav-item icon="event" href="#">Vastuvõtud ja saatekirjad</li>
-  <li tedi-sidenav-item icon="medication" href="#">Retseptid ja meditsiiniseadmed</li>
+  <li tedi-sidenav-item icon="event" href="#">Saatekirjad</li>
+  <li tedi-sidenav-item icon="medication" href="#">Retseptid</li>
 `;
 
 const trailingItems = `
   <li tedi-sidenav-item icon="dentistry" href="#">Hammaste tervis</li>
   <li tedi-sidenav-item icon="vaccines" href="#">Vaktsineerimine</li>
-  <li tedi-sidenav-item icon="content_paste" href="#">Tervisetõendid ja -\u2060deklaratsioonid</li>
+  <li tedi-sidenav-item icon="content_paste" href="#">Tervisetõendid</li>
   <li tedi-sidenav-item icon="business_center" href="#">Töövõime</li>
   <li tedi-sidenav-item icon="credit_card" href="#">Raviarved</li>
   <li tedi-sidenav-item icon="settings" href="#">Minu seaded</li>
@@ -597,7 +680,7 @@ const trailingItems = `
 
 const healthHistory = `
   <li tedi-sidenav-item icon="account_circle"${"$LINK"}>
-    Minu tervise ajalugu
+    Tervise ajalugu
     <ul tedi-sidenav-dropdown>
       <li tedi-sidenav-dropdown-item href="#">Eelmised retseptid</li>
       <li tedi-sidenav-dropdown-item href="#">Haiguslugu</li>
@@ -610,7 +693,7 @@ const healthHistoryGroups = (
   textSize: "default" | "small" = "default",
 ) => `
   <li tedi-sidenav-item icon="account_circle"${parentLink ? ' href="#"' : ""}>
-    Minu tervise ajalugu
+    Tervise ajalugu
     <ul tedi-sidenav-dropdown textSize="${textSize}">
       <li tedi-sidenav-dropdown-item href="#">Eelmised retseptid</li>
       <li tedi-sidenav-dropdown-item${parentLink ? ' href="#"' : ""}>
@@ -626,12 +709,12 @@ const healthHistoryGroups = (
 
 const collapsedItems = (parentLink: boolean, settings = "") => `
   <li tedi-sidenav-item icon="dashboard" href="#" collapsedLabel="Töölaud">Minu töölaud</li>
-  <li tedi-sidenav-item icon="event" href="#">Vastuvõtud ja saatekirjad</li>
-  <li tedi-sidenav-item icon="medication" href="#">Retseptid ja meditsiiniseadmed</li>
+  <li tedi-sidenav-item icon="event" href="#">Saatekirjad</li>
+  <li tedi-sidenav-item icon="medication" href="#">Retseptid</li>
   ${healthHistoryGroups(parentLink)}
   <li tedi-sidenav-item icon="dentistry" href="#">Hammaste tervis</li>
   <li tedi-sidenav-item icon="vaccines" href="#">Vaktsineerimine</li>
-  <li tedi-sidenav-item icon="content_paste" href="#">Tervisetõendid ja -\u2060deklaratsioonid</li>
+  <li tedi-sidenav-item icon="content_paste" href="#">Tervisetõendid</li>
   <li tedi-sidenav-item icon="business_center" href="#">Töövõime</li>
   <li tedi-sidenav-item icon="credit_card" href="#">Raviarved</li>
   ${settings || '<li tedi-sidenav-item icon="settings" href="#">Minu seaded</li>'}
@@ -839,7 +922,7 @@ const variationStyles = `
 
 const standardItems = `
   ${leadingItems}
-  <li tedi-sidenav-item icon="account_circle" href="#">Minu tervise ajalugu</li>
+  <li tedi-sidenav-item icon="account_circle" href="#">Tervise ajalugu</li>
   ${trailingItems}
 `;
 
@@ -936,7 +1019,7 @@ const secondaryTextSizeItems = (textSize: "default" | "small") =>
   leadingItems + healthHistoryGroups(false, textSize) + trailingItems;
 
 const logInItems = `
-  <li tedi-sidenav-item icon="event" href="#">Vastuvõtu aja broneerimine</li>
+  <li tedi-sidenav-item icon="event" href="#">Broneeringud</li>
   <li tedi-sidenav-item icon="medication" href="#">Kõik teenused</li>
   <li tedi-sidenav-item icon="business_center" href="#">Töövõime</li>
 `;
@@ -977,7 +1060,7 @@ const groupTitleNav = (label: string, items: string, collapsed = false) => `
 const groupTitleItems = (title: string, titleIndex = 0) => {
   const items = [
     `<li tedi-sidenav-item icon="dashboard" href="#">Minu töölaud</li>`,
-    `<li tedi-sidenav-item icon="event" href="#">Vastuvõtud ja saatekirjad</li>`,
+    `<li tedi-sidenav-item icon="event" href="#">Saatekirjad</li>`,
   ];
   items.splice(titleIndex, 0, title);
   return items.join("");
@@ -1000,11 +1083,11 @@ const groupsNav = (label: string, collapsed: boolean) => `
         <li tedi-sidenav-group-title>Tervis</li>
         <li tedi-sidenav-item icon="dashboard" href="#">Minu töölaud</li>
         <li tedi-sidenav-item icon="account_circle" href="#">Minu andmed</li>
-        <li tedi-sidenav-item icon="event" href="#">Vastuvõtud ja saatekirjad</li>
-        <li tedi-sidenav-item icon="medication" href="#">Retseptid ja meditsiiniseadmed</li>
+        <li tedi-sidenav-item icon="event" href="#">Saatekirjad</li>
+        <li tedi-sidenav-item icon="medication" href="#">Retseptid</li>
         <li tedi-sidenav-item icon="dentistry" href="#">Hammaste tervis</li>
         <li tedi-sidenav-item icon="vaccines" href="#">Vaktsineerimine</li>
-        <li tedi-sidenav-item icon="content_paste" href="#">Tervisetõendid ja -\u2060deklaratsioonid</li>
+        <li tedi-sidenav-item icon="content_paste" href="#">Tervisetõendid</li>
         <li tedi-sidenav-item icon="business_center" href="#">Töövõime</li>
         <li tedi-sidenav-group-title>Üldine</li>
         <li tedi-sidenav-item icon="credit_card" href="#">Raviarved</li>
@@ -1018,12 +1101,10 @@ const groupsNav = (label: string, collapsed: boolean) => `
 // Shorter labels for the collapsed rail.
 const collapsedLabels: Record<string, string> = {
   "Minu töölaud": "Töölaud",
-  "Vastuvõtud ja saatekirjad": "Visiidid",
-  "Retseptid ja meditsiiniseadmed": "Retseptid",
-  "Minu tervise ajalugu": "Ajalugu",
+  "Tervise ajalugu": "Ajalugu",
   "Hammaste tervis": "Hambad",
   Vaktsineerimine: "Vaktsiinid",
-  "Tervisetõendid ja -\u2060deklaratsioonid": "Tõendid",
+  Tervisetõendid: "Tõendid",
   "Minu seaded": "Seaded",
 };
 
@@ -1064,7 +1145,6 @@ How each level opens on desktop, on the collapsed rail and on mobile is shown in
   },
   argTypes: {
     groupTitleIcon: { control: false },
-    headerSeparator: { control: false },
   },
   args: {
     divided: true,
@@ -1075,10 +1155,11 @@ How each level opens on desktop, on the collapsed rail and on mobile is shown in
     collapsedIconsOnly: false,
     showMobileHeadingIcon: false,
     tooltipDelay: 300,
+    showSecondaryOverlay: true,
     desktopBreakpoint: "lg",
     itemSelected: false,
     itemIcon: "account_circle",
-    itemHref: "#",
+    itemHref: "",
     itemRoute: "",
     itemTarget: "",
     itemRel: "",
@@ -1091,6 +1172,9 @@ How each level opens on desktop, on the collapsed rail and on mobile is shown in
     dropdownItemRel: "",
     dropdownTextSize: "default",
     dropdownDivided: false,
+    dropdownShowTitle: true,
+    showHeader: false,
+    headerSeparator: true,
     showFooter: false,
     footerSticky: true,
     footerCollapsedIcon: "account_circle",
@@ -1102,7 +1186,8 @@ How each level opens on desktop, on the collapsed rail and on mobile is shown in
     props: args,
     // The `sidenav-item` / `sidenav-dropdown-item` / footer controls drive the
     // configurable parts below; the surrounding items are static for context.
-    // `showFooter` is a story-only switch for the footer its controls apply to.
+    // `showHeader` and `showFooter` are story-only switches for the header and the footer their
+    // controls apply to.
     // `defaultCollapsed` and `defaultOpen` are read once, so a change renders the nav again with
     // its own service.
     template: `
@@ -1110,26 +1195,14 @@ How each level opens on desktop, on the collapsed rail and on mobile is shown in
         <div tedi-sidenav-story-scope>
           ${storyLayout(
             `
-      <nav tedi-sidenav ${argsToTemplate(args, {
-        include: [
-          "ariaLabel",
-          "divided",
-          "density",
-          "textSize",
-          "collapsible",
-          "defaultCollapsed",
-          "collapsedIconsOnly",
-          "showMobileHeadingIcon",
-          "tooltipDelay",
-          "desktopBreakpoint",
-          "backToMainMenuLabel",
-          "backToParentMenuLabel",
-        ],
-      })}>
+      <nav tedi-sidenav ${argsToTemplate(args, { include: navInputs })}>
+        @if (showHeader) {
+          <div tedi-sidenav-header [separator]="headerSeparator">${headerLogo}</div>
+        }
         <ul tedi-sidenav-list>
           <li tedi-sidenav-item icon="dashboard" href="#">Minu töölaud</li>
-          <li tedi-sidenav-item icon="event" href="#">Vastuvõtud ja saatekirjad</li>
-          <li tedi-sidenav-item icon="medication" href="#">Retseptid ja meditsiiniseadmed</li>
+          <li tedi-sidenav-item icon="event" href="#">Saatekirjad</li>
+          <li tedi-sidenav-item icon="medication" href="#">Retseptid</li>
           <li
             tedi-sidenav-item
             [icon]="itemIcon"
@@ -1141,8 +1214,8 @@ How each level opens on desktop, on the collapsed rail and on mobile is shown in
             [collapsedLabel]="itemCollapsedLabel"
             [defaultOpen]="itemDefaultOpen === 'unset' ? undefined : itemDefaultOpen === 'true'"
           >
-            Minu tervise ajalugu
-            <ul tedi-sidenav-dropdown [textSize]="dropdownTextSize" [divided]="dropdownDivided">
+            Tervise ajalugu
+            <ul tedi-sidenav-dropdown [textSize]="dropdownTextSize" [divided]="dropdownDivided" [showTitle]="dropdownShowTitle">
               <li
                 tedi-sidenav-dropdown-item
                 [href]="dropdownItemHref"
@@ -1155,7 +1228,7 @@ How each level opens on desktop, on the collapsed rail and on mobile is shown in
               </li>
               <li tedi-sidenav-dropdown-item>
                 Haiguslugu
-                <ul tedi-sidenav-dropdown-list [textSize]="dropdownTextSize" [divided]="dropdownDivided">
+                <ul tedi-sidenav-dropdown-list [textSize]="dropdownTextSize" [divided]="dropdownDivided" [showTitle]="dropdownShowTitle">
                   <li tedi-sidenav-dropdown-item href="#">2026</li>
                   <li tedi-sidenav-dropdown-item href="#">2025</li>
                 </ul>
@@ -1196,11 +1269,12 @@ How each level opens on desktop, on the collapsed rail and on mobile is shown in
 export const SecondLevelParentIsAGroupTitle: StoryObj<SideNavComponent> = {
   name: "Second level: parent is a group title",
   parameters: {
+    controls: { include: navInputs },
     layout: "fullscreen",
     docs: {
       description: {
         story:
-          "The 2nd level's parent (\"Minu tervise ajalugu\") is a group title. On desktop the whole row expands its subitems inline; on mobile it drills into its own view, with the parent as the view's heading.",
+          "The 2nd level's parent (\"Tervise ajalugu\") is a group title. On desktop the whole row expands its subitems inline; on mobile it drills into its own view, with the parent as the view's heading.",
       },
     },
   },
@@ -1227,12 +1301,13 @@ export const SecondLevelParentIsAGroupTitle: StoryObj<SideNavComponent> = {
 export const SecondLevelParentHasItsOwnPage: StoryObj<SideNavComponent> = {
   name: "Second level: parent has its own page",
   parameters: {
+    controls: { include: navInputs },
     chromatic: { disableSnapshot: true },
     layout: "fullscreen",
     docs: {
       description: {
         story:
-          'The 2nd level\'s parent ("Minu tervise ajalugu") has its own page. On desktop it stays a link and a separate arrow button expands its subitems inline; on mobile it drills into its own view, with the parent link as the first row.',
+          'The 2nd level\'s parent ("Tervise ajalugu") has its own page. On desktop it stays a link and a separate arrow button expands its subitems inline; on mobile it drills into its own view, with the parent link as the first row.',
       },
     },
   },
@@ -1259,11 +1334,12 @@ export const SecondLevelParentHasItsOwnPage: StoryObj<SideNavComponent> = {
 export const ThirdLevelParentIsAGroupTitle: StoryObj<SideNavComponent> = {
   name: "Third level: parent is a group title",
   parameters: {
+    controls: { include: navInputs },
     layout: "fullscreen",
     docs: {
       description: {
         story:
-          'The 3rd level\'s parent ("Minu tervise ajalugu" → "Haiguslugu") is a group title; it decides how the 3rd level opens. On desktop the whole row opens it in a secondary sidenav beside the nav; on mobile it drills into its own view.',
+          'The 3rd level\'s parent ("Tervise ajalugu" → "Haiguslugu") is a group title; it decides how the 3rd level opens. On desktop the whole row opens it in a secondary sidenav beside the nav; on mobile it drills into its own view.',
       },
     },
   },
@@ -1290,12 +1366,13 @@ export const ThirdLevelParentIsAGroupTitle: StoryObj<SideNavComponent> = {
 export const ThirdLevelParentHasItsOwnPage: StoryObj<SideNavComponent> = {
   name: "Third level: parent has its own page",
   parameters: {
+    controls: { include: navInputs },
     chromatic: { disableSnapshot: true },
     layout: "fullscreen",
     docs: {
       description: {
         story:
-          'The 3rd level\'s parent ("Minu tervise ajalugu" → "Haiguslugu") has its own page; it decides how the 3rd level opens. On desktop it stays a link and a separate › button opens the 3rd level in a secondary sidenav without a title; on mobile the whole row drills into its own view, with the parent link as the first row.',
+          'The 3rd level\'s parent ("Tervise ajalugu" → "Haiguslugu") has its own page; it decides how the 3rd level opens. On desktop it stays a link and a separate › button opens the 3rd level in a secondary sidenav; on mobile the whole row drills into its own view, with the parent link as the first row.',
       },
     },
   },
@@ -1371,6 +1448,7 @@ export const Collapsed: StoryObj<SideNavComponent> = {
 export const CollapsedParentIsAGroupTitle: StoryObj<SideNavComponent> = {
   name: "Collapsed: parent is a group title",
   parameters: {
+    controls: { include: navInputs },
     layout: "fullscreen",
   },
   args: {
@@ -1395,6 +1473,7 @@ export const CollapsedParentIsAGroupTitle: StoryObj<SideNavComponent> = {
 export const CollapsedParentHasItsOwnPage: StoryObj<SideNavComponent> = {
   name: "Collapsed: parent has its own page",
   parameters: {
+    controls: { include: navInputs },
     layout: "fullscreen",
   },
   args: {
@@ -1431,22 +1510,39 @@ export const Header: StoryObj<SideNavStoryArgs> = {
   args: {
     headerSeparator: true,
   },
-  render: (args) => ({
-    props: args,
-    template: `
+  render: (args) => {
+    // Short labels, so the items read well when a reader collapses an example.
+    const headerNav = (label: string, header: string, headerInputs = "") =>
+      variationNav(
+        label,
+        header,
+        footerUserMenuCollapsible,
+        true,
+        "medium",
+        false,
+        shortLabelItems,
+        "640px",
+        "default",
+        headerInputs,
+      );
+
+    return {
+      props: args,
+      template: `
       ${variationStyles}
       ${desktopOnly(`
       <div class="tedi-sidenav-variations">
-        ${variationNav("Logo", headerLogo, footerUserMenuCollapsible, true, "medium", false, standardItems, "640px", "default", '[separator]="headerSeparator"')}
-        ${variationNav("Logo and slot", headerLogo + headerSlot, footerUserMenuCollapsible, true, "medium", false)}
+        ${headerNav("Logo", headerLogo, '[separator]="headerSeparator"')}
+        ${headerNav("Logo and slot", headerLogo + headerSlot)}
       </div>
       <div class="tedi-sidenav-variations tedi-sidenav-variations--next">
-        ${variationNav("Separator = True", headerLogo, footerUserMenuCollapsible, true, "medium", false)}
-        ${variationNav("Separator = False", headerLogo, footerUserMenuCollapsible, true, "medium", false, standardItems, "640px", "default", '[separator]="false"')}
+        ${headerNav("Separator = True", headerLogo)}
+        ${headerNav("Separator = False", headerLogo, '[separator]="false"')}
       </div>
       `)}
     `,
-  }),
+    };
+  },
 };
 
 type FooterExample = {
@@ -1653,7 +1749,7 @@ export const Divided: StoryObj<SideNavComponent> = {
 export const WithGroupTitle: StoryObj<SideNavStoryArgs> = {
   name: "Group title",
   args: {
-    groupTitleIcon: "dashboard",
+    groupTitleIcon: "health_and_safety",
   },
   render: (args) => ({
     props: args,
@@ -1696,22 +1792,22 @@ export const HasGroups: StoryObj<SideNavComponent> = {
 /**
  * In the mobile menu an item's subitems open in a view of their own, headed by the item's name.
  * `showMobileHeadingIcon` adds the item's icon to that heading, or to the item's link when it has
- * its own page and leads the view. The mobile menus are laid out in place, side by side: open
- * "Minu tervise ajalugu" on each to compare. It is a group title in the first row and has its own
- * page in the second.
+ * its own page and leads the view. The mobile menus are laid out in place: without the icon on
+ * the left and with it on the right. Open "Tervise ajalugu" on each to compare. It is a group
+ * title in the first table and has its own page in the second.
  */
 export const MobileHeadingIcon: StoryObj<SideNavComponent> = {
   name: "Mobile heading icon",
   render: () => {
     const mobileNav = (
-      label: string,
+      parent: string,
       showIcon: boolean,
       parentLink: boolean,
     ) => `
       <div tedi-sidenav-story-mobile class="tedi-sidenav-variations__cell tedi-sidenav-mobile-demo">
-        <div class="tedi-sidenav-variations__label">${label}</div>
+        <div class="tedi-sidenav-variations__label">${showIcon ? "With icon" : "Without icon"}</div>
         <div class="tedi-sidenav-variations__body">
-          <nav tedi-sidenav ariaLabel="${label}" [showMobileHeadingIcon]="${showIcon}">
+          <nav tedi-sidenav ariaLabel="${parent}, ${showIcon ? "with icon" : "without icon"}" [showMobileHeadingIcon]="${showIcon}">
             <ul tedi-sidenav-list>
               <li tedi-sidenav-item icon="dashboard" href="#">Minu töölaud</li>
               ${healthHistory.replace("$LINK", parentLink ? ' href="#"' : "")}
@@ -1721,10 +1817,26 @@ export const MobileHeadingIcon: StoryObj<SideNavComponent> = {
         </div>
       </div>`;
 
+    // One table per parent type: `showMobileHeadingIcon` off on the left, on on the right.
+    const mobileTable = (parent: string, parentLink: boolean) => `
+        <h4 tedi-text modifiers="h4" class="tedi-sidenav-mobile-demo__title">${parent}</h4>
+        <div class="tedi-sidenav-variations">
+          ${mobileNav(parent, false, parentLink)}
+          ${mobileNav(parent, true, parentLink)}
+        </div>`;
+
     return {
       template: `
         ${variationStyles}
         <style>
+          .tedi-sidenav-mobile-demo__title {
+            margin-bottom: var(--layout-grid-gutters-08);
+          }
+
+          .tedi-sidenav-variations + .tedi-sidenav-mobile-demo__title {
+            margin-top: var(--layout-grid-gutters-24);
+          }
+
           .tedi-sidenav-mobile-demo .tedi-sidenav.tedi-sidenav--mobile {
             position: static;
             display: flex;
@@ -1735,14 +1847,8 @@ export const MobileHeadingIcon: StoryObj<SideNavComponent> = {
         </style>
         ${desktopOnly(
           `
-        <div class="tedi-sidenav-variations">
-          ${mobileNav("Parent is a group title – False", false, false)}
-          ${mobileNav("Parent is a group title – True", true, false)}
-        </div>
-        <div class="tedi-sidenav-variations tedi-sidenav-variations--next">
-          ${mobileNav("Parent has its own page – False", false, true)}
-          ${mobileNav("Parent has its own page – True", true, true)}
-        </div>
+        ${mobileTable("Parent is a group title", false)}
+        ${mobileTable("Parent has its own page", true)}
           `,
           "These examples are shown side by side. Open this story on a screen at least 62rem wide (992px at a 16px base font size).",
         )}
@@ -1754,7 +1860,7 @@ export const MobileHeadingIcon: StoryObj<SideNavComponent> = {
 /**
  * Text size of the items in a secondary sidenav comes from the `textSize` of their
  * `ul[tedi-sidenav-dropdown]` (and `ul[tedi-sidenav-dropdown-list]` for a 3rd level):
- * `default` (16px) or `small` (14px). Open "Minu tervise ajalugu" on one rail, then on the
+ * `default` (16px) or `small` (14px). Open "Tervise ajalugu" on one rail, then on the
  * other, to compare: only one secondary sidenav is open at a time.
  * The mobile nav has no secondary sidenav, so the story needs a screen at least 62rem wide
  * (992px at a 16px base font size).
@@ -1774,6 +1880,101 @@ export const SecondaryItemTextSize: StoryObj<SideNavComponent> = {
         `,
         "The mobile nav has no secondary sidenav. Open this story on a screen at least 62rem wide (992px at a 16px base font size).",
       )}
+    `,
+  }),
+};
+
+// A collapsed nav's item with its secondary sidenav open, laid out in place. The rail itself is
+// hidden.
+const secondaryPanel = (
+  label: string,
+  rows: string,
+  { parentLink = false, showTitle = true } = {},
+) => `
+  <div tedi-sidenav-story-scope class="tedi-sidenav-variations__cell">
+    <div class="tedi-sidenav-variations__label">${label}</div>
+    <div class="tedi-sidenav-variations__body">
+      <nav
+        tedi-sidenav
+        ariaLabel="Secondary sidenav, ${label}"
+        [collapsible]="true"
+        [defaultCollapsed]="true"
+        [showSecondaryOverlay]="false"
+        class="tedi-sidenav-secondary-example"
+      >
+        <ul tedi-sidenav-list>
+          <li tedi-sidenav-item icon="account_circle"${parentLink ? ' href="#"' : ""}>
+            Tervise ajalugu
+            <ul tedi-sidenav-dropdown tedi-sidenav-story-open [showTitle]="${showTitle}">
+              ${rows}
+            </ul>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+`;
+
+const secondaryRows = `
+  <li tedi-sidenav-dropdown-item href="#">Eelmised retseptid</li>
+  <li tedi-sidenav-dropdown-item href="#">Haiguslugu</li>
+`;
+
+// With `parentLink`, "Haiguslugu" has its own page too.
+const secondaryRowsNested = (parentLink = false) => `
+  <li tedi-sidenav-dropdown-item href="#">Eelmised retseptid</li>
+  <li tedi-sidenav-dropdown-item${parentLink ? ' href="#"' : ""} tedi-sidenav-story-open>
+    Haiguslugu
+    <ul tedi-sidenav-dropdown-list>
+      <li tedi-sidenav-dropdown-item href="#">2026</li>
+      <li tedi-sidenav-dropdown-item href="#">2025</li>
+    </ul>
+  </li>
+`;
+
+/**
+ * On the collapsed rail a parent with its own page leads its panel with its link, and
+ * `[showTitle]="false"` leaves out the title either way. The panels are laid out in place; open the
+ * real ones on the Collapsed and Third level stories.
+ */
+export const SecondarySidenav: StoryObj<SideNavComponent> = {
+  name: "Secondary sidenav",
+  parameters: { controls: { disable: true } },
+  render: () => ({
+    template: `
+      ${variationStyles}
+      <style>
+        .tedi-sidenav.tedi-sidenav-secondary-example {
+          width: var(--navigation-vertical-item-width-default);
+          min-height: auto;
+          background: transparent;
+        }
+
+        /* The rail: its collapse button and the item's own button. */
+        .tedi-sidenav-secondary-example ::ng-deep .tedi-sidenav__collapse,
+        .tedi-sidenav-secondary-example ::ng-deep .tedi-sidenav-item > :not(.tedi-sidenav-dropdown-wrapper) {
+          display: none;
+        }
+
+        .tedi-sidenav-secondary-example ::ng-deep .tedi-sidenav-dropdown-wrapper--secondary.tedi-sidenav-dropdown-wrapper--open {
+          position: static;
+          width: 100%;
+          min-height: 22.5rem;
+        }
+      </style>
+      ${desktopOnly(`
+      <h3 tedi-text modifiers="h4">Subitems</h3>
+      <div class="tedi-sidenav-variations">
+        ${secondaryPanel("Without subitems", secondaryRows)}
+        ${secondaryPanel("With subitems", secondaryRowsNested())}
+        ${secondaryPanel("Parent is clickable", secondaryRowsNested(true), { parentLink: true })}
+      </div>
+      <h3 tedi-text modifiers="h4" class="tedi-sidenav-variations--next">Show title</h3>
+      <div class="tedi-sidenav-variations">
+        ${secondaryPanel("True", secondaryRows)}
+        ${secondaryPanel("False", secondaryRows, { showTitle: false })}
+      </div>
+      `)}
     `,
   }),
 };
@@ -1813,7 +2014,7 @@ export const ItemStates: StoryObj<SideNavComponent> = {
         '[data-arrow="focus"] > .tedi-sidenav-dropdown-parent__toggle',
         '[data-state="Focus"] .tedi-sidenav-item__title',
         '[data-state="Focus"] a.tedi-sidenav-dropdown-item__trigger',
-        '[data-state="Focus"] .tedi-sidenav-dropdown-parent__row[role="button"]',
+        '[data-state="Focus"] .tedi-sidenav-dropdown-parent__row--trigger',
         '[data-toggle="Focus"] .tedi-sidenav-toggle',
       ],
     },
@@ -1843,12 +2044,12 @@ export const ItemStates: StoryObj<SideNavComponent> = {
       </div>`;
     const subitems = `
       <ul tedi-sidenav-dropdown>
-        <li tedi-sidenav-dropdown-item href="#">Eelmised retseptid</li>
+        <li tedi-sidenav-dropdown-item href="#">Minu tervis</li>
       </ul>`;
     const item = (state: string) => [
-      `<li tedi-sidenav-item icon="event" href="#"${selected(state)}>Vastuvõtud ja saatekirjad</li>`,
-      `<li tedi-sidenav-item icon="event"${selected(state)} [defaultOpen]="false">Minu tervise ajalugu${subitems}</li>`,
-      `<li tedi-sidenav-item icon="event" href="#"${selected(state)} [defaultOpen]="false">Minu tervise ajalugu${subitems}</li>`,
+      `<li tedi-sidenav-item icon="event" href="#"${selected(state)}>Minu tervis</li>`,
+      `<li tedi-sidenav-item icon="event"${selected(state)} [defaultOpen]="false">Minu tervis${subitems}</li>`,
+      `<li tedi-sidenav-item icon="event" href="#"${selected(state)} [defaultOpen]="false">Minu tervis${subitems}</li>`,
     ];
     const densities = [
       ['density="default"'],
@@ -1884,18 +2085,8 @@ export const ItemStates: StoryObj<SideNavComponent> = {
         selected: true,
       },
     ];
-    const stateItem = (isSelected: boolean, type: number, input: string) => {
-      const example = item(isSelected ? "Selected" : "")[type];
-
-      return example
-        .replace("Vastuvõtud ja saatekirjad", "Minu töölaud")
-        .replace(
-          "Minu tervise ajalugu",
-          type === 2 && input === 'density="default"'
-            ? "Ajalugu"
-            : "Minu tervise ajalugu",
-        );
-    };
+    const stateItem = (isSelected: boolean, type: number) =>
+      item(isSelected ? "Selected" : "")[type];
     const densityTable = (title: string, rows: StateRow[], type: number) => `
       <h4 tedi-text modifiers="h4" class="tedi-sidenav-states__title">${title}</h4>
       <div class="tedi-sidenav-states tedi-sidenav-states--density">
@@ -1925,7 +2116,7 @@ export const ItemStates: StoryObj<SideNavComponent> = {
                     nav(
                       `${title}, ${row.label}, ${input.replace(/"/g, "")}`,
                       row.attrs ?? "",
-                      stateItem(row.selected === true, type, input),
+                      stateItem(row.selected === true, type),
                       false,
                       input,
                     ),
@@ -1941,11 +2132,11 @@ export const ItemStates: StoryObj<SideNavComponent> = {
       isTarget ? ` data-state="${state}"${selected(state)}` : "";
     const subitem = (state: string, target: number) => `
       <li tedi-sidenav-item icon="account_circle" [defaultOpen]="true">
-        Minu tervise ajalugu
+        Minu tervis
         <ul tedi-sidenav-dropdown>
-          <li tedi-sidenav-dropdown-item href="#"${subitemState(state, target === 0)}>Eelmised retseptid</li>
+          <li tedi-sidenav-dropdown-item href="#"${subitemState(state, target === 0)}>Minu tervis</li>
           <li tedi-sidenav-dropdown-item${subitemState(state, target === 1)}>
-            Haiguslugu
+            Minu tervis
             <ul tedi-sidenav-dropdown-list>
               <li tedi-sidenav-dropdown-item href="#">2026</li>
             </ul>
@@ -1964,10 +2155,10 @@ export const ItemStates: StoryObj<SideNavComponent> = {
     };
     const splitSubitem = (attrs: string) => `
       <li tedi-sidenav-item icon="account_circle" [defaultOpen]="true">
-        Minu tervise ajalugu
+        Minu tervis
         <ul tedi-sidenav-dropdown>
           <li tedi-sidenav-dropdown-item href="#" ${attrs}>
-            Haiguslugu
+            Minu tervis
             <ul tedi-sidenav-dropdown-list>
               <li tedi-sidenav-dropdown-item href="#">2026</li>
             </ul>
@@ -1980,9 +2171,9 @@ export const ItemStates: StoryObj<SideNavComponent> = {
         <li tedi-sidenav-dropdown-item href="#">2026</li>
       </ul>`;
     const secondaryItems = (attrs: string) => [
-      `<li tedi-sidenav-dropdown-item href="#" ${attrs}>Eelmised retseptid</li>`,
-      `<li tedi-sidenav-dropdown-item ${attrs}>Haiguslugu${secondaryNested}</li>`,
-      `<li tedi-sidenav-dropdown-item href="#" ${attrs}>Haiguslugu${secondaryNested}</li>`,
+      `<li tedi-sidenav-dropdown-item href="#" ${attrs}>Minu tervis</li>`,
+      `<li tedi-sidenav-dropdown-item ${attrs}>Minu tervis${secondaryNested}</li>`,
+      `<li tedi-sidenav-dropdown-item href="#" ${attrs}>Minu tervis${secondaryNested}</li>`,
     ];
     // The panel is laid out in place; `row.attrs` is a state of the whole row or, with "=", of
     // the item's link or arrow button.
@@ -2076,9 +2267,24 @@ export const ItemStates: StoryObj<SideNavComponent> = {
           )
           .join("")}
       </div>`;
-    const toggle = (state: string) => `
+    const toggle = (state: string, showLabel: boolean) => `
       <div tedi-sidenav-story-mobile [mobileOpen]="${state === "Selected"}" data-toggle="${state}">
-        <button tedi-sidenav-toggle></button>
+        <button tedi-sidenav-toggle [showLabel]="${showLabel}"></button>
+      </div>`;
+    const toggleTable = `
+      <h3 tedi-text modifiers="h4" class="tedi-sidenav-states__title">Side navigation toggle</h3>
+      <div class="tedi-sidenav-states tedi-sidenav-states--sizes">
+        <div class="tedi-sidenav-states__head">State</div>
+        <div class="tedi-sidenav-states__head">Show text = False</div>
+        <div class="tedi-sidenav-states__head">Show text = True</div>
+        ${["Default", "Hover", "Active", "Focus", "Selected"]
+          .map(
+            (state) => `
+              ${tags(state)}
+              <div class="tedi-sidenav-states__examples">${toggle(state, false)}</div>
+              <div class="tedi-sidenav-states__examples">${toggle(state, true)}</div>`,
+          )
+          .join("")}
       </div>`;
     const table = (
       title: string,
@@ -2103,6 +2309,38 @@ export const ItemStates: StoryObj<SideNavComponent> = {
                 </div>
               </div>
               <div class="tedi-sidenav-states__examples">${examples(state)}</div>`,
+          )
+          .join("")}
+      </div>`;
+    // The collapsed item with its label, and with the icon alone.
+    const collapsedTable = `
+      <h3 tedi-text modifiers="h4" class="tedi-sidenav-states__title">Collapsed item</h3>
+      <div class="tedi-sidenav-states tedi-sidenav-states--collapsed">
+        <div class="tedi-sidenav-states__head">State</div>
+        <div class="tedi-sidenav-states__head">With text</div>
+        <div class="tedi-sidenav-states__head">Icon only</div>
+        ${states
+          .map(
+            (state) => `
+              <div class="tedi-sidenav-states__state">
+                <div class="tedi-sidenav-states__tags">
+                  <tedi-tag type="secondary">${state}</tedi-tag>
+                </div>
+              </div>
+              ${["", '[collapsedIconsOnly]="true"']
+                .map(
+                  (input) => `
+              <div class="tedi-sidenav-states__examples">
+                ${nav(
+                  `Collapsed ${state}${input ? ", icon only" : ""}`,
+                  state,
+                  item(state)[0],
+                  true,
+                  input,
+                )}
+              </div>`,
+                )
+                .join("")}`,
           )
           .join("")}
       </div>`;
@@ -2131,15 +2369,16 @@ export const ItemStates: StoryObj<SideNavComponent> = {
             gap: var(--layout-grid-gutters-08);
           }
 
-          .tedi-sidenav-states--sizes {
+          .tedi-sidenav-states--sizes,
+          .tedi-sidenav-states--collapsed {
             grid-template-columns: minmax(6rem, 9.5rem) repeat(2, minmax(max-content, 1fr));
             overflow-x: auto;
           }
 
-          /* A secondary item fills its cell. */
+          /* A secondary item is as wide as an item of the nav. */
           .tedi-sidenav-states--sizes
             .tedi-sidenav.tedi-sidenav--collapsed.tedi-sidenav-states__secondary:not(.tedi-sidenav-states__arrow) {
-            width: 100%;
+            width: 15rem;
           }
 
           /* The arrow button alone, in a piece of the nav or of the secondary sidenav. */
@@ -2277,14 +2516,7 @@ export const ItemStates: StoryObj<SideNavComponent> = {
                   .join(""),
           [...states, ...Object.keys(subitemSplitStates)],
         )}
-        ${table("Collapsed item", (state) =>
-          nav(
-            `Collapsed ${state}`,
-            state,
-            item(state)[0].replace("Vastuvõtud ja saatekirjad", "Saatekirjad"),
-            true,
-          ),
-        )}
+        ${collapsedTable}
         <h3 tedi-text modifiers="h4" class="tedi-sidenav-states__title">Side navigation item secondary</h3>
         ${secondaryTable("Default", itemRows, 0)}
         ${secondaryTable("Has child items", itemRows, 1)}
@@ -2293,7 +2525,7 @@ export const ItemStates: StoryObj<SideNavComponent> = {
           `,
           "The item states are shown on the desktop side navigation. Open this story on a screen at least 62rem wide (992px at a 16px base font size).",
         )}
-        ${table("Side navigation toggle", (state) => toggle(state), ["Default", "Hover", "Active", "Focus", "Selected"])}
+        ${toggleTable}
       `,
     };
   },
@@ -2307,6 +2539,7 @@ export const ItemStates: StoryObj<SideNavComponent> = {
 export const SecondarySidenavOnScrolledPage: StoryObj<SideNavComponent> = {
   name: "Secondary sidenav on a scrolled page",
   parameters: {
+    controls: { include: navInputs },
     layout: "fullscreen",
   },
   args: {

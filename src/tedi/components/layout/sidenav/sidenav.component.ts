@@ -141,6 +141,12 @@ export class SideNavComponent implements OnInit, OnDestroy {
    */
   tooltipDelay = input<TooltipDelay>(300);
   /**
+   * Dims the page behind an open secondary sidenav; without it, a click on the page closes the
+   * secondary sidenav only if it moves focus there.
+   * @default true
+   */
+  showSecondaryOverlay = input<boolean>(true);
+  /**
    * Breakpoint from which the desktop navigation shows.
    * @default "lg"
    */
@@ -189,6 +195,10 @@ export class SideNavComponent implements OnInit, OnDestroy {
 
     effect(() => {
       this.sidenavService.tooltipDelay.set(this.tooltipDelay());
+    });
+
+    effect(() => {
+      this.sidenavService.showSecondaryOverlay.set(this.showSecondaryOverlay());
     });
 
     if (!isPlatformBrowser(this.platformId)) {
