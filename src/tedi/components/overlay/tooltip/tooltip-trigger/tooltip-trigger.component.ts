@@ -51,7 +51,20 @@ export class TooltipTriggerComponent implements AfterContentChecked {
       const element = this.interactiveElement();
       if (!element) return;
 
-      element.setAttribute("aria-describedby", this.tooltip.descriptionId);
+      const id = this.tooltip.descriptionId;
+      const ids = (element.getAttribute("aria-describedby") ?? "")
+        .split(/\s+/)
+        .filter((token) => token && token !== id);
+
+      if (this.tooltip.isOpen()) {
+        ids.push(id);
+      }
+
+      if (ids.length) {
+        element.setAttribute("aria-describedby", ids.join(" "));
+      } else {
+        element.removeAttribute("aria-describedby");
+      }
     });
   }
 
@@ -141,7 +154,7 @@ export class TooltipTriggerComponent implements AfterContentChecked {
 
   @HostListener("keydown.enter", ["$event"])
   @HostListener("keydown.space", ["$event"])
-  onActivateKey(event: KeyboardEvent) {
+  onActivateKey(event: Event) {
     const element = this.interactiveElement();
 
     // Native buttons/anchors already synthesize a `click` from Enter/Space, so

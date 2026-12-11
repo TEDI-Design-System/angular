@@ -1,5 +1,6 @@
 import { FocusTrapFactory } from "@angular/cdk/a11y";
 import {
+  HostAttributeToken,
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
@@ -10,18 +11,28 @@ import {
   inject,
   Injector,
   input,
+  OnDestroy,
+  OnInit,
   PLATFORM_ID,
   untracked,
   ViewEncapsulation,
 } from "@angular/core";
 import { DOCUMENT, isPlatformBrowser } from "@angular/common";
 
+import {
+  TooltipComponent,
+  TooltipContentComponent,
+  TooltipTriggerComponent,
+} from "../../overlay/tooltip";
 import { IconComponent } from "../../base/icon/icon.component";
 import { TediTranslationPipe } from "../../../services/translation/translation.pipe";
+import { TediTranslationService } from "../../../services/translation/translation.service";
 import { SideNavService } from "../../../services/sidenav/sidenav.service";
 import { Breakpoint } from "../../../services/breakpoint/breakpoint.service";
+import { TooltipDelay } from "../../overlay/tooltip/tooltip.component";
 
-export type SideNavItemSize = "small" | "medium" | "large";
+export type SideNavDensity = "default" | "medium" | "compact";
+export type SideNavTextSize = "default" | "small";
 
 /**
  * Elements that must stay available while the drawer is open: the backdrop (it closes the drawer),
@@ -69,34 +80,97 @@ const hideOutside = (keep: HTMLElement[]): (() => void) => {
   styleUrl: "./sidenav.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  imports: [IconComponent, TediTranslationPipe],
+  imports: [
+    IconComponent,
+    TediTranslationPipe,
+    TooltipComponent,
+    TooltipTriggerComponent,
+    TooltipContentComponent,
+  ],
   host: {
     "[class]": "classes()",
+    "[attr.aria-label]": "ariaLabel() ?? staticAriaLabel",
     "[style.top.px]": "sidenavService.drawerTop()",
   },
 })
-export class SideNavComponent {
+export class SideNavComponent implements OnInit, OnDestroy {
   sidenavService = inject(SideNavService);
+  private readonly translationService = inject(TediTranslationService);
 
   /**
-   * Show dividers between items
+   * Draws a divider line between items.
    * @default true
    */
-  dividers = input<boolean>(true);
+  divided = input<boolean>(true);
   /**
-   * Size of navigation item
-   * @default large
+   * Density of the navigation items on desktop: `default` (72px), `medium` (56px) or `compact`
+   * (40px). The mobile menu has a density of its own.
+   * @default default
    */
-  size = input<SideNavItemSize>("large");
+  density = input<SideNavDensity>("default");
+  /**
+   * Text size of the navigation items on desktop: `default` (16px) or `small` (14px). `small`
+   * applies to the `medium` and `compact` density only.
+   * @default default
+   */
+  textSize = input<SideNavTextSize>("default");
   /**
    * Is navigation collapsible in desktop?
    * @default false
    */
   collapsible = input<boolean>(false);
-  /** Breakpoint when to show desktop navigation
-   * @default lg
+  /**
+   * Whether the nav starts collapsed on desktop; needs `collapsible`.
+   * @default false
+   */
+  defaultCollapsed = input<boolean>(false);
+  /**
+   * Shows icons only while collapsed, without the item labels.
+   * @default false
+   */
+  collapsedIconsOnly = input<boolean>(false);
+  /**
+   * Shows an item's icon in the heading of its mobile subitem view.
+   * @default false
+   */
+  showMobileHeadingIcon = input<boolean>(false);
+  /**
+   * Time in ms the pointer has to stay on an item of the collapsed rail before its tooltip
+   * opens. Keyboard focus opens it right away.
+   * @default 300
+   */
+  tooltipDelay = input<TooltipDelay>(300);
+  /**
+   * Dims the page behind an open secondary sidenav; without it, a click on the page closes the
+   * secondary sidenav only if it moves focus there.
+   * @default true
+   */
+  showSecondaryOverlay = input<boolean>(true);
+  /**
+   * Breakpoint from which the desktop navigation shows.
+   * @default "lg"
    */
   desktopBreakpoint = input<Breakpoint>("lg");
+  /** Accessible name of the nav landmark. */
+  ariaLabel = input<string>();
+  // A plain `aria-label="…"` attribute keeps working beside the input.
+  protected readonly staticAriaLabel = inject(
+    new HostAttributeToken("aria-label"),
+    { optional: true },
+  );
+  /** Text of the mobile "back to main menu" button; defaults to the translated label. */
+  backToMainMenuLabel = input<string>();
+  /** Text of the mobile "back to parent menu" button; defaults to the parent item's text. */
+  backToParentMenuLabel = input<string>();
+
+  protected readonly backToMainText = computed(
+    () =>
+      this.backToMainMenuLabel() ||
+      this.translationService.translate("sidenav.backToMainMenu"),
+  );
+  protected readonly backToParentText = computed(
+    () => this.backToParentMenuLabel() || this.sidenavService.openItemText(),
+  );
 
   private readonly injector = inject(Injector);
   private readonly document = inject(DOCUMENT);
@@ -107,6 +181,24 @@ export class SideNavComponent {
   constructor() {
     effect(() => {
       this.sidenavService.desktopBreakpoint.set(this.desktopBreakpoint());
+    });
+
+    effect(() => {
+      this.sidenavService.collapsible.set(this.collapsible());
+    });
+
+    effect(() => {
+      this.sidenavService.showMobileHeadingIcon.set(
+        this.showMobileHeadingIcon(),
+      );
+    });
+
+    effect(() => {
+      this.sidenavService.tooltipDelay.set(this.tooltipDelay());
+    });
+
+    effect(() => {
+      this.sidenavService.showSecondaryOverlay.set(this.showSecondaryOverlay());
     });
 
     if (!isPlatformBrowser(this.platformId)) {
@@ -147,11 +239,40 @@ export class SideNavComponent {
     });
   }
 
+  /** Closes the secondary sidenav when keyboard focus moves out of the nav. */
+  @HostListener("focusout", ["$event"])
+  onFocusOut(event: FocusEvent) {
+    const next = event.relatedTarget as Node | null;
+
+    if (
+      next &&
+      this.sidenavService.isSecondaryOpen() &&
+      !this.host.nativeElement.contains(next)
+    ) {
+      this.sidenavService.closeSecondary();
+    }
+  }
+
   @HostListener("document:keydown.escape")
   onEscape() {
     if (this.sidenavService.isMobileDrawerOpen()) {
       this.sidenavService.closeMobileDrawer();
     }
+  }
+
+  ngOnInit() {
+    this.sidenavService.registerNav(this.host.nativeElement);
+
+    // Before collapsing: the service expands a collapsed nav it still takes for mobile.
+    this.sidenavService.desktopBreakpoint.set(this.desktopBreakpoint());
+
+    if (this.collapsible() && this.defaultCollapsed()) {
+      this.sidenavService.isCollapsed.set(true);
+    }
+  }
+
+  ngOnDestroy() {
+    this.sidenavService.unregisterNav(this.host.nativeElement);
   }
 
   handleBackToMainMenu() {
@@ -162,33 +283,44 @@ export class SideNavComponent {
 
     this.sidenavService.handleGoToMainMenu();
 
-    afterNextRender(
-      () => {
-        if (openItem) {
-          const itemEl = openItem["host"]?.nativeElement as HTMLElement;
-          const trigger = itemEl?.querySelector(
-            ".tedi-sidenav-item__title",
-          ) as HTMLElement | null;
-          trigger?.focus();
-        }
-      },
-      { injector: this.injector },
-    );
+    afterNextRender(() => openItem?.focusTrigger(), {
+      injector: this.injector,
+    });
+  }
+
+  handleBackToParentMenu() {
+    const dropdownItem = this.sidenavService.openDropdownItem();
+
+    this.sidenavService.closeOpenDropdownItem();
+
+    afterNextRender(() => dropdownItem?.focusTrigger(), {
+      injector: this.injector,
+    });
   }
 
   classes = computed(() => {
+    // The mobile menu has a density of its own, so `density` and `textSize` are for desktop.
+    const isMobile = this.sidenavService.isMobile();
     const classList = [
       "tedi-sidenav",
       "no-print",
-      `tedi-sidenav--${this.size()}`,
+      `tedi-sidenav--${isMobile ? "default" : this.density()}`,
     ];
 
-    if (this.dividers()) {
-      classList.push("tedi-sidenav--dividers");
+    if (!isMobile && this.textSize() === "small") {
+      classList.push("tedi-sidenav--text-small");
+    }
+
+    if (this.divided()) {
+      classList.push("tedi-sidenav--divided");
     }
 
     if (this.sidenavService.isCollapsed()) {
       classList.push("tedi-sidenav--collapsed");
+
+      if (this.collapsedIconsOnly()) {
+        classList.push("tedi-sidenav--icons-only");
+      }
     }
 
     if (this.sidenavService.isMobile()) {
@@ -197,6 +329,10 @@ export class SideNavComponent {
 
     if (this.sidenavService.isMobileItemOpen()) {
       classList.push("tedi-sidenav--mobile-item-open");
+    }
+
+    if (this.sidenavService.isMobileDropdownItemOpen()) {
+      classList.push("tedi-sidenav--mobile-dropdown-item-open");
     }
 
     if (
