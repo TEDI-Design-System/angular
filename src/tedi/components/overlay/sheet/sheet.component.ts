@@ -26,8 +26,10 @@ import { _IdGenerator, FocusTrap, FocusTrapFactory } from "@angular/cdk/a11y";
 import { hasModifierKey } from "@angular/cdk/keycodes";
 import { Overlay, OverlayRef } from "@angular/cdk/overlay";
 import { TemplatePortal } from "@angular/cdk/portal";
+import { Subscription } from "rxjs";
 import { TediTranslationService } from "../../../services/translation/translation.service";
 import { SheetContentDirective } from "./sheet-content.directive";
+import { SHEET_GROUP, SheetNavigationDirection } from "./sheet-group.directive";
 import { SheetTriggerDirective } from "./sheet-trigger.directive";
 
 export type SheetRole = "dialog" | "alertdialog";
@@ -78,6 +80,7 @@ interface DragState {
   styleUrl: "./sheet.component.scss",
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [{ provide: SHEET_GROUP, useValue: null }],
   host: {
     class: "tedi-sheet",
     // `role` is an input; Angular would also write a static `role` attribute to the host.
@@ -107,7 +110,7 @@ export class SheetComponent implements OnDestroy {
   readonly closeOnBackdropClick = input(true, { transform: booleanAttribute });
 
   /**
-   * Close the sheet on Escape.
+   * Close the sheet on Escape. While collapsed, only when focus is inside the sheet.
    * @default true
    */
   readonly closeOnEscape = input(true, { transform: booleanAttribute });
@@ -126,6 +129,10 @@ export class SheetComponent implements OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly idGenerator = inject(_IdGenerator);
   private readonly translationService = inject(TediTranslationService);
+  private readonly group = inject(SHEET_GROUP, {
+    optional: true,
+    skipSelf: true,
+  });
 
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -144,10 +151,34 @@ export class SheetComponent implements OnDestroy {
   /** @internal Set by `<tedi-sheet-header>` while it renders a title. */
   readonly hasTitle = signal(false);
 
+  /** @internal Whether this sheet is the visible panel. */
+  readonly presented = computed(
+    () => this.open() && (!this.group || this.group.state().active === this),
+  );
+
+  /** @internal */
+  readonly navigation = computed(() => {
+    const sheets = this.group?.state().sheets;
+    if (!sheets || sheets.length < 2) return null;
+    const index = sheets.indexOf(this);
+    return index < 0 ? null : { position: index + 1, total: sheets.length };
+  });
+
+  private readonly dockedInGroup = computed(
+    () => !!this.group && this.collapsed(),
+  );
+  protected readonly trapFocus = computed(
+    () => !!this.content()?.trapFocus() && !this.dockedInGroup(),
+  );
+  private readonly lockScroll = computed(
+    () => !!this.content()?.lockScroll() && !this.dockedInGroup(),
+  );
   protected readonly status = signal<SheetStatus>("closed");
   protected readonly closeLabel = this.translationService.track("close");
 
   private overlayRef: OverlayRef | null = null;
+  private overlayEvents: Subscription | null = null;
+  private scrollLocked = false;
   private focusTrap: FocusTrap | null = null;
   private previouslyFocused: HTMLElement | null = null;
   private closeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -233,14 +264,65 @@ export class SheetComponent implements OnDestroy {
   });
 
   constructor() {
+    this.group?.register(this);
+    if (this.group) {
+      effect(() => {
+        const open = this.open();
+        untracked(() => {
+          const focused = this.isBrowser ? this.document.activeElement : null;
+          this.group?.setOpen(
+            this,
+            open,
+            focused && focused instanceof HTMLElement ? focused : undefined,
+          );
+        });
+      });
+
+      effect(() => {
+        if (!this.presented()) return;
+        const lockScroll = this.lockScroll();
+        const trapFocus = this.trapFocus();
+        afterNextRender(
+          () => {
+            if (
+              !this.presented() ||
+              lockScroll !== this.lockScroll() ||
+              trapFocus !== this.trapFocus()
+            )
+              return;
+            // Release the outgoing sheet's shared CDK scroll lock before acquiring it here.
+            this.setScrollLock(lockScroll);
+            if (!this.focusTrap) return;
+            const enableTrap =
+              trapFocus && !this.focusTrap.enabled && this.status() === "open";
+            this.focusTrap.enabled = trapFocus;
+            const panel = this.panel()?.nativeElement;
+            if (
+              enableTrap &&
+              panel &&
+              !panel.contains(this.document.activeElement)
+            ) {
+              this.focusPanel(panel);
+            }
+          },
+          { injector: this.injector },
+        );
+      });
+    }
+
     effect(() => {
       const open = this.open();
-      untracked(() => (open ? this.show() : this.hide()));
+      const presented = this.presented();
+      untracked(() => {
+        if (presented) this.show();
+        else if (open) this.suspend();
+        else this.hide();
+      });
       this.initialized = true;
     });
 
     effect(() => {
-      this.open();
+      this.presented();
       this.collapsed();
       this.content()?.showHandle();
       untracked(() => this.resetDrag());
@@ -248,8 +330,11 @@ export class SheetComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.group?.setOpen(this, false);
+    this.group?.unregister(this);
     clearTimeout(this.closeTimer);
     this.resetDrag();
+    this.overlayEvents?.unsubscribe();
     this.focusTrap?.destroy();
     this.overlayRef?.dispose();
   }
@@ -264,8 +349,31 @@ export class SheetComponent implements OnDestroy {
     this.open.update((open) => !open);
   }
 
+  /** @internal */
+  containsTrigger(target: Node): boolean {
+    return !!this.trigger()?.nativeElement.contains(target);
+  }
+
+  /** @internal */
+  activateFromTrigger(toggle: boolean): void {
+    if (this.group && this.open() && !this.presented()) {
+      this.group.activate(this);
+    } else if (toggle || !this.open()) {
+      this.toggle();
+    }
+  }
+
+  /** @internal */
+  move(direction: SheetNavigationDirection): void {
+    this.group?.move(direction);
+  }
+
   protected onOverlayClick(event: MouseEvent): void {
-    if (event.target === event.currentTarget && this.closeOnBackdropClick()) {
+    if (
+      event.target === event.currentTarget &&
+      this.closeOnBackdropClick() &&
+      !this.dockedInGroup()
+    ) {
       this.close();
     }
   }
@@ -292,30 +400,31 @@ export class SheetComponent implements OnDestroy {
       );
     }
 
-    overlayRef.updateScrollStrategy(
-      content.lockScroll()
-        ? this.overlay.scrollStrategies.block()
-        : this.overlay.scrollStrategies.noop(),
-    );
+    if (!this.group) this.setScrollLock(this.lockScroll());
+    this.subscribeToOverlay(overlayRef);
 
-    this.status.set("initial");
+    this.status.set(this.group ? "open" : "initial");
 
     afterNextRender(
       () => {
-        if (!this.open()) return;
+        if (!this.presented()) return;
 
         const panel = this.panel()?.nativeElement;
         if (!panel) return;
 
         this.focusTrap ??= this.focusTrapFactory.create(panel);
-        this.focusTrap.enabled = content.trapFocus();
+        this.focusTrap.enabled = this.trapFocus();
 
-        // `cdkFocusInitial`, else the first tabbable element, else the panel itself.
-        if (
-          autoFocus &&
-          !this.focusTrap.focusInitialElement({ preventScroll: true })
-        ) {
-          panel.focus({ preventScroll: true });
+        const direction = this.group?.state().direction;
+        const arrow = direction
+          ? panel.querySelector<HTMLElement>(
+              `[data-sheet-navigation="${direction}"]`,
+            )
+          : null;
+        if (arrow) {
+          arrow.focus({ preventScroll: true });
+        } else if (autoFocus || this.group) {
+          this.focusPanel(panel);
         }
 
         // Lay the panel out at its closed position first, so the slide-in transition runs.
@@ -327,28 +436,68 @@ export class SheetComponent implements OnDestroy {
   }
 
   private hide(): void {
-    if (!this.isBrowser || this.status() === "closed") return;
-
-    this.status.set("close");
-    this.overlayRef?.updateScrollStrategy(this.overlay.scrollStrategies.noop());
-
-    if (this.focusTrap) {
-      this.focusTrap.enabled = false;
+    if (!this.isBrowser) return;
+    if (this.status() === "closed") {
+      if (this.group) this.detachContent();
+      return;
     }
 
-    if (this.content()?.returnFocus() !== false) {
+    this.status.set(this.group ? "closed" : "close");
+    this.deactivateOverlay();
+
+    if (
+      this.content()?.returnFocus() !== false &&
+      !this.group?.state().sheets.some((sheet) => sheet.open())
+    ) {
       this.restoreFocus();
+    }
+
+    if (this.group) {
+      this.detachContent();
+      return;
     }
 
     this.closeTimer = setTimeout(() => {
       this.status.set("closed");
 
-      if (!this.content()?.keepMounted()) {
-        this.focusTrap?.destroy();
-        this.focusTrap = null;
-        this.overlayRef?.detach();
-      }
+      this.detachContent();
     }, CLOSE_DURATION);
+  }
+
+  private suspend(): void {
+    clearTimeout(this.closeTimer);
+    this.status.set("closed");
+    this.deactivateOverlay();
+  }
+
+  private deactivateOverlay(): void {
+    this.setScrollLock(false);
+    this.overlayEvents?.unsubscribe();
+    this.overlayEvents = null;
+    if (this.focusTrap) this.focusTrap.enabled = false;
+  }
+
+  private detachContent(): void {
+    if (this.content()?.keepMounted()) return;
+    this.focusTrap?.destroy();
+    this.focusTrap = null;
+    this.overlayRef?.detach();
+  }
+
+  private setScrollLock(lock: boolean): void {
+    if (!this.overlayRef || lock === this.scrollLocked) return;
+    this.scrollLocked = lock;
+    this.overlayRef.updateScrollStrategy(
+      lock
+        ? this.overlay.scrollStrategies.block()
+        : this.overlay.scrollStrategies.noop(),
+    );
+  }
+
+  private focusPanel(panel: HTMLElement): void {
+    if (!this.focusTrap?.focusInitialElement({ preventScroll: true })) {
+      panel.focus({ preventScroll: true });
+    }
   }
 
   /** Only while focus is still in the sheet (or lost), so closing a docked sheet doesn't pull focus back from the page. */
@@ -360,7 +509,11 @@ export class SheetComponent implements OnDestroy {
       return;
     }
 
-    (this.previouslyFocused ?? this.trigger()?.nativeElement)?.focus({
+    const trigger = this.trigger()?.nativeElement;
+    const target = this.group
+      ? (trigger ?? this.group.state().opener)
+      : (this.previouslyFocused ?? trigger);
+    target?.focus({
       preventScroll: true,
     });
   }
@@ -376,42 +529,59 @@ export class SheetComponent implements OnDestroy {
       panelClass: "tedi-sheet-pane",
     });
 
-    overlayRef.keydownEvents().subscribe((event) => {
-      if (
-        event.key === "Escape" &&
-        !hasModifierKey(event) &&
-        this.open() &&
-        this.closeOnEscape()
-      ) {
-        event.preventDefault();
-        this.close();
-      }
-    });
-
-    // Without a backdrop the page receives the clicks, so they arrive here as outside the pane.
-    overlayRef.outsidePointerEvents().subscribe((event) => {
-      const target = event.target;
-
-      const onTrigger =
-        target instanceof Node &&
-        !!this.trigger()?.nativeElement.contains(target);
-      // A click inside an overlay stacked above the sheet, e.g. a confirmation modal.
-      const inOtherOverlay =
-        target instanceof Element && !!target.closest(".cdk-overlay-container");
-
-      if (
-        !this.open() ||
-        !this.closeOnBackdropClick() ||
-        onTrigger ||
-        inOtherOverlay
-      ) {
-        return;
-      }
-      this.close();
-    });
-
     this.overlayRef = overlayRef;
     return overlayRef;
+  }
+
+  private subscribeToOverlay(overlayRef: OverlayRef): void {
+    if (this.overlayEvents) return;
+    const events = new Subscription();
+    events.add(
+      overlayRef.keydownEvents().subscribe((event) => {
+        // While collapsed, Escape closes the sheet only from inside it, so Escape on the page leaves it open.
+        const fromInside =
+          event.target instanceof Node &&
+          !!this.panel()?.nativeElement.contains(event.target);
+        if (
+          event.key === "Escape" &&
+          !hasModifierKey(event) &&
+          this.presented() &&
+          this.closeOnEscape() &&
+          (!this.collapsed() || fromInside)
+        ) {
+          event.preventDefault();
+          this.close();
+        }
+      }),
+    );
+
+    // Without a backdrop the page receives the clicks, so they arrive here as outside the pane.
+    events.add(
+      overlayRef.outsidePointerEvents().subscribe((event) => {
+        const target = event.target;
+
+        // In a group, another sheet's trigger switches sheets instead of closing this one.
+        const onTrigger =
+          target instanceof Node &&
+          (this.group?.isTrigger(target) ?? this.containsTrigger(target));
+        // A click inside an overlay stacked above the sheet, e.g. a confirmation modal.
+        const inOtherOverlay =
+          target instanceof Element &&
+          !!target.closest(".cdk-overlay-container");
+
+        if (
+          !this.presented() ||
+          this.dockedInGroup() ||
+          !this.closeOnBackdropClick() ||
+          onTrigger ||
+          inOtherOverlay
+        ) {
+          return;
+        }
+        this.close();
+      }),
+    );
+    this.overlayEvents = events;
   }
 
   private snapHeight(snap: number): number {
