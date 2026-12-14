@@ -49,7 +49,7 @@
       [attr.step]="step()"
       [attr.aria-invalid]="isInvalid()"
       [attr.aria-label]="label() ? null : ariaLabel() || null"
-      [attr.aria-describedby]="feedbackId()"
+      [attr.aria-describedby]="describedBy.attribute()"
       (input)="handleInputChange($event)"
       (blur)="handleBlur()"
     />
