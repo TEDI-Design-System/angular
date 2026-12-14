@@ -1,3 +1,10 @@
+# [10.1.0-rc.6](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.5...angular-10.1.0-rc.6) (2026-12-14)
+
+
+### Features
+
+* **form:** let form controls take external aria-describedby ids [#938](https://github.com/TEDI-Design-System/angular/issues/938) ([#984](https://github.com/TEDI-Design-System/angular/issues/984)) ([c23eb20](https://github.com/TEDI-Design-System/angular/commit/c23eb200c611b4df1908aa56f12d38f84adb6187))
+
 # [10.1.0-rc.5](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.4...angular-10.1.0-rc.5) (2026-12-14)
 
 
