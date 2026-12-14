@@ -15,11 +15,9 @@
   --_sidenav-collapsed-label-width: 5rem;
   --_sidenav-icons-only-width: 4rem;
   --_sidenav-transition-duration: 300ms;
-  --_sidenav-focus-ring:
-    0 0 0 1px var(--general-effect-colors-focus-outset-inner-shadow),
-    0 0 0 3px var(--general-effect-colors-focus-outset-outer-shadow);
 
-  // Same ring drawn inside the element, for rows in the dropdown: its list clips what is outside it.
+  // The focus ring is drawn inside the element: the items fill the nav's width and sit against
+  // each other, so a ring outside them would be clipped and would cover their neighbours.
   --_sidenav-focus-ring-inset:
     inset 0 0 0 2px var(--general-effect-colors-focus-outset-outer-shadow),
     inset 0 0 0 3px var(--general-effect-colors-focus-outset-inner-shadow);
@@ -369,7 +367,7 @@
         // Transparent, so it only shows in forced-colors mode, which drops the shadow.
         outline: var(--tedi-borders-02) solid transparent;
         outline-offset: calc(-1 * var(--tedi-borders-02));
-        box-shadow: var(--_sidenav-focus-ring);
+        box-shadow: var(--_sidenav-focus-ring-inset);
       }
     }
 
@@ -596,8 +594,11 @@
         }
 
         &:has(> .tedi-sidenav-dropdown-parent__toggle) {
+          flex-wrap: wrap;
+
           // TODO(core#189): --navigation-vertical-item-link-inner-spacing once core has it.
           gap: var(--layout-grid-gutters-04);
+          align-content: center;
           min-height: var(--navigation-vertical-item-min-height-small);
           padding: var(--layout-grid-gutters-04)
             var(--navigation-vertical-item-padding-right)
@@ -617,7 +618,6 @@
 
             &:hover {
               color: var(--dropdown-item-hover-text);
-              text-decoration: underline;
               background: var(--dropdown-item-hover-background);
             }
 
@@ -628,6 +628,7 @@
           }
 
           > .tedi-sidenav-dropdown-parent__toggle {
+            align-self: stretch;
             margin-right: 0;
 
             &:focus-visible {

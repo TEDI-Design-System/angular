@@ -2,7 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--layout-grid-gutters-08);
-  padding: var(--navigation-vertical-item-padding-y-sm)
+
+  // TODO(core#189): --navigation-vertical-footer-padding-y and -padding-x once core has them.
+  padding: var(--layout-grid-gutters-12)
     var(--navigation-vertical-item-padding-left-level-1);
   margin-top: auto;
   border-top: var(--separator-thickness-md) solid
@@ -14,6 +16,10 @@
     z-index: 1;
     background-color: var(--navigation-vertical-item-background-default);
   }
+}
+
+.tedi-sidenav--mobile .tedi-sidenav-footer {
+  padding-block: var(--layout-grid-gutters-08);
 }
 
 .tedi-sidenav-footer-collapsed {
@@ -67,7 +73,7 @@
     outline: var(--tedi-borders-02) solid transparent;
     outline-offset: calc(-1 * var(--tedi-borders-02));
     background: var(--navigation-vertical-item-background-focus);
-    box-shadow: var(--_sidenav-focus-ring);
+    box-shadow: var(--_sidenav-focus-ring-inset);
   }
 
   &__icon {
@@ -100,6 +106,6 @@
   }
 
   .tedi-sidenav-group-title__text {
-    padding: var(--layout-grid-gutters-08) 0 0;
+    padding: var(--layout-grid-gutters-08) 0 var(--layout-grid-gutters-02);
   }
 }

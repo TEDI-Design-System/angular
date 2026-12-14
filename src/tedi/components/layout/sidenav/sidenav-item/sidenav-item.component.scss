@@ -73,7 +73,7 @@
     &:has(> .tedi-sidenav-item__title:focus-visible) {
       z-index: 1;
       background: var(--navigation-vertical-item-background-focus);
-      box-shadow: var(--_sidenav-focus-ring);
+      box-shadow: var(--_sidenav-focus-ring-inset);
     }
 
     &:has(> .tedi-sidenav-item__caret-button) {
@@ -109,16 +109,8 @@
           var(--_sidenav-item-link-padding-y) var(--layout-grid-gutters-08);
         border-radius: var(--button-radius-sm);
 
-        // TODO(core#189): --navigation-vertical-item-primary-background-link-hover once
-        // core has it; it has the arrow button's hover colour.
         &:hover {
-          background: var(
-            --navigation-vertical-item-background-arrow-button-hover
-          );
-
-          .tedi-sidenav-item__text {
-            text-decoration: underline;
-          }
+          background: var(--navigation-vertical-item-background-hover);
         }
 
         &:focus-visible {
@@ -179,15 +171,11 @@
     border-radius: var(--button-radius-sm);
 
     &:hover {
-      background-color: var(
-        --navigation-vertical-item-background-arrow-button-hover
-      );
+      background-color: var(--navigation-vertical-item-background-hover);
     }
 
     &:active {
-      background-color: var(
-        --navigation-vertical-item-background-arrow-button-active
-      );
+      background-color: var(--navigation-vertical-item-background-active);
     }
 
     &:focus-visible {
@@ -252,7 +240,7 @@
       outline: var(--tedi-borders-02) solid transparent;
       outline-offset: calc(-1 * var(--tedi-borders-02));
       background: var(--navigation-vertical-item-background-focus);
-      box-shadow: var(--_sidenav-focus-ring);
+      box-shadow: var(--_sidenav-focus-ring-inset);
     }
 
     .tedi-sidenav-item__text {

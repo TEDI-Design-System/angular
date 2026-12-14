@@ -28,8 +28,6 @@ import { SideNavFooterComponent } from "./sidenav-footer/sidenav-footer.componen
 import { SideNavFooterCollapsedComponent } from "./sidenav-footer/sidenav-footer-collapsed.component";
 import { ButtonComponent } from "../../buttons/button/button.component";
 import { IconComponent } from "../../base/icon/icon.component";
-import { LabelComponent } from "../../content/label/label.component";
-import { ToggleComponent } from "../../form/toggle/toggle.component";
 import { TagComponent } from "../../tags/tag/tag.component";
 import { TextComponent } from "../../base/text/text.component";
 import { InfoButtonComponent } from "../../buttons/info-button/info-button.component";
@@ -231,8 +229,6 @@ export default {
         SideNavFooterCollapsedComponent,
         ButtonComponent,
         IconComponent,
-        LabelComponent,
-        ToggleComponent,
         TagComponent,
         TextComponent,
         InfoButtonComponent,
@@ -884,6 +880,23 @@ const variationStyles = `
       min-height: 640px;
     }
 
+    /* One column of examples: each row shows its navs side by side at their own height. */
+    .tedi-sidenav-table--group-title {
+      grid-template-columns: minmax(8rem, 200px) minmax(max-content, 1fr);
+    }
+
+    .tedi-sidenav-table--group-title .tedi-sidenav-table__cell {
+      gap: var(--layout-grid-gutters-32);
+    }
+
+    .tedi-sidenav-table--group-title .tedi-sidenav-table__cell:nth-last-child(3) {
+      border-bottom: var(--tedi-borders-01) solid var(--general-border-primary);
+    }
+
+    .tedi-sidenav-table--group-title .tedi-sidenav {
+      min-height: auto;
+    }
+
     .tedi-sidenav-table .tedi-sidenav.tedi-sidenav--mobile {
       position: static;
       display: flex;
@@ -1036,34 +1049,34 @@ const slotItems = `
   <li tedi-sidenav-item icon="content_paste" href="#">Integratsioonid</li>
 `;
 
-const groupTitleNav = (label: string, items: string, collapsed = false) => `
-  <div tedi-sidenav-story-scope class="tedi-sidenav-variations__cell">
-    <div class="tedi-sidenav-variations__label">${label}</div>
-    <div class="tedi-sidenav-variations__body">
-    <nav
-      tedi-sidenav
-      ariaLabel="Main navigation, ${label}"
-      [collapsible]="${collapsed}"
-      [defaultCollapsed]="${collapsed}"
-      [divided]="false"
-      density="compact"
-      textSize="small"
-    >
-      <ul tedi-sidenav-list>
-        ${items}
-      </ul>
-    </nav>
-    </div>
-  </div>
-`;
+const groupTitleRow = (label: string, title: string, collapsed = false) => {
+  const items = `
+    <li tedi-sidenav-item icon="event" href="#">Saatekirjad</li>
+    <li tedi-sidenav-item icon="medication" href="#">Retseptid</li>`;
+  const nav = (position: string, leading: string) => `
+    <div tedi-sidenav-story-scope>
+      <nav
+        tedi-sidenav
+        ariaLabel="${label}, ${position}"
+        [collapsible]="${collapsed}"
+        [defaultCollapsed]="${collapsed}"
+        [divided]="false"
+        density="compact"
+      >
+        <ul tedi-sidenav-list>
+          ${leading}${title}${items}
+        </ul>
+      </nav>
+    </div>`;
 
-const groupTitleItems = (title: string, titleIndex = 0) => {
-  const items = [
-    `<li tedi-sidenav-item icon="dashboard" href="#">Minu töölaud</li>`,
-    `<li tedi-sidenav-item icon="event" href="#">Saatekirjad</li>`,
-  ];
-  items.splice(titleIndex, 0, title);
-  return items.join("");
+  return `
+    <div class="tedi-sidenav-table__cell tedi-sidenav-table__cell--center">
+      <tedi-tag type="secondary">${label}</tedi-tag>
+    </div>
+    <div class="tedi-sidenav-table__cell">
+      ${nav("first", "")}
+      ${nav("after an item", `<li tedi-sidenav-item icon="dashboard" href="#">Minu töölaud</li>`)}
+    </div>`;
 };
 
 const groupsNav = (label: string, collapsed: boolean) => `
@@ -1547,19 +1560,11 @@ export const Header: StoryObj<SideNavStoryArgs> = {
 
 type FooterExample = {
   label: string;
-  /** `key` keeps the ids unique, as each footer shows on the desktop and the mobile nav. */
-  footer: (key: string) => string;
+  footer: string;
   collapsed?: string;
   items?: string;
   compact?: boolean;
 };
-
-const darkModeToggle = (key: string) => `
-  <div class="flex align-items-center gap-2">
-    <label tedi-label for="sidenav-dark-mode-${key}">Tume režiim</label>
-    <tedi-toggle inputId="sidenav-dark-mode-${key}" />
-  </div>
-`;
 
 const footerIconButton = (icon: string, label: string) => `
   <tedi-tooltip>
@@ -1582,29 +1587,18 @@ const footerButton = (label: string, icon: string) => `
 const footerExamples: FooterExample[] = [
   {
     label: "Log in",
-    footer: () => `<div>${footerButton("Logi sisse", "login")}</div>`,
+    footer: `<div>${footerButton("Logi sisse", "login")}</div>`,
     collapsed: `<button tedi-sidenav-footer-collapsed icon="login">Sisene</button>`,
     items: logInItems,
   },
   {
     label: "Profile",
-    footer: () => `
-      <div>
-        <button tedi-button variant="neutral-inverted">
-          Mari Maasikas
-          <tedi-icon name="arrow_forward" [size]="18" />
-        </button>
-      </div>`,
-    collapsed: `<button tedi-sidenav-footer-collapsed icon="account_circle" aria-label="Mari Maasikas">Mari</button>`,
-  },
-  {
-    label: "Profile and dark mode switch",
-    footer: (key) => `<div>${footerUserMenu}</div>${darkModeToggle(key)}`,
+    footer: `<div>${footerUserMenu}</div>`,
     collapsed: footerUserCollapsed,
   },
   {
     label: "User and settings",
-    footer: () => `
+    footer: `
       <div class="flex justify-content-between align-items-center">
         ${footerUserMenu}
         ${footerIconButton("settings", "Seaded")}
@@ -1612,22 +1606,21 @@ const footerExamples: FooterExample[] = [
     collapsed: footerUserCollapsed,
   },
   {
-    label: "Settings",
-    footer: (key) => `
+    label: "Language",
+    footer: `
       <div>
-        <button tedi-button variant="neutral-inverted" aria-label="Keel: English">
+        <button tedi-button variant="neutral-inverted" aria-label="EN, keel: English">
           EN
           <tedi-icon name="expand_more" [size]="18" />
         </button>
-      </div>
-      ${darkModeToggle(key)}`,
-    collapsed: `<button tedi-sidenav-footer-collapsed icon="settings" [caret]="true">Seaded</button>`,
+      </div>`,
+    collapsed: `<button tedi-sidenav-footer-collapsed icon="language" [caret]="true" aria-label="EN, keel: English">EN</button>`,
   },
   {
     label: "Admin",
-    footer: () => `
+    footer: `
       <div class="flex flex-column align-items-start">
-        <div tedi-sidenav-group-title>Admin</div>
+        <div tedi-sidenav-group-title>Halda</div>
         ${footerButton("Seaded", "settings")}
         ${footerButton("Minu andmed", "account_circle")}
       </div>`,
@@ -1637,7 +1630,7 @@ const footerExamples: FooterExample[] = [
   },
   {
     label: "User and log out",
-    footer: () => `
+    footer: `
       <div class="flex justify-content-between align-items-center">
         ${footerButton("Mari Maasikas", "account_circle")}
         ${footerIconButton("logout", "Logi välja")}
@@ -1645,12 +1638,8 @@ const footerExamples: FooterExample[] = [
     collapsed: `<button tedi-sidenav-footer-collapsed icon="account_circle" aria-label="Mari Maasikas">Mari</button>`,
   },
   {
-    label: "Dark mode switch",
-    footer: (key) => darkModeToggle(key),
-  },
-  {
     label: "Help and log out",
-    footer: () => `
+    footer: `
       <div class="flex flex-column align-items-start">
         ${footerButton("Abi", "help")}
         ${footerButton("Logi välja", "logout")}
@@ -1661,10 +1650,8 @@ const footerExamples: FooterExample[] = [
   },
 ];
 
-const footerNav = (example: FooterExample, index: number, mobile: boolean) => {
-  const desktopInputs = `[collapsible]="true" [divided]="false" density="${example.compact ? "compact" : "medium"}"${
-    example.compact ? ' textSize="small"' : ""
-  }`;
+const footerNav = (example: FooterExample, mobile: boolean) => {
+  const desktopInputs = `[collapsible]="true" [divided]="false" density="${example.compact ? "compact" : "medium"}"`;
 
   return `
   <div ${mobile ? "tedi-sidenav-story-mobile" : "tedi-sidenav-story-scope"} class="tedi-sidenav-table__cell">
@@ -1678,7 +1665,7 @@ const footerNav = (example: FooterExample, index: number, mobile: boolean) => {
         ${example.items ?? standardItems}
       </ul>
       <div tedi-sidenav-footer>
-        ${example.footer(`${index}-${mobile ? "mobile" : "desktop"}`)}
+        ${example.footer}
         ${mobile ? "" : (example.collapsed ?? "")}
       </div>
     </nav>
@@ -1708,12 +1695,12 @@ export const Footer: StoryObj<SideNavComponent> = {
         <div class="tedi-sidenav-table__head">Mobile</div>
         ${footerExamples
           .map(
-            (example, index) => `
+            (example) => `
         <div class="tedi-sidenav-table__cell tedi-sidenav-table__cell--center">
           <tedi-tag type="secondary">${example.label}</tedi-tag>
         </div>
-        ${footerNav(example, index, false)}
-        ${footerNav(example, index, true)}`,
+        ${footerNav(example, false)}
+        ${footerNav(example, true)}`,
           )
           .join("")}
       </div>
@@ -1749,29 +1736,34 @@ export const Divided: StoryObj<SideNavComponent> = {
 export const WithGroupTitle: StoryObj<SideNavStoryArgs> = {
   name: "Group title",
   args: {
-    groupTitleIcon: "health_and_safety",
+    groupTitleIcon: "stethoscope",
   },
-  render: (args) => ({
-    props: args,
-    template: `
+  render: (args) => {
+    const groupTitle = `<li tedi-sidenav-group-title>Tervis</li>`;
+
+    return {
+      props: args,
+      template: `
       ${variationStyles}
       ${desktopOnly(`
-      <div class="tedi-sidenav-variations">
-        ${groupTitleNav("Default", groupTitleItems(`<li tedi-sidenav-group-title>Tervis</li>`, 1))}
-        ${groupTitleNav("Collapsed", groupTitleItems(`<li tedi-sidenav-group-title>Tervis</li>`, 1), true)}
-        ${groupTitleNav(
-          "Info button",
-          groupTitleItems(`
-            <li tedi-sidenav-group-title>
-              Tervis
-              <tedi-info-tooltip color="inverted">Tervisega seotud teenused</tedi-info-tooltip>
-            </li>`),
+      <div class="tedi-sidenav-table tedi-sidenav-table--group-title">
+        <div class="tedi-sidenav-table__head">Sidenav type</div>
+        <div class="tedi-sidenav-table__head">Component</div>
+        ${groupTitleRow("Default", groupTitle)}
+        ${groupTitleRow("Has icon", `<li tedi-sidenav-group-title [icon]="groupTitleIcon">Tervis</li>`)}
+        ${groupTitleRow(
+          "Has info button",
+          `<li tedi-sidenav-group-title>
+            Tervis
+            <tedi-info-tooltip color="inverted">Tervisega seotud teenused</tedi-info-tooltip>
+          </li>`,
         )}
-        ${groupTitleNav("Icon", groupTitleItems(`<li tedi-sidenav-group-title [icon]="groupTitleIcon">Tervis</li>`))}
+        ${groupTitleRow("Collapsed", groupTitle, true)}
       </div>
       `)}
     `,
-  }),
+    };
+  },
 };
 
 export const HasGroups: StoryObj<SideNavComponent> = {

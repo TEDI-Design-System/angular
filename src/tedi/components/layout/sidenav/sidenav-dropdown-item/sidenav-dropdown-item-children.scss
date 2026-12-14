@@ -144,7 +144,6 @@
         border-radius: var(--button-radius-sm);
 
         &:hover {
-          text-decoration: underline;
           background: var(--navigation-vertical-item-background-hover);
         }
 
@@ -232,17 +231,17 @@
   border-radius: var(--button-radius-sm);
 
   &:hover {
-    background: var(--navigation-vertical-item-background-arrow-button-hover);
+    background: var(--navigation-vertical-item-background-hover);
   }
 
   &:active {
-    background: var(--navigation-vertical-item-background-arrow-button-active);
+    background: var(--navigation-vertical-item-background-active);
   }
 
   &:focus-visible {
     outline: var(--tedi-borders-02) solid transparent;
     outline-offset: calc(-1 * var(--tedi-borders-02));
-    box-shadow: var(--_sidenav-focus-ring);
+    box-shadow: var(--_sidenav-focus-ring-inset);
   }
 
   .tedi-sidenav-item__caret {
