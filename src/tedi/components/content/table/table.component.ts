@@ -1237,11 +1237,12 @@ export class TediTableComponent<TData> {
     () => this.paginationEnabled() && !this.interactive(),
   );
 
-  protected readonly ariaRowCount = computed(() =>
-    this.ariaRowIndexingEnabled()
-      ? this.headerRowCount() + this.totalDataRowCount()
-      : null,
-  );
+  protected readonly ariaRowCount = computed(() => {
+    if (!this.ariaRowIndexingEnabled()) return null;
+    // -1 is ARIA's "total unknown"; the restored page keeps its aria-rowindex values.
+    if (this.manualTotalUnknown()) return -1;
+    return this.headerRowCount() + this.totalDataRowCount();
+  });
 
   // aria-rowindex per rendered row, keyed by row id. Pagination counts only
   // top-level rows (paginateExpandedRows is false), so aria-rowcount reflects
@@ -1283,14 +1284,19 @@ export class TediTableComponent<TData> {
     return untracked(() => this.table.getFilteredRowModel().rows.length);
   });
 
-  protected readonly paginationPageCount = computed(() => {
+  protected readonly manualTotalUnknown = computed(() => {
+    if (!this.manualPagination()) return false;
+    if (this.pageCount() === undefined && this.rowCount() === undefined)
+      return true;
     this.trackTableInputs();
-    const pageCount = untracked(() => this.table.getPageCount());
-    if (!this.manualPagination()) return Math.max(1, pageCount);
+    return untracked(() => this.table.getPageCount()) <= 0;
+  });
+
+  protected readonly paginationPageCount = computed(() => {
     // An unknown total must not reach tedi-pagination as 1 page: its clamp overwrites a restored page index.
-    const totalUnknown =
-      this.pageCount() === undefined && this.rowCount() === undefined;
-    return totalUnknown ? 0 : Math.max(0, pageCount);
+    if (this.manualTotalUnknown()) return 0;
+    this.trackTableInputs();
+    return untracked(() => Math.max(1, this.table.getPageCount()));
   });
 
   protected readonly maxHeightStyle = computed(() => {

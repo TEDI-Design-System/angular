@@ -1289,6 +1289,21 @@ describe("TediTableComponent", () => {
         },
       );
 
+      it("marks the row total unknown and keeps the restored page's row indices", () => {
+        const fixture = setupHost((host) =>
+          restoreThirdPage(host, { rowCount: 0 }, data.slice(0, 2)),
+        );
+        fixture.detectChanges();
+
+        const table = fixture.nativeElement.querySelector("table");
+        const indices = Array.from(
+          table.querySelectorAll("tbody tr[aria-rowindex]"),
+          (row: Element) => row.getAttribute("aria-rowindex"),
+        );
+        expect(table.getAttribute("aria-rowcount")).toBe("-1");
+        expect(indices).toEqual(["22", "23"]);
+      });
+
       it("clamps the page index once a smaller total is known", () => {
         const fixture = setupHost((host) =>
           restoreThirdPage(host, { rowCount: 0 }),
