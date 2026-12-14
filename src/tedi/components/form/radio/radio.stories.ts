@@ -163,6 +163,53 @@ export default {
         },
       },
     },
+    cardGroupDirection: {
+      control: "radio",
+      options: ["horizontal", "vertical"],
+      description:
+        "Lays the cards out in a row or a column; accepts a breakpoint object.",
+      table: {
+        category: "Radio Card Group",
+        type: {
+          summary: "BreakpointInput<RadioCardGroupDirection>",
+          detail:
+            "RadioCardGroupDirection | { xs: RadioCardGroupDirection, sm?, md?, lg?, xl?, xxl? }",
+        },
+        defaultValue: {
+          summary: "horizontal",
+        },
+      },
+    },
+    cardGroupLabel: {
+      control: "text",
+      description: "Label text displayed above the cards.",
+      table: {
+        category: "Radio Card Group",
+        type: {
+          summary: "string",
+        },
+      },
+    },
+    cardGroupAriaLabel: {
+      control: "text",
+      description: "Accessible name for the card group.",
+      table: {
+        category: "Radio Card Group",
+        type: {
+          summary: "string",
+        },
+      },
+    },
+    cardGroupAriaLabelledby: {
+      control: "text",
+      description: "ID of an external element that labels the card group.",
+      table: {
+        category: "Radio Card Group",
+        type: {
+          summary: "string",
+        },
+      },
+    },
     groupDirection: {
       control: "radio",
       options: ["horizontal", "vertical"],
@@ -306,10 +353,10 @@ const SEPARATE_TEMPLATE = `
         </div>
         <div>
           <label tedi-label color="primary" class="flex align-items-center gap-2">
-            <input tedi-radio type="radio" name="separate-desc" />
+            <input tedi-radio type="radio" name="separate-desc" aria-describedby="separate-desc-hint" />
             Tekst
           </label>
-          <tedi-feedback-text text="Kirjeldus" />
+          <tedi-feedback-text id="separate-desc-hint" text="Kirjeldus" />
         </div>
       </tedi-row>
     `;
@@ -397,7 +444,7 @@ const CARDS_SEPARATE_TEMPLATE = `
       <tedi-row [gapY]="3" [xs]="{cols: 1}" [md]="{cols: 2}">
         <tedi-col class="flex flex-column gap-2">
           <p tedi-text modifiers="bold">Primary</p>
-          <tedi-radio-card-group>
+          <tedi-radio-card-group ariaLabel="Tooraine">
             <label tedi-radio-card variant="primary">
               <input tedi-radio type="radio" name="card-primary" />
               Kartul
@@ -414,7 +461,7 @@ const CARDS_SEPARATE_TEMPLATE = `
         </tedi-col>
         <tedi-col class="flex flex-column gap-2">
           <p tedi-text modifiers="bold">Secondary</p>
-          <tedi-radio-card-group>
+          <tedi-radio-card-group ariaLabel="Tooraine">
             <label tedi-radio-card variant="secondary">
               <input tedi-radio type="radio" name="card-secondary" />
               Kartul
@@ -491,7 +538,7 @@ export const CardsWithLabel: StoryObj<RadioComponent> = {
 };
 
 const CARDS_HAS_BORDER_TEMPLATE = `
-      <tedi-radio-card-group [bordered]="true">
+      <tedi-radio-card-group ariaLabel="Tooraine" [bordered]="true">
         <label tedi-radio-card variant="primary">
           <input tedi-radio type="radio" name="card-bordered" />
           Kartul
@@ -521,7 +568,7 @@ const CARDS_GROUPED_TEMPLATE = `
       <tedi-row [gapY]="3" [xs]="{cols: 1}" [md]="{cols: 2}">
         <tedi-col class="flex flex-column gap-2">
           <p tedi-text modifiers="bold">Primary</p>
-          <tedi-radio-card-group [grouped]="true">
+          <tedi-radio-card-group ariaLabel="Tooraine" [grouped]="true" [direction]="{ xs: 'vertical', md: 'horizontal' }">
             <label tedi-radio-card variant="primary">
               <input tedi-radio type="radio" name="card-group-primary" />
               Kartul
@@ -542,7 +589,7 @@ const CARDS_GROUPED_TEMPLATE = `
         </tedi-col>
         <tedi-col class="flex flex-column gap-2">
           <p tedi-text modifiers="bold">Secondary</p>
-          <tedi-radio-card-group [grouped]="true">
+          <tedi-radio-card-group ariaLabel="Tooraine" [grouped]="true" [direction]="{ xs: 'vertical', md: 'horizontal' }">
             <label tedi-radio-card variant="secondary">
               <input tedi-radio type="radio" name="card-group-secondary" />
               Kartul
@@ -568,6 +615,7 @@ const CARDS_GROUPED_TEMPLATE = `
  * Radio cards in a grouped layout, joined like a button group with shared borders and no gap.
  */
 export const CardsGrouped: StoryObj<RadioComponent> = {
+  parameters: { status: { type: ["breakpointSupport"] } },
   render: (args) => ({
     props: args,
     template: CARDS_GROUPED_TEMPLATE,
@@ -575,12 +623,12 @@ export const CardsGrouped: StoryObj<RadioComponent> = {
 };
 
 const CARDS_WITH_DESCRIPTION_STYLES = `
-        .cards-with-description tedi-radio-card-group {
-          display: flex;
+        .cards-with-description .tedi-radio-card-group .tedi-radio-card-group__cards {
+          align-self: stretch;
           align-items: stretch;
         }
 
-        .cards-with-description label[tedi-radio-card] {
+        .cards-with-description .tedi-radio-card-group:not(.tedi-radio-card-group--vertical) label[tedi-radio-card] {
           flex: 1 1 12rem;
         }
       `;
@@ -589,7 +637,7 @@ const CARDS_WITH_DESCRIPTION_TEMPLATE = `
     <div class="cards-with-description flex flex-column gap-4">
       <div class="flex flex-column gap-2">
         <p tedi-text modifiers="bold">Primary</p>
-        <tedi-radio-card-group [bordered]="true">
+        <tedi-radio-card-group ariaLabel="Tooraine" [bordered]="true">
           <label tedi-radio-card variant="primary">
             <input tedi-radio type="radio" name="card-desc-primary" />
             Kartul
@@ -609,7 +657,7 @@ const CARDS_WITH_DESCRIPTION_TEMPLATE = `
       </div>
       <div class="flex flex-column gap-2">
         <p tedi-text modifiers="bold">Primary grouped</p>
-        <tedi-radio-card-group [grouped]="true">
+        <tedi-radio-card-group ariaLabel="Tooraine" [grouped]="true" [direction]="{ xs: 'vertical', md: 'horizontal' }">
           <label tedi-radio-card variant="primary">
             <input tedi-radio type="radio" name="card-desc-primary-grouped" />
             Kartul
@@ -629,7 +677,7 @@ const CARDS_WITH_DESCRIPTION_TEMPLATE = `
       </div>
       <div class="flex flex-column gap-2">
         <p tedi-text modifiers="bold">Secondary</p>
-        <tedi-radio-card-group>
+        <tedi-radio-card-group ariaLabel="Tooraine">
           <label tedi-radio-card variant="secondary">
             <input tedi-radio type="radio" name="card-desc-secondary" />
             Kartul
@@ -649,7 +697,7 @@ const CARDS_WITH_DESCRIPTION_TEMPLATE = `
       </div>
       <div class="flex flex-column gap-2">
         <p tedi-text modifiers="bold">Secondary grouped</p>
-        <tedi-radio-card-group [grouped]="true">
+        <tedi-radio-card-group ariaLabel="Tooraine" [grouped]="true" [direction]="{ xs: 'vertical', md: 'horizontal' }">
           <label tedi-radio-card variant="secondary">
             <input tedi-radio type="radio" name="card-desc-secondary-grouped" />
             Kartul
@@ -674,6 +722,7 @@ const CARDS_WITH_DESCRIPTION_TEMPLATE = `
  * Radio cards with a description below the label text, shown separate and grouped for both variants.
  */
 export const CardsWithDescription: StoryObj<RadioComponent> = {
+  parameters: { status: { type: ["breakpointSupport"] } },
   render: (args) => ({
     props: args,
     styles: [CARDS_WITH_DESCRIPTION_STYLES],
@@ -682,12 +731,11 @@ export const CardsWithDescription: StoryObj<RadioComponent> = {
 };
 
 const CARDS_WITH_ICONS_STYLES = `
-        .cards-with-icons__stretch {
-          display: flex;
+        .cards-with-icons__stretch .tedi-radio-card-group__cards {
           align-items: stretch;
         }
 
-        .cards-with-icons__stretch label[tedi-radio-card] {
+        .cards-with-icons__stretch:not(.tedi-radio-card-group--vertical) label[tedi-radio-card] {
           flex: 1 1 12rem;
         }
       `;
@@ -697,7 +745,7 @@ const CARDS_WITH_ICONS_TEMPLATE = `
       <tedi-row [gapY]="3" [xs]="{cols: 1}" [md]="{cols: 2}">
         <tedi-col class="flex flex-column gap-2">
           <p tedi-text modifiers="bold">Primary</p>
-        <tedi-radio-card-group [bordered]="true">
+        <tedi-radio-card-group ariaLabel="Liikumisviis" [bordered]="true">
           <label tedi-radio-card variant="primary">
             <input tedi-radio type="radio" name="card-icon-primary" />
             <tedi-icon name="directions_subway" [size]="18" />
@@ -717,7 +765,7 @@ const CARDS_WITH_ICONS_TEMPLATE = `
         </tedi-col>
         <tedi-col class="flex flex-column gap-2">
           <p tedi-text modifiers="bold">Secondary</p>
-        <tedi-radio-card-group>
+        <tedi-radio-card-group ariaLabel="Liikumisviis">
           <label tedi-radio-card variant="secondary">
             <input tedi-radio type="radio" name="card-icon-secondary" />
             <tedi-icon name="directions_subway" [size]="18" />
@@ -738,7 +786,7 @@ const CARDS_WITH_ICONS_TEMPLATE = `
       </tedi-row>
       <div class="flex flex-column gap-2">
         <p tedi-text modifiers="bold">Primary with description</p>
-        <tedi-radio-card-group [bordered]="true" class="cards-with-icons__stretch">
+        <tedi-radio-card-group ariaLabel="Liikumisviis" [bordered]="true" class="cards-with-icons__stretch">
           <label tedi-radio-card variant="primary">
             <input tedi-radio type="radio" name="card-icon-desc-primary" />
             <tedi-icon name="directions_subway" [size]="18" />
@@ -761,7 +809,7 @@ const CARDS_WITH_ICONS_TEMPLATE = `
       </div>
       <div class="flex flex-column gap-2">
         <p tedi-text modifiers="bold">Secondary with description</p>
-        <tedi-radio-card-group class="cards-with-icons__stretch">
+        <tedi-radio-card-group ariaLabel="Liikumisviis" class="cards-with-icons__stretch">
           <label tedi-radio-card variant="secondary">
             <input tedi-radio type="radio" name="card-icon-desc-secondary" />
             <tedi-icon name="directions_subway" [size]="18" />
@@ -796,18 +844,17 @@ export const CardsWithIcons: StoryObj<RadioComponent> = {
   }),
 };
 
-type GridPlace = [row: number, column: number | string];
+const MOBILE_SUFFIX = "Mobile";
 
 /**
- * Lays a state matrix out on a grid whose columns never wrap into the row labels.
- * Every item gets a desktop and a mobile grid position, swapped below `md`:
- * `mobileLayout="rows"` puts each row label on its own line above cells that
- * share the width;
- * `mobileLayout="columns"` splits the matrix into one section per column, and
- * leaves out rows that have no cell in that column.
- * Each cell is rendered once, so input ids and radio names stay unique. Card
- * groups in error cells (`.state-matrix__error`) keep their natural width, while
- * the message may widen the column to stay on one line, and wraps only when the
+ * Lays a state matrix out as a grid with one row per state, and below `md` as
+ * one section per column that leaves out rows with no cell in that column.
+ * Both layouts are rendered in reading order and the inactive one is hidden, so
+ * screen readers follow the visual order. `cells` gets an id suffix (empty on
+ * desktop, `MOBILE_SUFFIX` on mobile) to keep input ids and radio names unique
+ * across the two copies; pseudo-state selectors must list both ids. Card groups
+ * in error cells (`.state-matrix__error`) keep their natural width, while the
+ * message may widen the column to stay on one line, and wraps only when the
  * matrix runs out of room. `desktopGrid` sets a minimum column width, row height
  * and gaps for the desktop layout.
  */
@@ -815,13 +862,11 @@ const stateMatrix = ({
   headers,
   rows,
   alignItems = "start",
-  mobileLayout = "rows",
   desktopGrid,
 }: {
   headers: string[];
-  rows: { label: string; cells: string[] }[];
+  rows: { label: string; cells: (suffix: string) => string[] }[];
   alignItems?: "start" | "center";
-  mobileLayout?: "rows" | "columns";
   desktopGrid?: {
     columnWidth: string;
     rowHeight: string;
@@ -829,93 +874,34 @@ const stateMatrix = ({
     rowGap: string;
   };
 }) => {
-  const columns = headers.length;
-  const byColumns = mobileLayout === "columns";
-
-  const columnRows = headers.map((_, c) => {
-    let next = 0;
-    return rows.map(({ cells }) => (cells[c] ? next++ : null));
-  });
-  const sectionStart = headers.map((_, c) =>
-    columnRows
-      .slice(0, c)
-      .reduce(
-        (start, column) =>
-          start + column.filter((row) => row !== null).length + 1,
-        1,
-      ),
-  );
-  const mobileRow = (c: number, r: number) => {
-    const row = columnRows[c][r];
-    return row === null ? null : sectionStart[c] + row + 1;
-  };
-
-  const item = (
-    tag: string,
-    content: string,
-    desktop: GridPlace | null,
-    mobile: GridPlace | null,
-    className = "",
-  ) => {
-    const classes = [
-      className,
-      desktop ? "" : "state-matrix__mobile-only",
-      mobile ? "" : "state-matrix__desktop-only",
-    ].join(" ");
-    const style = [
-      desktop ? `--d-row: ${desktop[0]}; --d-col: ${desktop[1]};` : "",
-      mobile ? `--m-row: ${mobile[0]}; --m-col: ${mobile[1]};` : "",
-    ].join(" ");
-    return `<${tag} class="${classes.trim()}" style="${style.trim()}">${content}</${tag}>`;
-  };
-
-  const headerItems = headers.map((header, c) =>
-    item(
-      "strong",
-      header,
-      [1, c + 2],
-      byColumns ? [sectionStart[c], "1 / -1"] : [1, c + 1],
-      byColumns && c > 0 ? "state-matrix__section-title" : "",
-    ),
+  const desktopRows = rows.map(
+    ({ label, cells }) =>
+      `<strong>${label}</strong>${cells("")
+        .map((cell) => `<div>${cell}</div>`)
+        .join("")}`,
   );
 
-  const rowItems = rows.map(({ label, cells }, r) => {
-    const labels = byColumns
-      ? headers.map((_, c) => {
-          const desktop: GridPlace | null = c === 0 ? [r + 2, 1] : null;
-          const row = mobileRow(c, r);
-          const mobile: GridPlace | null = row === null ? null : [row, 1];
-          return desktop || mobile
-            ? item("strong", label, desktop, mobile)
-            : "";
-        })
-      : [
-          item(
-            "strong",
-            label,
-            [r + 2, 1],
-            [2 * r + 2, "1 / -1"],
-            "state-matrix__row-label",
-          ),
-        ];
-    const cellItems = cells.map((cell, c) => {
-      const row = byColumns ? mobileRow(c, r) : 2 * r + 3;
-      return item(
-        "div",
-        cell,
-        [r + 2, c + 2],
-        row === null ? null : [row, byColumns ? 2 : c + 1],
-      );
-    });
-    return [...labels, ...cellItems].join("");
-  });
+  const mobileCells = rows.map(({ cells }) => cells(MOBILE_SUFFIX));
+  const mobileSections = headers.map(
+    (header, c) =>
+      `<strong class="state-matrix__section ${c > 0 ? "state-matrix__section-title" : ""}">${header}</strong>${rows
+        .map(({ label }, r) =>
+          mobileCells[r][c]
+            ? `<strong>${label}</strong><div>${mobileCells[r][c]}</div>`
+            : "",
+        )
+        .join("")}`,
+  );
 
   return `
-    <div class="state-matrix state-matrix--${mobileLayout} ${desktopGrid ? "state-matrix--fixed" : ""}" style="--_columns: ${columns}; --_align: ${alignItems}; ${desktopGrid ? `--_column-width: ${desktopGrid.columnWidth}; --_row-height: ${desktopGrid.rowHeight}; --_column-gap: ${desktopGrid.columnGap}; --_row-gap: ${desktopGrid.rowGap};` : ""}">
-      <div class="state-matrix__grid">
-        ${item("span", "", [1, 1], null)}
-        ${headerItems.join("")}
-        ${rowItems.join("")}
+    <div class="state-matrix ${desktopGrid ? "state-matrix--fixed" : ""}" style="--_columns: ${headers.length}; --_align: ${alignItems}; ${desktopGrid ? `--_column-width: ${desktopGrid.columnWidth}; --_row-height: ${desktopGrid.rowHeight}; --_column-gap: ${desktopGrid.columnGap}; --_row-gap: ${desktopGrid.rowGap};` : ""}">
+      <div class="state-matrix__grid state-matrix__grid--desktop">
+        <span></span>
+        ${headers.map((header) => `<strong>${header}</strong>`).join("")}
+        ${desktopRows.join("")}
+      </div>
+      <div class="state-matrix__grid state-matrix__grid--mobile">
+        ${mobileSections.join("")}
       </div>
     </div>`;
 };
@@ -924,21 +910,24 @@ const stateMatrixStyles = [
   `
   .state-matrix__grid {
     display: grid;
-    grid-template-columns: max-content repeat(
-        var(--_columns),
-        minmax(min-content, max-content)
-      );
     gap: var(--layout-grid-gutters-16) var(--layout-grid-gutters-24);
     align-items: var(--_align);
   }
 
-  .state-matrix__grid > * {
-    grid-row: var(--d-row);
-    grid-column: var(--d-col);
+  .state-matrix__grid--desktop {
+    grid-template-columns: max-content repeat(
+        var(--_columns),
+        minmax(min-content, max-content)
+      );
   }
 
-  .state-matrix__grid > .state-matrix__mobile-only {
+  .state-matrix__grid--mobile {
     display: none;
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .state-matrix__section {
+    grid-column: 1 / -1;
   }
 
   .state-matrix__error > :first-child {
@@ -946,7 +935,7 @@ const stateMatrixStyles = [
   }
 
   @media (min-width: 48rem) {
-    .state-matrix--fixed .state-matrix__grid {
+    .state-matrix--fixed .state-matrix__grid--desktop {
       grid-template-columns:
         minmax(var(--_column-width), max-content)
         repeat(var(--_columns), minmax(var(--_column-width), max-content));
@@ -956,28 +945,14 @@ const stateMatrixStyles = [
   }
 
   @media (max-width: 47.98rem) {
-    .state-matrix--rows .state-matrix__grid {
-      grid-template-columns: repeat(var(--_columns), minmax(0, 1fr));
-    }
-
-    .state-matrix--columns .state-matrix__grid {
-      grid-template-columns: max-content minmax(0, 1fr);
-    }
-
-    .state-matrix__grid > * {
-      grid-row: var(--m-row);
-      grid-column: var(--m-col);
-    }
-
-    .state-matrix__grid > .state-matrix__mobile-only {
-      display: block;
-    }
-
-    .state-matrix__grid > .state-matrix__desktop-only {
+    .state-matrix__grid--desktop {
       display: none;
     }
 
-    .state-matrix__row-label,
+    .state-matrix__grid--mobile {
+      display: grid;
+    }
+
     .state-matrix__section-title {
       margin-top: var(--layout-grid-gutters-08);
     }
@@ -1012,9 +987,10 @@ const stateId = (id: string, selected: boolean, error: boolean) =>
 const stateCell = (
   { id, attrs = "", labelAttrs = "" }: (typeof stateRows)[number],
   selected: boolean,
-  error = false,
+  error: boolean,
+  suffix: string,
 ) => {
-  const radioId = stateId(id, selected, error);
+  const radioId = stateId(id, selected, error) + suffix;
   return `
   <div>
     <label tedi-label color="primary" class="flex align-items-center" ${labelAttrs}>
@@ -1027,7 +1003,10 @@ const stateCell = (
 
 const statePseudoIds = (id: string) =>
   [false, true].flatMap((error) =>
-    [false, true].map((selected) => `#${stateId(id, selected, error)}`),
+    [false, true].flatMap((selected) => [
+      `#${stateId(id, selected, error)}`,
+      `#${stateId(id, selected, error)}${MOBILE_SUFFIX}`,
+    ]),
   );
 
 /** Gives the States matrix more room between columns and rows on desktop. */
@@ -1041,15 +1020,14 @@ const statesDesktopGrid = {
 const STATES_TEMPLATE = stateMatrix({
   headers: ["Unselected", "Selected", "Error unselected", "Error selected"],
   alignItems: "center",
-  mobileLayout: "columns",
   desktopGrid: statesDesktopGrid,
   rows: stateRows.map((row) => ({
     label: row.label,
-    cells: [
-      stateCell(row, false),
-      stateCell(row, true),
-      row.error === false ? "" : stateCell(row, false, true),
-      row.error === false ? "" : stateCell(row, true, true),
+    cells: (suffix) => [
+      stateCell(row, false, false, suffix),
+      stateCell(row, true, false, suffix),
+      row.error === false ? "" : stateCell(row, false, true, suffix),
+      row.error === false ? "" : stateCell(row, true, true, suffix),
     ],
   })),
 });
@@ -1104,9 +1082,10 @@ const cardStateId = (variant: string, column: CardColumn, state: string) =>
 
 const cardStatesPseudo = (variant: "primary" | "secondary") => {
   const ids = (state: string) =>
-    cardColumns[variant].map(
-      ({ column }) => `#${cardStateId(variant, column, state)}`,
-    );
+    cardColumns[variant].flatMap(({ column }) => [
+      `#${cardStateId(variant, column, state)}`,
+      `#${cardStateId(variant, column, state)}${MOBILE_SUFFIX}`,
+    ]);
   return {
     hover: ids("Hover"),
     active: ids("Active"),
@@ -1127,8 +1106,13 @@ const cardStatesTemplate = (variant: "primary" | "secondary") => {
             Tekst
           </label>`;
 
-  const cell = (column: CardColumn, state: string, attrs = "") => {
-    const id = cardStateId(variant, column, state);
+  const cell = (
+    column: CardColumn,
+    state: string,
+    attrs: string,
+    suffix: string,
+  ) => {
+    const id = cardStateId(variant, column, state) + suffix;
     const isError = state === "Error";
     const selected = column === "Selected" || column === "Grouped";
     const bordered = column === "Unselected" ? '[bordered]="true"' : "";
@@ -1153,11 +1137,11 @@ const cardStatesTemplate = (variant: "primary" | "secondary") => {
   return stateMatrix({
     headers: columns.map(({ title }) => title),
     alignItems: "center",
-    mobileLayout: "columns",
     rows: [...cardStates, { label: "Error" }].map(
-      ({ label, attrs }: { label: string; attrs?: string }) => ({
+      ({ label, attrs = "" }: { label: string; attrs?: string }) => ({
         label,
-        cells: columns.map(({ column }) => cell(column, label, attrs)),
+        cells: (suffix) =>
+          columns.map(({ column }) => cell(column, label, attrs, suffix)),
       }),
     ),
   });

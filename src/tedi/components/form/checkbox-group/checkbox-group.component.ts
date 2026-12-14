@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  contentChildren,
   effect,
   forwardRef,
   inject,
@@ -14,6 +15,7 @@ import {
 } from "@angular/core";
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
 import { TextComponent } from "../../base/text/text.component";
+import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
 import {
   controlDescribedBy,
   TEDI_DESCRIBABLE_CONTROL,
@@ -45,10 +47,10 @@ let nextGroupId = 0;
   ],
   host: {
     class: "tedi-checkbox-group",
-    "[attr.role]": "isManaged() ? 'group' : null",
-    "[attr.aria-labelledby]": "managedAriaLabelledby()",
-    "[attr.aria-label]": "managedAriaLabel()",
-    "[attr.aria-describedby]": "describedBy.attribute()",
+    role: "group",
+    "[attr.aria-labelledby]": "ariaLabelledbyAttribute()",
+    "[attr.aria-label]": "ariaLabelAttribute()",
+    "[attr.aria-describedby]": "ariaDescribedby()",
     "[attr.aria-disabled]": "isManaged() && isDisabled() ? 'true' : null",
   },
 })
@@ -104,14 +106,24 @@ export class CheckboxGroupComponent implements ControlValueAccessor {
     this.describedBy.set(ids);
   }
 
+  private readonly feedbackTexts = contentChildren(FeedbackTextComponent);
+
+  /** External ids take precedence over the projected feedback text. */
+  protected readonly ariaDescribedby = computed(
+    () =>
+      this.describedBy.attribute() ??
+      (this.feedbackTexts()
+        .map((feedback) => feedback.elementId())
+        .join(" ") ||
+        null),
+  );
+
   readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
-  protected readonly managedAriaLabelledby = computed<string | null>(() => {
-    if (!this.isManaged()) return null;
+  protected readonly ariaLabelledbyAttribute = computed<string | null>(() => {
     if (this.label()) return this.labelId;
     return this.ariaLabelledby() ?? null;
   });
-  protected readonly managedAriaLabel = computed<string | null>(() => {
-    if (!this.isManaged()) return null;
+  protected readonly ariaLabelAttribute = computed<string | null>(() => {
     if (this.label() || this.ariaLabelledby()) return null;
     return this.ariaLabel() ?? null;
   });

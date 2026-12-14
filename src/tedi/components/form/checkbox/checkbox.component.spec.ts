@@ -38,4 +38,14 @@ describe("CheckboxComponent", () => {
     fixture.detectChanges();
     expect(element.classList).toContain("tedi-checkbox--invalid");
   });
+
+  it("should not set aria-invalid by default", () => {
+    expect(element.getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("should set aria-invalid when invalid", () => {
+    fixture.componentRef.setInput("invalid", true);
+    fixture.detectChanges();
+    expect(element.getAttribute("aria-invalid")).toBe("true");
+  });
 });

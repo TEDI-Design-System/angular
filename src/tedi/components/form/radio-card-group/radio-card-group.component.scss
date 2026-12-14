@@ -1,15 +1,35 @@
-// Cards keep their own content height by default; stretch them where equal heights are needed
 .tedi-radio-card-group {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--form-checkbox-radio-card-gutter);
-  align-items: flex-start;
+  flex-direction: column;
+  gap: var(--form-checkbox-radio-label-gutter-y);
+
+  // Cards keep their own content height by default; stretch them where equal heights are needed
+  &__cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--form-checkbox-radio-card-gutter);
+    align-items: flex-start;
+  }
+
+  &__subtexts {
+    padding-top: var(--form-field-inner-spacing-sm);
+
+    &:empty {
+      display: none;
+    }
+  }
 
   // Grouped cards share borders, so they always fill the row height
-  &--grouped {
-    display: inline-flex;
+  &--grouped &__cards {
     flex-wrap: nowrap;
     gap: 0;
     align-items: stretch;
+    align-self: flex-start;
+  }
+
+  &--vertical &__cards {
+    flex-flow: column nowrap;
+    align-items: stretch;
+    align-self: stretch;
   }
 }

@@ -24,6 +24,7 @@ export type RadioSize = "default" | "large";
   host: {
     "[class.tedi-radio--large]": "size() === 'large'",
     "[class.tedi-radio--invalid]": "invalid()",
+    "[attr.aria-invalid]": "invalid() ? 'true' : null",
     "[disabled]": "effectiveDisabled()",
     "(change)": "handleChange()",
   },

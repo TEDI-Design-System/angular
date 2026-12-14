@@ -1,0 +1,16 @@
+@if (label()) {
+  <p
+    [id]="labelId"
+    class="tedi-radio-card-group__label"
+    tedi-text
+    color="secondary"
+  >
+    {{ label() }}
+  </p>
+}
+<div class="tedi-radio-card-group__cards">
+  <ng-content />
+</div>
+<div class="tedi-radio-card-group__subtexts">
+  <ng-content select="tedi-feedback-text" />
+</div>

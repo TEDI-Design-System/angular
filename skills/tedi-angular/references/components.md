@@ -196,11 +196,14 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   source. `(editCancel)` only reports that Escape was pressed; restoring the previous value is
   yours to do. Give the editor its own accessible label. A projected `tedi-feedback-text` is linked to the
   trigger, and to the control when it is a text field, textarea, select, date field, time field,
-  file upload, number field, slider, toggle, search, radio group or checkbox group (or a
+  file upload, number field, slider, toggle, search, radio group, radio card group or checkbox group (or a
   `tedi-form-field` around one); other controls, such as the time picker, are not linked
   automatically. Use `updateOn: "change"` or
   `"blur"` when persisting the bound value in `editCommit`; `"submit"` remains the parent form's
   responsibility.
+- **`tedi-radio-card-group` inside a `tedi-radio-group` takes no role or name of its own.** The outer
+  group is the radiogroup, so name that one. A card group on its own is a radiogroup and needs a
+  `label`, `ariaLabel` or `ariaLabelledby`.
 - **`tedi-attachment` has no built-in action buttons.** Project neutral `tedi-button`s inside a single
   `<tedi-attachment-actions>` and wire `(click)` and `disabled` yourself.
 - **`tedi-skeleton-block` belongs inside `tedi-skeleton`.** The wrapper stacks whatever is projected
