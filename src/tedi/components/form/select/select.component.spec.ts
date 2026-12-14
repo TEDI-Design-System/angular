@@ -8,7 +8,11 @@ import {
 } from "@angular/core/testing";
 import { FormControl, FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { By } from "@angular/platform-browser";
-import { OverlayContainer } from "@angular/cdk/overlay";
+import {
+  CdkConnectedOverlay,
+  FlexibleConnectedPositionStrategy,
+  OverlayContainer,
+} from "@angular/cdk/overlay";
 import {
   SelectComponent,
   SelectInputSize,
@@ -2878,82 +2882,86 @@ describe("SelectComponent", () => {
       expect(document.activeElement).toBe(getCombobox());
     }));
 
-    it("renders the listbox right after the field, inside the select", fakeAsync(() => {
-      getTrigger().click();
-      fixture.detectChanges();
-      tick();
+    describe("list placement", () => {
+      const proto = HTMLElement.prototype as any;
+      let showPopover: jest.Mock;
 
-      const container = getTrigger().nextElementSibling as HTMLElement;
-      expect(container.classList).toContain("cdk-overlay-container");
-      expect(container.querySelector('[role="listbox"]')).toBeTruthy();
-      expect(hostEl.querySelector("tedi-select")!.contains(container)).toBe(
-        true,
-      );
-    }));
+      beforeEach(() => {
+        showPopover = jest.fn();
+        proto.showPopover = showPopover;
+      });
 
-    it("falls back to the shared container under a transformed ancestor", fakeAsync(() => {
-      fixture.nativeElement.style.transform = "translateX(0)";
+      afterEach(() => {
+        delete proto.showPopover;
+      });
 
-      getTrigger().click();
-      fixture.detectChanges();
-      tick();
+      const open = () => {
+        getTrigger().click();
+        fixture.detectChanges();
+        tick();
+      };
 
-      const listbox = document.querySelector('[role="listbox"]')!;
-      expect(hostEl.contains(listbox)).toBe(false);
-      expect(
-        TestBed.inject(OverlayContainer)
-          .getContainerElement()
-          .contains(listbox),
-      ).toBe(true);
-    }));
+      it("shows the list as a popover right after the field", fakeAsync(() => {
+        const freshFixture = TestBed.createComponent(TestHostComponent);
+        freshFixture.detectChanges();
+        fixture = freshFixture;
+        hostEl = freshFixture.nativeElement;
+        select = freshFixture.debugElement.query(
+          By.directive(SelectComponent),
+        ).componentInstance;
 
-    it("renders in place again once the transformed ancestor is gone", fakeAsync(() => {
-      fixture.nativeElement.style.transform = "translateX(0)";
-      getTrigger().click();
-      fixture.detectChanges();
-      tick();
-      select.toggleIsOpen(true);
-      fixture.detectChanges();
-      tick();
+        open();
 
-      fixture.nativeElement.style.transform = "";
-      getTrigger().click();
-      fixture.detectChanges();
-      tick();
+        const popover = getTrigger().nextElementSibling as HTMLElement;
+        expect(popover.getAttribute("popover")).toBe("manual");
+        expect(popover.classList).toContain("tedi-select__popover");
+        expect(popover.querySelector('[role="listbox"]')).toBeTruthy();
+        expect(showPopover).toHaveBeenCalledTimes(1);
 
-      const container = getTrigger().nextElementSibling as HTMLElement;
-      expect(container.querySelector('[role="listbox"]')).toBeTruthy();
-    }));
+        select.toggleIsOpen(true);
+        fixture.detectChanges();
+        tick();
+        open();
 
-    it("moves the list to the shared container when the page paints over it", fakeAsync(() => {
-      const doc = document as any;
-      const original = doc.elementFromPoint;
-      const rect = jest
-        .spyOn(Element.prototype, "getBoundingClientRect")
-        .mockReturnValue({
-          x: 0,
-          y: 0,
-          top: 0,
-          left: 0,
-          right: 100,
-          bottom: 100,
-          width: 100,
-          height: 100,
-          toJSON: () => ({}),
-        } as DOMRect);
-      doc.elementFromPoint = jest.fn(() => document.body);
+        expect(getTrigger().nextElementSibling).toBe(popover);
+        expect(showPopover).toHaveBeenCalledTimes(2);
+      }));
 
-      getTrigger().click();
-      fixture.detectChanges();
-      tick(20);
+      it("keeps the list in the shared container without the Popover API", fakeAsync(() => {
+        open();
 
-      const listbox = document.querySelector('[role="listbox"]')!;
-      expect(hostEl.contains(listbox)).toBe(false);
-      expect(document.activeElement).toBe(listbox);
+        const listbox = document.querySelector('[role="listbox"]')!;
+        expect(hostEl.contains(listbox)).toBe(false);
+        expect(
+          TestBed.inject(OverlayContainer)
+            .getContainerElement()
+            .contains(listbox),
+        ).toBe(true);
+      }));
 
-      doc.elementFromPoint = original;
-      rect.mockRestore();
-    }));
+      it("uses CDK's own inline popover location when it has one", () => {
+        const strategy = FlexibleConnectedPositionStrategy.prototype as any;
+        strategy.withPopoverLocation = jest.fn();
+        Object.defineProperty(CdkConnectedOverlay.prototype, "usePopover", {
+          value: "global",
+          writable: true,
+          configurable: true,
+        });
+
+        try {
+          const cdkFixture = TestBed.createComponent(TestHostComponent);
+          cdkFixture.detectChanges();
+          const overlay = cdkFixture.debugElement
+            .query(By.directive(SelectComponent))
+            .componentInstance.connectedOverlay() as any;
+
+          expect(overlay.usePopover).toBe("inline");
+        } finally {
+          delete strategy.withPopoverLocation;
+          delete (CdkConnectedOverlay.prototype as any).usePopover;
+        }
+      });
+    });
 
     it("keeps Escape in the open list from reaching the page", fakeAsync(() => {
       const onDocumentKeydown = jest.fn();

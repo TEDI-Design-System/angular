@@ -57,7 +57,7 @@ import {
   SelectOptionContext,
   SelectValueContext,
 } from "./select-templates.directive";
-import { SelectOverlayContainerDirective } from "./select-overlay-container";
+import { SelectPopoverLocationDirective } from "./select-popover-location";
 import { InputSize, InputState } from "../form-field/form-field.component";
 import { TEDI_FIELD_CONTEXT } from "../form-field/field-context.token";
 import {
@@ -112,7 +112,7 @@ export enum SpecialOptionControls {
     OptionContentComponent,
     OptionContentLabelComponent,
     EllipsisComponent,
-    SelectOverlayContainerDirective,
+    SelectPopoverLocationDirective,
   ],
   templateUrl: "./select.component.html",
   styleUrl: "./select.component.scss",
@@ -567,9 +567,6 @@ export class SelectComponent<T = unknown>
   viewport = viewChild(CdkVirtualScrollViewport);
   virtualListboxRef = viewChild<ElementRef>("virtualListbox");
   connectedOverlay = viewChild(CdkConnectedOverlay);
-  private readonly overlayPlacement = viewChild(
-    SelectOverlayContainerDirective,
-  );
   triggerRef = viewChild("trigger", { read: ElementRef });
   comboboxRef = viewChild<ElementRef<HTMLElement>>("combobox");
   searchInputRef = viewChild<ElementRef>("searchInput");
@@ -1193,27 +1190,6 @@ export class SelectComponent<T = unknown>
    * (for taller custom templates) has been applied to `itemSize`.
    */
   onOverlayAttached(): void {
-    const overlayRef = this.connectedOverlay()?.overlayRef;
-    if (
-      overlayRef &&
-      this.overlayPlacement()?.placeHost(overlayRef.hostElement)
-    ) {
-      overlayRef.updatePosition();
-    }
-    if (overlayRef) {
-      requestAnimationFrame(() => {
-        if (
-          this.isOpen() &&
-          this.overlayPlacement()?.ensureVisible(
-            overlayRef.hostElement,
-            overlayRef.overlayElement,
-          )
-        ) {
-          overlayRef.updatePosition();
-        }
-      });
-    }
-
     if (!this.virtualize()) return;
     setTimeout(() => {
       this.measureVirtualRowHeight();

@@ -145,6 +145,27 @@
     cursor: default;
   }
 
+  &__popover[popover] {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    color: inherit;
+    white-space: normal;
+    text-decoration: none;
+    pointer-events: none;
+    outline: 0;
+    background: none;
+    border: none;
+
+    &::backdrop {
+      display: none;
+    }
+  }
+
   &__dropdown {
     display: flex;
     flex-direction: column;
