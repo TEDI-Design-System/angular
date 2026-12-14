@@ -72,8 +72,7 @@ export class DropdownContentComponent {
 
   /**
    * Visual variant. `tree` draws connector lines from indented items
-   * (`indent`) to their parent; mark a parent sitting on the line with
-   * `isParent`.
+   * (`indent`) to the item above them.
    * @default default
    */
   readonly variant = input<DropdownVariant>("default");

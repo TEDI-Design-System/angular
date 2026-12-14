@@ -1,5 +1,6 @@
 import {
   Component,
+  ElementRef,
   forwardRef,
   input,
   ViewEncapsulation,
@@ -8,10 +9,16 @@ import {
   signal,
   computed,
   OnDestroy,
+  AfterContentInit,
   inject,
   PLATFORM_ID,
   model,
+  output,
   Renderer2,
+  untracked,
+  effect,
+  afterNextRender,
+  Injector,
   viewChild,
 } from "@angular/core";
 import {
@@ -41,10 +48,29 @@ let dropdownIdCounter = 0;
  */
 export type DropdownWidth = "auto" | "trigger" | number | string;
 
+/** Which item a user open focuses first. */
+export type DropdownInitialFocus = "selected" | "first" | "last";
+
 /** Numbers and numeric strings (e.g. `"240"`) are px; other strings are CSS lengths. */
 const toCssLength = (value: number | string): string => {
   const length = typeof value === "number" ? String(value) : value.trim();
   return /^\d+(\.\d+)?$/.test(length) ? `${length}px` : length;
+};
+
+/** Used when the gutter token can't be read (no styles, e.g. in tests). */
+const DEFAULT_GUTTER = 4;
+
+/** Converts a computed `px` or `rem` length to px; `null` for anything else. */
+const lengthToPx = (value: string, doc: Document): number | null => {
+  const length = value.trim();
+  const n = parseFloat(length);
+  if (Number.isNaN(n)) return null;
+  if (n === 0 || length.endsWith("px")) return n;
+  if (length.endsWith("rem")) {
+    const root = doc.defaultView?.getComputedStyle(doc.documentElement);
+    return n * (parseFloat(root?.fontSize ?? "") || 16);
+  }
+  return null;
 };
 
 @Component({
@@ -70,9 +96,26 @@ const toCssLength = (value: number | string): string => {
     },
   ],
 })
-export class DropdownComponent implements OnDestroy {
+export class DropdownComponent implements AfterContentInit, OnDestroy {
   /** Current value of dropdown (used with listbox) */
   readonly value = model<string>();
+
+  /**
+   * Controlled open state. While set, the dropdown doesn't open or close itself:
+   * user actions only emit `openChange`. A panel opened through `open` doesn't
+   * take focus. Leave unset for the built-in trigger behavior.
+   */
+  readonly open = input<boolean | undefined>(undefined);
+
+  /** Emits when a user action opens or closes the dropdown, also while `open` is set. */
+  readonly openChange = output<boolean>();
+
+  /**
+   * Opens the panel on first render without taking focus; after that the
+   * dropdown opens and closes as usual. Ignored while `open` is set.
+   * @default false
+   */
+  readonly defaultOpen = input(false);
 
   /**
    * The position of the dropdown relative to the trigger element.
@@ -81,16 +124,17 @@ export class DropdownComponent implements OnDestroy {
   readonly position = input<DropdownPosition>("bottom-start");
 
   /**
-   * Should position to opposite direction when overflowing screen?
+   * Moves the panel to the opposite side, or to another alignment, when it would
+   * overflow the screen. Turn off to keep the panel exactly at `position`.
    * @default true
    */
   readonly preventOverflow = input(true);
 
   /**
    * Gap in px between the trigger and the dropdown panel.
-   * @default 4
+   * @default --dropdown-gutter (4px)
    */
-  readonly offset = input(4);
+  readonly offset = input<number>();
 
   /**
    * Does the dropdown hide when the page scrolls?
@@ -120,18 +164,23 @@ export class DropdownComponent implements OnDestroy {
   readonly containerId = signal(`tedi-dropdown-${dropdownIdCounter++}`);
   readonly isOpen = signal(false);
   readonly triggerWidth = signal<number | null>(null);
+  private readonly gutter = signal(DEFAULT_GUTTER);
 
   readonly overlayOrigin = computed(() => this.dropdownTrigger().overlayOrigin);
 
   readonly overlayPositions = computed(() => {
-    const offset = this.offset();
-    return toConnectedPositions(this.position(), this.preventOverflow()).map(
-      (pos) => ({
-        ...pos,
-        offsetX: pos.offsetX ? Math.sign(pos.offsetX) * offset : pos.offsetX,
-        offsetY: pos.offsetY ? Math.sign(pos.offsetY) * offset : pos.offsetY,
-      }),
+    const offset = this.offset() ?? this.gutter();
+    const positions = toConnectedPositions(
+      this.position(),
+      this.preventOverflow(),
     );
+    const fixed =
+      !this.preventOverflow() && !this.position().startsWith("auto");
+    return (fixed ? positions.slice(0, 1) : positions).map((pos) => ({
+      ...pos,
+      offsetX: pos.offsetX ? Math.sign(pos.offsetX) * offset : pos.offsetX,
+      offsetY: pos.offsetY ? Math.sign(pos.offsetY) * offset : pos.offsetY,
+    }));
   });
 
   readonly triggerWidthVar = computed(() => {
@@ -157,9 +206,16 @@ export class DropdownComponent implements OnDestroy {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly document = inject(DOCUMENT);
   private readonly renderer = inject(Renderer2);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly overlayContainer = inject(DropdownOverlayContainer);
   private scrollListener?: () => void;
   private skipNextGestureOutsideClick = false;
+  /** Focus requested by a user open while `open` is set, applied once the consumer opens it. */
+  private pendingFocus: DropdownInitialFocus | null = null;
+  private repositionOnAttach = false;
+  /** Set by each close request; lets `moveFocusOut` skip a second one. */
+  private closeRequested = false;
 
   private readonly connectedOverlay = viewChild(CdkConnectedOverlay);
 
@@ -172,6 +228,24 @@ export class DropdownComponent implements OnDestroy {
     if (isPlatformBrowser(this.platformId)) {
       document.addEventListener("focusin", this.handleFocusOut, true);
     }
+
+    effect(() => {
+      const open = this.open();
+      if (open === undefined) return;
+      untracked(() => {
+        if (open && !this.isOpen()) {
+          const focus = this.pendingFocus;
+          this.pendingFocus = null;
+          this.openPanel(focus);
+        } else if (!open && this.isOpen()) {
+          this.closePanel();
+        }
+      });
+    });
+  }
+
+  ngAfterContentInit() {
+    if (this.defaultOpen() && this.open() === undefined) this.openPanel(null);
   }
 
   ngOnDestroy() {
@@ -182,9 +256,19 @@ export class DropdownComponent implements OnDestroy {
     this.horizontalPush.detach();
   }
 
-  showDropdown(initialFocus: "selected" | "first" | "last" = "selected") {
+  showDropdown(initialFocus: DropdownInitialFocus = "selected") {
     if (this.isOpen()) return;
 
+    if (this.open() !== undefined) {
+      this.pendingFocus = initialFocus;
+    } else {
+      this.openPanel(initialFocus);
+    }
+    this.openChange.emit(true);
+  }
+
+  /** Opens the panel; `initialFocus` is `null` when no user action opened it. */
+  private openPanel(initialFocus: DropdownInitialFocus | null) {
     // A plain `list` is content, not a widget, so it renders where it sits in
     // the DOM and keeps its place in reading order.
     this.overlayContainer.setInline(!this.dropdownContent().isWidget());
@@ -194,8 +278,12 @@ export class DropdownComponent implements OnDestroy {
       this.triggerWidth.set(width);
     }
 
+    if (this.offset() == null) this.gutter.set(this.readGutter());
+
+    this.repositionOnAttach = initialFocus === null;
     this.isOpen.set(true);
-    this.skipNextGestureOutsideClick = true;
+    // A user open's own click must not count as an outside click.
+    this.skipNextGestureOutsideClick = initialFocus !== null;
 
     if (this.hideOnScroll()) {
       this.setupScrollListener();
@@ -204,6 +292,7 @@ export class DropdownComponent implements OnDestroy {
     // A plain `list` has no active item and no roving tabindex: opening it just
     // moves focus to its first link.
     if (!this.dropdownContent().isWidget()) {
+      if (initialFocus === null) return;
       setTimeout(() => {
         if (this.isOpen()) this.focusPanelStart();
       });
@@ -211,6 +300,7 @@ export class DropdownComponent implements OnDestroy {
     }
 
     this.setActiveToSelectedOrFirst();
+    if (initialFocus === null) return;
 
     // Deferred so the overlay content is attached before focusing
     setTimeout(() => {
@@ -226,8 +316,42 @@ export class DropdownComponent implements OnDestroy {
     });
   }
 
+  /** The panel sits outside the host, so its gap is read from the host's token in JS. */
+  private readonly readGutter = (): number => {
+    const view = this.document.defaultView;
+    if (!view) return DEFAULT_GUTTER;
+    const value = view
+      .getComputedStyle(this.host.nativeElement)
+      .getPropertyValue("--_tedi-dropdown-gutter");
+    return lengthToPx(value, this.document) ?? DEFAULT_GUTTER;
+  };
+
   onOverlayAttach() {
     if (this.preventOverflow()) this.horizontalPush.attach();
+    if (this.repositionOnAttach) {
+      this.repositionOnAttach = false;
+      afterNextRender(
+        () => {
+          this.remeasureTrigger();
+          this.document.fonts?.ready.then(() => this.remeasureTrigger());
+        },
+        { injector: this.injector },
+      );
+    }
+  }
+
+  /** Updates the trigger width (for `width="trigger"` and `auto`) and the panel position. */
+  private remeasureTrigger() {
+    const reposition = () =>
+      this.connectedOverlay()?.overlayRef?.updatePosition();
+    const width = this.dropdownTrigger().host.nativeElement.offsetWidth;
+
+    if (width && width !== this.triggerWidth()) {
+      this.triggerWidth.set(width);
+      afterNextRender(reposition, { injector: this.injector });
+    } else {
+      reposition();
+    }
   }
 
   onPositionChange() {
@@ -235,6 +359,15 @@ export class DropdownComponent implements OnDestroy {
   }
 
   hideDropdown() {
+    if (!this.isOpen()) return;
+
+    this.pendingFocus = null;
+    this.closeRequested = true;
+    if (this.open() === undefined) this.closePanel();
+    this.openChange.emit(false);
+  }
+
+  private closePanel() {
     if (this.isOpen()) {
       this.cleanupScrollListener();
       this.horizontalPush.detach();
@@ -308,11 +441,13 @@ export class DropdownComponent implements OnDestroy {
   /**
    * Focuses `target` and only then tears the panel down, so focus is never on a
    * detached element. `handleFocusOut` already closes on the resulting
-   * `focusin`; the explicit call covers a target that refuses focus.
+   * `focusin`; the explicit call covers a target that refuses focus or is the
+   * trigger.
    */
   private moveFocusOut(target: HTMLElement) {
+    this.closeRequested = false;
     target.focus();
-    this.hideDropdown();
+    if (!this.closeRequested) this.hideDropdown();
   }
 
   focusFirstItem() {

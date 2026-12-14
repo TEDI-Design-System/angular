@@ -40,7 +40,6 @@ const INTERACTIVE_CONTENT_SELECTOR = "a[href], button";
     "[attr.tabindex]": "hostTabindex()",
     "[class.tedi-dropdown-item--indent]": "indentVar()",
     "[class.tedi-dropdown-item--tree-item]": "isTree() && !!indentVar()",
-    "[class.tedi-dropdown-item--tree-parent]": "isTree() && isParent()",
     "[style.--_tedi-dropdown-item-indent]": "indentVar()",
   },
 })
@@ -88,14 +87,6 @@ export class DropdownItemComponent {
    * @default 0
    */
   readonly indent = input<number | undefined>(0);
-
-  /**
-   * Marks the item as a parent in a `tree` dropdown: it gets a bullet on the
-   * connector line, and the line starts from it. Use with `indent` so it
-   * lines up with its children. Ignored outside the `tree` variant.
-   * @default false
-   */
-  readonly isParent = input(false);
 
   readonly isTree = computed(() => this.dropdownContent.variant() === "tree");
 

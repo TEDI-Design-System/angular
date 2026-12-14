@@ -56,21 +56,17 @@
   }
 
   &.tedi-dropdown-item--indent {
-    // TODO: remove this definition once @tedi-design-system/core adds
-    // `--dropdown-item-indent` (32px).
-    --dropdown-item-indent: 2rem;
-    --_tedi-dropdown-indent-step: var(--dropdown-item-indent);
+    // TODO: replace with `var(--dropdown-item-indent)` once core PR #189 is released.
+    --_tedi-dropdown-indent-step: var(--tedi-dimensions-14);
 
     padding-left: calc(
       var(--_tedi-dropdown-item-indent) + var(--dropdown-item-padding-x)
     );
   }
 
-  &.tedi-dropdown-item--tree-item,
-  &.tedi-dropdown-item--tree-parent {
+  &.tedi-dropdown-item--tree-item {
     --_tedi-dropdown-tree-line: var(--tedi-borders-02); // trunk and branch thickness
     --_tedi-dropdown-tree-branch: 0.75rem; // branch length, also the gap before the text
-    --_tedi-dropdown-tree-bullet: 0.5rem; // parent bullet diameter
     --_tedi-dropdown-tree-color: var(--navigation-vertical-tree-neutral-default);
     --_tedi-dropdown-tree-x: calc(var(--dropdown-item-padding-x) * 1.5);
 
@@ -87,10 +83,7 @@
     }
   }
 
-  &.tedi-dropdown-item--indent:is(
-      .tedi-dropdown-item--tree-item,
-      .tedi-dropdown-item--tree-parent
-    ) {
+  &.tedi-dropdown-item--indent.tedi-dropdown-item--tree-item {
     --_tedi-dropdown-indent-step: 1rem;
 
     padding-left: calc(
@@ -110,36 +103,10 @@
     border-radius: 0 var(--button-radius-sm) var(--button-radius-sm) 0;
   }
 
-  // The last item of a group ends the trunk at its branch. A following parent starts a new group.
   &.tedi-dropdown-item--tree-item:not(
-      :has(+ .tedi-dropdown-item--tree-item:not(.tedi-dropdown-item--tree-parent))
+      :has(+ .tedi-dropdown-item--tree-item)
     )::before {
     bottom: calc(50% - var(--_tedi-dropdown-tree-line) / 2);
-  }
-
-  // A parent starts the trunk from its bullet.
-  &.tedi-dropdown-item--tree-parent {
-    &::before {
-      top: 50%;
-    }
-
-    &::after {
-      position: absolute;
-      top: 50%;
-      left: calc(
-        var(--_tedi-dropdown-tree-x) +
-          (
-            var(--_tedi-dropdown-tree-line) - var(--_tedi-dropdown-tree-bullet)
-          ) /
-          2
-      );
-      width: var(--_tedi-dropdown-tree-bullet);
-      height: var(--_tedi-dropdown-tree-bullet);
-      content: "";
-      background-color: var(--_tedi-dropdown-tree-color);
-      border-radius: 50%;
-      transform: translateY(-50%);
-    }
   }
 
   &[aria-disabled="true"],

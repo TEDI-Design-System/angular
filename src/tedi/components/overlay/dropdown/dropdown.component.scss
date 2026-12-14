@@ -1,4 +1,8 @@
 .tedi-dropdown {
+  // Gap between the trigger and the panel, read in JS for the overlay offset.
+  // TODO: replace with `var(--dropdown-gutter)` once core PR #189 is released.
+  --_tedi-dropdown-gutter: var(--tedi-dimensions-03);
+
   display: inline-flex;
 }
 
