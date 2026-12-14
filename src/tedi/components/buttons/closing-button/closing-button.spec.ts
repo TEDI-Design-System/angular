@@ -55,20 +55,20 @@ describe("ClosingButtonComponent", () => {
     expect(buttonElement.classList).toContain("tedi-closing-button--small");
   });
 
-  it("should name the button once through title by default", () => {
+  it("should name the button through aria-label and title by default", () => {
+    expect(buttonElement.getAttribute("aria-label")).toBe("Sulge");
     expect(buttonElement.getAttribute("title")).toBe("Sulge");
-    expect(buttonElement.hasAttribute("aria-label")).toBe(false);
     expect(
       buttonElement.querySelector(".tedi-icon")?.getAttribute("aria-hidden"),
     ).toBe("true");
   });
 
-  it("should use ariaLabel as the title when provided", () => {
+  it("should use ariaLabel as both aria-label and title when provided", () => {
     fixture.componentRef.setInput("ariaLabel", "Eemalda");
     fixture.detectChanges();
 
+    expect(buttonElement.getAttribute("aria-label")).toBe("Eemalda");
     expect(buttonElement.getAttribute("title")).toBe("Eemalda");
-    expect(buttonElement.hasAttribute("aria-label")).toBe(false);
   });
 
   it("should set only aria-label when showTitle=false", () => {

@@ -10,6 +10,7 @@ import {
 } from "@angular/cdk/scrolling";
 import {
   AfterContentChecked,
+  afterNextRender,
   booleanAttribute,
   AfterViewChecked,
   ChangeDetectionStrategy,
@@ -20,6 +21,7 @@ import {
   ElementRef,
   HostListener,
   inject,
+  Injector,
   input,
   NgZone,
   output,
@@ -55,6 +57,7 @@ import {
   SelectOptionContext,
   SelectValueContext,
 } from "./select-templates.directive";
+import { SelectOverlayContainerDirective } from "./select-overlay-container";
 import { InputSize, InputState } from "../form-field/form-field.component";
 import { TEDI_FIELD_CONTEXT } from "../form-field/field-context.token";
 import {
@@ -109,6 +112,7 @@ export enum SpecialOptionControls {
     OptionContentComponent,
     OptionContentLabelComponent,
     EllipsisComponent,
+    SelectOverlayContainerDirective,
   ],
   templateUrl: "./select.component.html",
   styleUrl: "./select.component.scss",
@@ -563,7 +567,11 @@ export class SelectComponent<T = unknown>
   viewport = viewChild(CdkVirtualScrollViewport);
   virtualListboxRef = viewChild<ElementRef>("virtualListbox");
   connectedOverlay = viewChild(CdkConnectedOverlay);
+  private readonly overlayPlacement = viewChild(
+    SelectOverlayContainerDirective,
+  );
   triggerRef = viewChild("trigger", { read: ElementRef });
+  comboboxRef = viewChild<ElementRef<HTMLElement>>("combobox");
   searchInputRef = viewChild<ElementRef>("searchInput");
   multiselectContainerRef = viewChild<ElementRef>("multiselectContainer");
   tagRefs = viewChildren("tagElement", { read: ElementRef });
@@ -573,6 +581,7 @@ export class SelectComponent<T = unknown>
   });
   private ngZone = inject(NgZone);
   private renderer = inject(Renderer2);
+  private injector = inject(Injector);
   private document = inject(DOCUMENT);
   private scrollListener?: () => void;
 
@@ -693,6 +702,12 @@ export class SelectComponent<T = unknown>
   selectedLabels = computed<string[]>(() => {
     return this.selectedOptions().map((option) => option.label);
   });
+
+  readonly selectedValuesText = computed(() =>
+    this.selectedValues()
+      .map((value) => this.getLabel(value))
+      .join(", "),
+  );
 
   showSingleSelectedValue = computed<boolean>(() => {
     return (
@@ -947,22 +962,22 @@ export class SelectComponent<T = unknown>
     this.onTouched();
   }
 
-  onTriggerClick(): void {
+  onTriggerClick(event?: Event): void {
     if (this.disabled()) return;
 
     if (this.searchable()) {
+      const target = event?.target as Element | null | undefined;
+      const onArrow = !!target?.closest?.(".tedi-select__arrow");
       this.searchInputRef()?.nativeElement.focus();
       if (!this.isOpen()) {
         this.openDropdown();
+      } else if (onArrow) {
+        this.closeDropdown();
       }
     } else {
+      this.comboboxRef()?.nativeElement.focus();
       this.toggleIsOpen();
     }
-  }
-
-  onArrowClick(event: Event): void {
-    event.stopPropagation();
-    this.toggleIsOpen();
   }
 
   onTriggerEnter(): void {
@@ -1050,6 +1065,20 @@ export class SelectComponent<T = unknown>
     }
   }
 
+  /** The option made active with the arrow keys, mirrored onto the search input. */
+  searchActiveDescendantId(): string | null {
+    if (!this.isOpen()) return null;
+    if (this.virtualize()) return this.activeDescendantId();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const listbox = this.cdkListboxRef() as any;
+    const id: string | null | undefined = listbox?._getAriaActiveDescendant();
+    if (!id) return null;
+    const listboxEl = this.listboxRef()?.nativeElement as
+      HTMLElement | undefined;
+    return listboxEl?.querySelector(`[id="${id}"]`) ? id : null;
+  }
+
   groupHeadingId(groupIndex: number): string {
     return this.listboxId() + "-group-" + groupIndex;
   }
@@ -1076,6 +1105,9 @@ export class SelectComponent<T = unknown>
         this.activateActiveRow();
         break;
       case "Escape":
+        event.stopPropagation();
+        this.toggleIsOpen(true);
+        break;
       case "Tab":
         this.toggleIsOpen(true);
         break;
@@ -1161,6 +1193,27 @@ export class SelectComponent<T = unknown>
    * (for taller custom templates) has been applied to `itemSize`.
    */
   onOverlayAttached(): void {
+    const overlayRef = this.connectedOverlay()?.overlayRef;
+    if (
+      overlayRef &&
+      this.overlayPlacement()?.placeHost(overlayRef.hostElement)
+    ) {
+      overlayRef.updatePosition();
+    }
+    if (overlayRef) {
+      requestAnimationFrame(() => {
+        if (
+          this.isOpen() &&
+          this.overlayPlacement()?.ensureVisible(
+            overlayRef.hostElement,
+            overlayRef.overlayElement,
+          )
+        ) {
+          overlayRef.updatePosition();
+        }
+      });
+    }
+
     if (!this.virtualize()) return;
     setTimeout(() => {
       this.measureVirtualRowHeight();
@@ -1461,6 +1514,9 @@ export class SelectComponent<T = unknown>
     if (this.disabled()) return;
 
     const compareWith = this.compareWith();
+    const removedIndex = this.selectedValues().findIndex((v) =>
+      compareWith(v, value),
+    );
     const newSelection = this.selectedValues().filter(
       (v) => !compareWith(v, value),
     );
@@ -1469,6 +1525,28 @@ export class SelectComponent<T = unknown>
     this.onChange(newSelection);
     this.selectionChange.emit(newSelection as T[]);
     this.onTouched();
+    this.focusAfterTagRemoval(removedIndex);
+  }
+
+  /** Moves focus to the next tag's remove button, else the previous one, else the field. */
+  private focusAfterTagRemoval(removedIndex: number): void {
+    afterNextRender(
+      () => {
+        const buttons =
+          this.multiselectContainerRef()?.nativeElement.querySelectorAll(
+            ".tedi-tag .tedi-closing-button",
+          ) as NodeListOf<HTMLElement> | undefined;
+        const target = buttons?.length
+          ? buttons[Math.min(Math.max(removedIndex, 0), buttons.length - 1)]
+          : null;
+        if (target) {
+          target.focus();
+        } else {
+          this.focusTrigger();
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   isOptionSelected(optionValue: unknown): boolean {
@@ -1572,7 +1650,7 @@ export class SelectComponent<T = unknown>
     if (this.searchable()) {
       this.searchInputRef()?.nativeElement.focus();
     } else {
-      this.triggerRef()?.nativeElement.focus();
+      this.comboboxRef()?.nativeElement.focus();
     }
   }
 

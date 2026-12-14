@@ -361,6 +361,17 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
 </tedi-form-field>
 ```
 
+### Select list placement
+
+- **The open `tedi-select` list renders inside the select, right after the field**, so screen
+  readers reach the options in reading order. It falls back to the shared overlay container at the
+  end of `<body>` when an ancestor has a `transform`, `filter`, `contain` or similar (the declarative
+  `tedi-modal`, `tedi-sheet` and `tedi-popover` do), or when something on the page paints over it.
+- **In place, the list lives in your DOM.** Option clicks bubble through your ancestors, so a
+  clickable container has to ignore clicks from `[role="option"]` the way `tedi-table` rows do.
+- **`tedi-option-content-meta` inside an option is the option's description, not part of its
+  name.** It is hidden from the name and linked through the option's `aria-describedby`.
+
 ### Search suggestions
 
 - **`tedi-search` does not filter.** Bind `suggestions` to a list you have already filtered and react

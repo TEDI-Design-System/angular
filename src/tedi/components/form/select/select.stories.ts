@@ -391,7 +391,7 @@ export const States: Story = {
   parameters: {
     pseudo: {
       hover: "#states-hover .tedi-input",
-      focus: "#states-focus .tedi-input",
+      focus: "#states-focus .tedi-select__label",
       active: "#states-active .tedi-input",
     },
   },
@@ -647,10 +647,10 @@ export const ValueType: Story = {
             formControlName="icon"
           >
             <ng-template tediSelectValue let-item>
-              <tedi-icon [name]="item.icon" [size]="24" [attr.aria-label]="item.name" />
+              <tedi-icon [name]="item.icon" [size]="24" [label]="item.name" />
             </ng-template>
             <ng-template tediSelectOption let-item>
-              <tedi-icon [name]="item.icon" [size]="18" [attr.aria-label]="item.name" />
+              <tedi-icon [name]="item.icon" [size]="18" />
             </ng-template>
           </tedi-select>
         </div>

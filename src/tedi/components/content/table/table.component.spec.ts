@@ -1756,6 +1756,10 @@ describe("TediTableComponent", () => {
         <ng-template #linkCell>
           <a class="cell-link" href="#">link</a>
           <input class="cell-checkbox" type="checkbox" />
+          <div class="cell-combobox" role="combobox" tabindex="0">value</div>
+          <ul role="listbox">
+            <li class="cell-option" role="option">option</li>
+          </ul>
         </ng-template>
       `,
     })
@@ -1826,6 +1830,16 @@ describe("TediTableComponent", () => {
       fixture.detectChanges();
       expect(fixture.componentInstance.onRowClick).not.toHaveBeenCalled();
     });
+
+    it.each([".cell-combobox", ".cell-option"])(
+      "does not activate the row when a select's %s in a cell is clicked",
+      (selector) => {
+        const fixture = setupGuard();
+        fixture.nativeElement.querySelector(selector).click();
+        fixture.detectChanges();
+        expect(fixture.componentInstance.onRowClick).not.toHaveBeenCalled();
+      },
+    );
 
     it("still activates the row when a non-interactive cell is clicked", () => {
       const fixture = setupGuard();

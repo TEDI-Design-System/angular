@@ -61,6 +61,7 @@ import {
       [dropdownWidthRef]="dropdownWidthRef"
       [dropdownAlign]="dropdownAlign"
       [maxDropdownHeight]="maxDropdownHeight"
+      [dropdownType]="dropdownType"
       [hideOnScroll]="hideOnScroll"
       [searchFn]="searchFn"
       [clearSearchOnSelect]="clearSearchOnSelect"
@@ -125,6 +126,7 @@ class TestHostComponent {
   dropdownWidthRef: any = undefined;
   dropdownAlign: "start" | "end" = "start";
   maxDropdownHeight: number | undefined = undefined;
+  dropdownType: "menu" | "grid" = "menu";
   hideOnScroll = false;
   searchFn: ((term: string, item: unknown) => boolean) | undefined = undefined;
   clearSearchOnSelect = false;
@@ -159,6 +161,10 @@ describe("SelectComponent", () => {
 
   const getTrigger = () =>
     hostEl.querySelector(".tedi-select__trigger") as HTMLElement;
+  const getCombobox = () =>
+    hostEl.querySelector(
+      '.tedi-select__trigger [role="combobox"]',
+    ) as HTMLElement;
   const getSearchInput = () =>
     hostEl.querySelector(".tedi-select__search-input") as HTMLInputElement;
   const getLabel = () => hostEl.querySelector("[tedi-label]") as HTMLElement;
@@ -218,12 +224,12 @@ describe("SelectComponent", () => {
     });
 
     it("sets aria-required on the combobox only when required", () => {
-      expect(getTrigger().hasAttribute("aria-required")).toBe(false);
+      expect(getCombobox().hasAttribute("aria-required")).toBe(false);
 
       host.required = true;
       fixture.detectChanges();
 
-      expect(getTrigger().getAttribute("aria-required")).toBe("true");
+      expect(getCombobox().getAttribute("aria-required")).toBe("true");
     });
 
     it("moves aria-required to the search input when searchable", () => {
@@ -316,7 +322,7 @@ describe("SelectComponent", () => {
       const spy = jest.fn();
       select.registerOnTouched(spy);
 
-      const trigger = getTrigger();
+      const trigger = getCombobox();
       trigger.dispatchEvent(new Event("blur"));
       fixture.detectChanges();
 
@@ -1092,7 +1098,7 @@ describe("SelectComponent", () => {
 
   describe("Keyboard navigation", () => {
     it("Enter on trigger should open dropdown", () => {
-      const trigger = getTrigger();
+      const trigger = getCombobox();
       trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
       fixture.detectChanges();
 
@@ -1100,7 +1106,7 @@ describe("SelectComponent", () => {
     });
 
     it("Space on trigger should open dropdown", () => {
-      const trigger = getTrigger();
+      const trigger = getCombobox();
       trigger.dispatchEvent(new KeyboardEvent("keydown", { key: " " }));
       fixture.detectChanges();
 
@@ -1108,7 +1114,7 @@ describe("SelectComponent", () => {
     });
 
     it("ArrowDown on trigger should open dropdown", () => {
-      const trigger = getTrigger();
+      const trigger = getCombobox();
       trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
       fixture.detectChanges();
 
@@ -1226,14 +1232,14 @@ describe("SelectComponent", () => {
 
   describe("aria-describedby", () => {
     it("is absent without feedback text or external ids", () => {
-      expect(getTrigger().hasAttribute("aria-describedby")).toBe(false);
+      expect(getCombobox().hasAttribute("aria-describedby")).toBe(false);
     });
 
     it("points to the feedback text", () => {
       host.feedbackText = { text: "Required", type: "error" };
       fixture.detectChanges();
 
-      expect(getTrigger().getAttribute("aria-describedby")).toBe(
+      expect(getCombobox().getAttribute("aria-describedby")).toBe(
         `${select.inputId()}-feedback`,
       );
     });
@@ -1242,7 +1248,7 @@ describe("SelectComponent", () => {
       select.setDescribedBy(["external-error"]);
       fixture.detectChanges();
 
-      expect(getTrigger().getAttribute("aria-describedby")).toBe(
+      expect(getCombobox().getAttribute("aria-describedby")).toBe(
         "external-error",
       );
     });
@@ -1252,7 +1258,7 @@ describe("SelectComponent", () => {
       select.setDescribedBy(["external-error", "other"]);
       fixture.detectChanges();
 
-      expect(getTrigger().getAttribute("aria-describedby")).toBe(
+      expect(getCombobox().getAttribute("aria-describedby")).toBe(
         `external-error other ${select.inputId()}-feedback`,
       );
     });
@@ -1276,7 +1282,7 @@ describe("SelectComponent", () => {
       select.setDescribedBy([]);
       fixture.detectChanges();
 
-      expect(getTrigger().hasAttribute("aria-describedby")).toBe(false);
+      expect(getCombobox().hasAttribute("aria-describedby")).toBe(false);
     });
 
     it("does not repeat an id that is also the feedback id", () => {
@@ -1285,7 +1291,7 @@ describe("SelectComponent", () => {
       select.setDescribedBy([`${select.inputId()}-feedback`]);
       fixture.detectChanges();
 
-      expect(getTrigger().getAttribute("aria-describedby")).toBe(
+      expect(getCombobox().getAttribute("aria-describedby")).toBe(
         `${select.inputId()}-feedback`,
       );
     });
@@ -1293,7 +1299,7 @@ describe("SelectComponent", () => {
 
   describe("Accessibility", () => {
     it("trigger should have combobox role when not searchable", () => {
-      const trigger = getTrigger();
+      const trigger = getCombobox();
       expect(trigger.getAttribute("role")).toBe("combobox");
     });
 
@@ -1306,7 +1312,7 @@ describe("SelectComponent", () => {
     });
 
     it("trigger should have aria-expanded", () => {
-      const trigger = getTrigger();
+      const trigger = getCombobox();
       expect(trigger.getAttribute("aria-expanded")).toBe("false");
 
       trigger.click();
@@ -1316,41 +1322,41 @@ describe("SelectComponent", () => {
     });
 
     it("trigger should not have aria-disabled when enabled", () => {
-      expect(getTrigger().hasAttribute("aria-disabled")).toBe(false);
+      expect(getCombobox().hasAttribute("aria-disabled")).toBe(false);
     });
 
     it("trigger should have aria-disabled when disabled", () => {
       select.setDisabledState(true);
       fixture.detectChanges();
 
-      expect(getTrigger().getAttribute("aria-disabled")).toBe("true");
+      expect(getCombobox().getAttribute("aria-disabled")).toBe("true");
     });
 
     it("trigger should follow the form control's disabled state in aria-disabled", () => {
       host.control.disable();
       fixture.detectChanges();
 
-      expect(getTrigger().getAttribute("aria-disabled")).toBe("true");
+      expect(getCombobox().getAttribute("aria-disabled")).toBe("true");
 
       host.control.enable();
       fixture.detectChanges();
 
-      expect(getTrigger().hasAttribute("aria-disabled")).toBe(false);
+      expect(getCombobox().hasAttribute("aria-disabled")).toBe(false);
     });
 
     it("trigger should have aria-haspopup", () => {
-      const trigger = getTrigger();
+      const trigger = getCombobox();
       expect(trigger.getAttribute("aria-haspopup")).toBe("listbox");
     });
 
     it("trigger should not have aria-controls while closed", () => {
       // The listbox only exists inside the open overlay, so keeping the
       // reference while closed would point at a missing element.
-      expect(getTrigger().getAttribute("aria-controls")).toBeNull();
+      expect(getCombobox().getAttribute("aria-controls")).toBeNull();
     });
 
     it("trigger should have aria-controls referencing listbox", fakeAsync(() => {
-      const trigger = getTrigger();
+      const trigger = getCombobox();
       trigger.click();
       fixture.detectChanges();
       tick();
@@ -1363,7 +1369,7 @@ describe("SelectComponent", () => {
     }));
 
     it("listbox should have aria-activedescendant", fakeAsync(() => {
-      const trigger = getTrigger();
+      const trigger = getCombobox();
       trigger.click();
       fixture.detectChanges();
       tick();
@@ -2714,6 +2720,373 @@ describe("SelectComponent", () => {
     });
   });
 
+  describe("trigger structure", () => {
+    const getRemoveButtons = () =>
+      Array.from(
+        hostEl.querySelectorAll<HTMLButtonElement>(
+          ".tedi-tag .tedi-closing-button",
+        ),
+      );
+    const press = (el: HTMLElement, key: string) =>
+      el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+
+    it("keeps role, tabindex and key handling off the field box", () => {
+      const trigger = getTrigger();
+      expect(trigger.getAttribute("role")).toBeNull();
+      expect(trigger.hasAttribute("tabindex")).toBe(false);
+
+      press(trigger, "Enter");
+      fixture.detectChanges();
+      expect(select.isOpen()).toBe(false);
+    });
+
+    it("puts only the selected value inside the combobox", () => {
+      host.control.setValue("Option 1");
+      fixture.detectChanges();
+
+      const combobox = getCombobox();
+      expect(combobox.textContent?.trim()).toBe("Option 1");
+      expect(combobox.contains(getClearButton())).toBe(false);
+      expect(combobox.querySelector(".tedi-select__arrow")).toBeNull();
+      expect(combobox.parentElement).toBe(getTrigger());
+    });
+
+    it("exposes multiselect values as text and renders tags outside the combobox", () => {
+      host.allowMultiple = true;
+      host.clearableTags = true;
+      host.multiRow = true;
+      fixture.detectChanges();
+      host.control.setValue(["Option 1", "Option 2"]);
+      fixture.detectChanges();
+
+      const combobox = getCombobox();
+      expect(combobox.textContent?.trim()).toBe("Option 1, Option 2");
+      expect(combobox.querySelector("tedi-tag, button")).toBeNull();
+      expect(getTags().length).toBe(2);
+      getTags().forEach((tag) => {
+        expect(combobox.contains(tag)).toBe(false);
+        expect(getTrigger().contains(tag)).toBe(true);
+      });
+    });
+
+    it("lists the counted-out values too when tags collapse into +N", () => {
+      host.allowMultiple = true;
+      fixture.detectChanges();
+      host.control.setValue(["Option 1", "Option 2", "Option 3"]);
+      fixture.detectChanges();
+      select.visibleTagsCount.set(1);
+      fixture.detectChanges();
+
+      expect(getCombobox().textContent?.trim()).toBe(
+        "Option 1, Option 2, Option 3",
+      );
+    });
+
+    it("does not open the list when a tag's remove button is pressed with Enter or Space", () => {
+      host.allowMultiple = true;
+      host.clearableTags = true;
+      host.multiRow = true;
+      fixture.detectChanges();
+      host.control.setValue(["Option 1", "Option 2"]);
+      fixture.detectChanges();
+
+      press(getRemoveButtons()[0], "Enter");
+      press(getRemoveButtons()[0], " ");
+      fixture.detectChanges();
+
+      expect(select.isOpen()).toBe(false);
+    });
+
+    it("removes a tag on click without opening the list", fakeAsync(() => {
+      host.allowMultiple = true;
+      host.clearableTags = true;
+      host.multiRow = true;
+      fixture.detectChanges();
+      host.control.setValue(["Option 1", "Option 2"]);
+      fixture.detectChanges();
+
+      getRemoveButtons()[0].click();
+      fixture.detectChanges();
+      tick();
+
+      expect(select.isOpen()).toBe(false);
+      expect(host.control.value).toEqual(["Option 2"]);
+    }));
+
+    it("moves focus to the next remove button, then to the combobox when no tags remain", fakeAsync(() => {
+      host.allowMultiple = true;
+      host.clearableTags = true;
+      host.multiRow = true;
+      fixture.detectChanges();
+      host.control.setValue(["Option 1", "Option 2"]);
+      fixture.detectChanges();
+
+      getRemoveButtons()[0].click();
+      fixture.detectChanges();
+      tick();
+      expect(document.activeElement).toBe(getRemoveButtons()[0]);
+      expect(getTags()[0].textContent).toContain("Option 2");
+
+      getRemoveButtons()[0].click();
+      fixture.detectChanges();
+      tick();
+      expect(document.activeElement).toBe(getCombobox());
+    }));
+
+    it("does not open the list when the clear button is pressed or clicked", fakeAsync(() => {
+      host.control.setValue("Option 1");
+      fixture.detectChanges();
+
+      press(getClearButton(), "Enter");
+      fixture.detectChanges();
+      expect(select.isOpen()).toBe(false);
+
+      getClearButton().click();
+      fixture.detectChanges();
+      tick();
+
+      expect(select.isOpen()).toBe(false);
+      expect(host.control.value).toBeNull();
+      expect(document.activeElement).toBe(getCombobox());
+    }));
+
+    it("opens and focuses the combobox when the empty field area is clicked", fakeAsync(() => {
+      host.allowMultiple = true;
+      fixture.detectChanges();
+      host.control.setValue(["Option 1"]);
+      fixture.detectChanges();
+
+      getTrigger().click();
+      fixture.detectChanges();
+      tick();
+
+      expect(select.isOpen()).toBe(true);
+    }));
+
+    it("toggles a non-searchable select from the arrow through the field's handler", fakeAsync(() => {
+      const arrow = hostEl.querySelector(".tedi-select__arrow") as HTMLElement;
+
+      arrow.click();
+      fixture.detectChanges();
+      tick();
+      expect(select.isOpen()).toBe(true);
+
+      arrow.click();
+      fixture.detectChanges();
+      tick();
+      expect(select.isOpen()).toBe(false);
+      expect(document.activeElement).toBe(getCombobox());
+    }));
+
+    it("renders the listbox right after the field, inside the select", fakeAsync(() => {
+      getTrigger().click();
+      fixture.detectChanges();
+      tick();
+
+      const container = getTrigger().nextElementSibling as HTMLElement;
+      expect(container.classList).toContain("cdk-overlay-container");
+      expect(container.querySelector('[role="listbox"]')).toBeTruthy();
+      expect(hostEl.querySelector("tedi-select")!.contains(container)).toBe(
+        true,
+      );
+    }));
+
+    it("falls back to the shared container under a transformed ancestor", fakeAsync(() => {
+      fixture.nativeElement.style.transform = "translateX(0)";
+
+      getTrigger().click();
+      fixture.detectChanges();
+      tick();
+
+      const listbox = document.querySelector('[role="listbox"]')!;
+      expect(hostEl.contains(listbox)).toBe(false);
+      expect(
+        TestBed.inject(OverlayContainer)
+          .getContainerElement()
+          .contains(listbox),
+      ).toBe(true);
+    }));
+
+    it("renders in place again once the transformed ancestor is gone", fakeAsync(() => {
+      fixture.nativeElement.style.transform = "translateX(0)";
+      getTrigger().click();
+      fixture.detectChanges();
+      tick();
+      select.toggleIsOpen(true);
+      fixture.detectChanges();
+      tick();
+
+      fixture.nativeElement.style.transform = "";
+      getTrigger().click();
+      fixture.detectChanges();
+      tick();
+
+      const container = getTrigger().nextElementSibling as HTMLElement;
+      expect(container.querySelector('[role="listbox"]')).toBeTruthy();
+    }));
+
+    it("moves the list to the shared container when the page paints over it", fakeAsync(() => {
+      const doc = document as any;
+      const original = doc.elementFromPoint;
+      const rect = jest
+        .spyOn(Element.prototype, "getBoundingClientRect")
+        .mockReturnValue({
+          x: 0,
+          y: 0,
+          top: 0,
+          left: 0,
+          right: 100,
+          bottom: 100,
+          width: 100,
+          height: 100,
+          toJSON: () => ({}),
+        } as DOMRect);
+      doc.elementFromPoint = jest.fn(() => document.body);
+
+      getTrigger().click();
+      fixture.detectChanges();
+      tick(20);
+
+      const listbox = document.querySelector('[role="listbox"]')!;
+      expect(hostEl.contains(listbox)).toBe(false);
+      expect(document.activeElement).toBe(listbox);
+
+      doc.elementFromPoint = original;
+      rect.mockRestore();
+    }));
+
+    it("keeps Escape in the open list from reaching the page", fakeAsync(() => {
+      const onDocumentKeydown = jest.fn();
+      document.addEventListener("keydown", onDocumentKeydown);
+
+      getTrigger().click();
+      fixture.detectChanges();
+      tick();
+
+      press(document.querySelector("[cdkListbox]") as HTMLElement, "Escape");
+      fixture.detectChanges();
+      tick();
+
+      expect(select.isOpen()).toBe(false);
+      expect(onDocumentKeydown).not.toHaveBeenCalled();
+      document.removeEventListener("keydown", onDocumentKeydown);
+    }));
+  });
+
+  describe("search input active descendant", () => {
+    const activeOptionId = () =>
+      document.querySelector(".cdk-option-active")?.id ?? null;
+
+    it("mirrors the option made active with the arrow keys and drops it on close", fakeAsync(() => {
+      host.searchable = true;
+      fixture.detectChanges();
+
+      const input = getSearchInput();
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+      fixture.detectChanges();
+      tick();
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+      fixture.detectChanges();
+
+      const id = activeOptionId();
+      expect(id).toBeTruthy();
+      expect(getSearchInput().getAttribute("aria-activedescendant")).toBe(id);
+      expect(document.activeElement).toBe(getSearchInput());
+
+      getSearchInput().dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape" }),
+      );
+      fixture.detectChanges();
+      tick();
+
+      expect(select.isOpen()).toBe(false);
+      expect(getSearchInput().hasAttribute("aria-activedescendant")).toBe(
+        false,
+      );
+    }));
+
+    it("drops an id whose option was filtered out", fakeAsync(() => {
+      host.searchable = true;
+      fixture.detectChanges();
+
+      const input = getSearchInput();
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+      fixture.detectChanges();
+      tick();
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+      fixture.detectChanges();
+      const id = getSearchInput().getAttribute("aria-activedescendant")!;
+      const activeLabel = document.getElementById(id)!.textContent!.trim();
+
+      input.value = activeLabel === "Option 3" ? "Option 1" : "Option 3";
+      input.dispatchEvent(new Event("input"));
+      fixture.detectChanges();
+      tick();
+
+      const current = getSearchInput().getAttribute("aria-activedescendant");
+      if (current) {
+        expect(document.getElementById(current)).toBeTruthy();
+      }
+      expect(current).not.toBe(id);
+    }));
+
+    it("mirrors the active row of the virtual-scroll listbox", fakeAsync(() => {
+      (Element.prototype as any).scrollTo = jest.fn();
+      host.searchable = true;
+      host.virtualScroll = true;
+      host.virtualItemSize = 40;
+      fixture.detectChanges();
+
+      const input = getSearchInput();
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+      fixture.detectChanges();
+      tick();
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+      fixture.detectChanges();
+      tick();
+
+      expect(getSearchInput().getAttribute("aria-activedescendant")).toBe(
+        select.activeDescendantId(),
+      );
+      expect(select.activeDescendantId()).toBeTruthy();
+    }));
+
+    it("has no active descendant on a non-searchable combobox", () => {
+      expect(getCombobox().hasAttribute("aria-activedescendant")).toBe(false);
+    });
+  });
+
+  describe("grid options", () => {
+    it("names each option from its label", fakeAsync(() => {
+      host.useOptionTemplate = true;
+      host.dropdownType = "grid";
+      host.items = [
+        { id: 1, name: "Red" },
+        { id: 2, name: "Blue" },
+      ];
+      host.bindLabel = "name";
+      host.bindValue = "id";
+      fixture.detectChanges();
+
+      getTrigger().click();
+      fixture.detectChanges();
+      tick();
+
+      expect(getOptions().map((o) => o.getAttribute("aria-label"))).toEqual([
+        "Red",
+        "Blue",
+      ]);
+    }));
+
+    it("leaves menu options named by their content", fakeAsync(() => {
+      getTrigger().click();
+      fixture.detectChanges();
+      tick();
+
+      expect(getOptions()[0].hasAttribute("aria-label")).toBe(false);
+    }));
+  });
+
   describe("label tooltip", () => {
     it("should not render the tooltip info button by default", () => {
       expect(hostEl.querySelector("[tedi-info-button]")).toBeNull();
@@ -2748,7 +3121,7 @@ describe("SelectComponent", () => {
       host.tooltip = "More info about this field";
       fixture.detectChanges();
 
-      getTrigger().click();
+      getCombobox().click();
       fixture.detectChanges();
       tick();
       expect(select.isOpen()).toBe(true);
@@ -2758,7 +3131,7 @@ describe("SelectComponent", () => {
       tick();
 
       expect(select.triggerRef()?.nativeElement).toBe(getTrigger());
-      expect(document.activeElement).toBe(getTrigger());
+      expect(document.activeElement).toBe(getCombobox());
     }));
 
     it("should keep focus on another element that was clicked while the dropdown was open", fakeAsync(() => {
@@ -2783,7 +3156,7 @@ describe("SelectComponent", () => {
     }));
 
     it("should restore focus to the trigger when closing with Escape", fakeAsync(() => {
-      getTrigger().click();
+      getCombobox().click();
       fixture.detectChanges();
       tick();
 
@@ -2796,13 +3169,13 @@ describe("SelectComponent", () => {
       fixture.detectChanges();
 
       expect(select.isOpen()).toBe(false);
-      expect(document.activeElement).toBe(getTrigger());
+      expect(document.activeElement).toBe(getCombobox());
     }));
   });
 
   describe("external label association", () => {
     it("should reference the built-in label via aria-labelledby on the trigger", () => {
-      expect(getTrigger().getAttribute("aria-labelledby")).toBe(
+      expect(getCombobox().getAttribute("aria-labelledby")).toBe(
         getLabel().getAttribute("id"),
       );
     });
@@ -2812,17 +3185,17 @@ describe("SelectComponent", () => {
       host.ariaLabelledby = "external-label-id";
       fixture.detectChanges();
 
-      expect(getTrigger().getAttribute("aria-labelledby")).toBe(
+      expect(getCombobox().getAttribute("aria-labelledby")).toBe(
         "external-label-id",
       );
-      expect(getTrigger().getAttribute("aria-label")).toBeNull();
+      expect(getCombobox().getAttribute("aria-label")).toBeNull();
     });
 
     it("should prefer the built-in label over a consumer aria-labelledby", () => {
       host.ariaLabelledby = "external-label-id";
       fixture.detectChanges();
 
-      expect(getTrigger().getAttribute("aria-labelledby")).toBe(
+      expect(getCombobox().getAttribute("aria-labelledby")).toBe(
         getLabel().getAttribute("id"),
       );
     });
@@ -2832,8 +3205,8 @@ describe("SelectComponent", () => {
       host.ariaLabel = "Page size";
       fixture.detectChanges();
 
-      expect(getTrigger().getAttribute("aria-label")).toBe("Page size");
-      expect(getTrigger().getAttribute("aria-labelledby")).toBeNull();
+      expect(getCombobox().getAttribute("aria-label")).toBe("Page size");
+      expect(getCombobox().getAttribute("aria-labelledby")).toBeNull();
     });
 
     it("should open the dropdown when clicking an external label referenced via ariaLabelledby", fakeAsync(() => {
