@@ -204,32 +204,6 @@ export default {
         type: { summary: "string" },
       },
     },
-    open: {
-      control: "boolean",
-      description:
-        "Controlled open state. While set, user actions only emit `openChange`, and a panel opened through it doesn't take focus. Supports two-way binding.",
-      table: {
-        category: "dropdown",
-        type: { summary: "boolean" },
-      },
-    },
-    defaultOpen: {
-      control: "boolean",
-      description:
-        "Opens the panel on first render without taking focus; after that the dropdown opens and closes as usual.",
-      table: {
-        category: "dropdown",
-        type: { summary: "boolean" },
-        defaultValue: { summary: "false" },
-      },
-    },
-    openChange: {
-      description: "Emits when a user action opens or closes the dropdown.",
-      table: {
-        category: "outputs",
-        type: { summary: "EventEmitter<boolean>" },
-      },
-    },
     position: {
       control: "select",
       options: POSITIONS,
@@ -262,12 +236,11 @@ export default {
     },
     offset: {
       control: "number",
-      description:
-        "Gap between the trigger and the panel, in px. Defaults to the `--dropdown-gutter` token.",
+      description: "Gap between the trigger and the panel, in px.",
       table: {
         category: "dropdown",
         type: { summary: "number" },
-        defaultValue: { summary: "--dropdown-gutter (4px)" },
+        defaultValue: { summary: "4" },
       },
     },
     width: {
@@ -385,7 +358,7 @@ export default {
     },
     indent: {
       description:
-        "Nesting level; each level indents the item by `--dropdown-item-indent` (32px), or by 1rem in a `tree` dropdown.",
+        "Nesting level; each level indents the item by 2rem, or by 1rem in a `tree` dropdown.",
       control: "number",
       table: {
         category: "dropdown-item",
@@ -439,7 +412,6 @@ export const Default: Story = {
         [position]="position"
         [preventOverflow]="preventOverflow"
         [hideOnScroll]="hideOnScroll"
-        [open]="open"
         [offset]="offset"
         [width]="width"
         [maxHeight]="maxHeight"

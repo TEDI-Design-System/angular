@@ -30,6 +30,8 @@ import { SeparatorComponent } from "../separator/separator.component";
 
 const noop = () => undefined;
 
+let showcaseCount = 0;
+
 /**
  * Stands in for an open dropdown around a `tedi-dropdown-content`, so items can be shown side by
  * side outside one. `selectedValue` sets which item looks selected in a `listbox`.
@@ -37,7 +39,11 @@ const noop = () => undefined;
 @Component({
   selector: "[app-dropdown-item-showcase]",
   standalone: true,
-  template: "<ng-content />",
+  // Hidden, it still names the list through the list's `aria-labelledby`, as a trigger would.
+  template: `
+    <span hidden [id]="containerId() + '_trigger'">{{ label() }}</span>
+    <ng-content />
+  `,
   encapsulation: ViewEncapsulation.None,
   providers: [
     {
@@ -50,13 +56,16 @@ class DropdownItemShowcaseComponent implements DropdownApi {
   /** Value of the item shown as selected. */
   readonly selectedValue = input<string>();
 
+  /** Name of the list, which a real dropdown takes from its trigger. */
+  readonly label = input("Valikud");
+
   // Read-only: clicking an item in a listbox selects it, which would change what the story shows.
   readonly value = Object.assign(
     linkedSignal<string | undefined>(() => this.selectedValue()),
     { set: noop, update: noop },
   );
 
-  readonly containerId = signal("dropdown-item-showcase");
+  readonly containerId = signal(`dropdown-item-showcase-${showcaseCount++}`);
 
   focusNextItem = noop;
   focusPrevItem = noop;
@@ -69,10 +78,8 @@ class DropdownItemShowcaseComponent implements DropdownApi {
   dropdownTrigger = noop;
 }
 
-/** Sizes a stand-in menu's `tedi-dropdown-content`: `width` px wide; with `maxHeight` its items scroll. */
-const menuStyle = (width: number, maxHeight?: number) =>
-  `width: ${width}px; max-width: 100%` +
-  (maxHeight ? `; max-height: ${maxHeight}px` : "");
+/** Sizes a stand-in menu's `tedi-dropdown-content`: `width` px wide. */
+const menuStyle = (width: number) => `width: ${width}px; max-width: 100%`;
 
 /**
  * Story table styles. Below `sm` each row stacks, its label above the example, and a cell with
@@ -444,7 +451,7 @@ const TYPE_ROWS = [
     label: "Multiselect",
     content: `
       <div app-dropdown-item-showcase>
-        <tedi-dropdown-content [style]="menu(270, 300)" dropdownRole="listbox">
+        <tedi-dropdown-content [style]="menu(270)" dropdownRole="listbox">
           @for (food of foods; track food) {
             <li tedi-dropdown-item [value]="food" [closeOnSelect]="false" (itemSelect)="toggle(food)">
               <tedi-option-content type="checkbox" [selected]="isChecked(food)">
@@ -455,7 +462,7 @@ const TYPE_ROWS = [
         </tedi-dropdown-content>
       </div>
       <div app-dropdown-item-showcase>
-        <tedi-dropdown-content [style]="menu(270, 300)" dropdownRole="listbox">
+        <tedi-dropdown-content [style]="menu(270)" dropdownRole="listbox">
           <li tedi-dropdown-item value="all" [closeOnSelect]="false" (itemSelect)="toggleAll(allChildren)">
             <tedi-option-content type="checkbox" [selected]="allChecked(allChildren)" [indeterminate]="someChecked(allChildren)">
               <tedi-option-content-label>Kõik</tedi-option-content-label>
@@ -561,7 +568,7 @@ const TYPE_ROWS = [
     content: `
       @for (tree of trees; track $index) {
         <div app-dropdown-item-showcase>
-          <tedi-dropdown-content [style]="menu(270, 300)" variant="tree">
+          <tedi-dropdown-content [style]="menu(270)" variant="tree">
             @for (row of tree; track $index) {
               <li tedi-dropdown-item [indent]="row.indent">
                 <tedi-option-content>

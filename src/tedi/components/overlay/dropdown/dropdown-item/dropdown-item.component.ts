@@ -82,8 +82,8 @@ export class DropdownItemComponent {
   readonly closeOnSelect = input(true);
 
   /**
-   * Nesting level; each level indents the item by `--dropdown-item-indent`
-   * (32px), or by 1rem in a `tree` dropdown.
+   * Nesting level; each level indents the item by 2rem, or by 1rem in a
+   * `tree` dropdown.
    * @default 0
    */
   readonly indent = input<number | undefined>(0);

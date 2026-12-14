@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { ApplicationRef, Component, ViewEncapsulation } from "@angular/core";
+import { Component, ViewEncapsulation } from "@angular/core";
 import {
   ComponentFixture,
   TestBed,
@@ -7,7 +7,7 @@ import {
   tick,
 } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
-import { OverlayContainer, OverlayRef } from "@angular/cdk/overlay";
+import { OverlayContainer } from "@angular/cdk/overlay";
 import {
   DropdownComponent,
   DropdownPosition,
@@ -247,7 +247,7 @@ describe("DropdownComponent", () => {
 
   afterEach(() => {
     jest.useRealTimers();
-    if (!fixture.componentRef.hostView.destroyed) dropdown.hideDropdown();
+    dropdown.hideDropdown();
     overlayContainerElement.innerHTML = "";
   });
 
@@ -2263,238 +2263,5 @@ describe("DropdownItemComponent closeOnSelect", () => {
 
     dropdown.hideDropdown();
     overlayContainerElement.innerHTML = "";
-  });
-});
-
-@Component({
-  standalone: true,
-  template: `
-    <tedi-dropdown [open]="open" (openChange)="changes.push($event)">
-      <button tedi-dropdown-trigger>Trigger</button>
-      <tedi-dropdown-content dropdownRole="menu">
-        <li tedi-dropdown-item>Item A</li>
-        <li tedi-dropdown-item>Item B</li>
-      </tedi-dropdown-content>
-    </tedi-dropdown>
-    <button class="outside">Outside</button>
-  `,
-  imports: [
-    DropdownComponent,
-    DropdownTriggerDirective,
-    DropdownContentComponent,
-    DropdownItemComponent,
-  ],
-})
-class ControlledHostComponent {
-  open?: boolean = true;
-  changes: boolean[] = [];
-}
-
-describe("DropdownComponent controlled open", () => {
-  let fixture: ComponentFixture<ControlledHostComponent>;
-  let host: ControlledHostComponent;
-  let dropdown: DropdownComponent;
-
-  const getTrigger = () =>
-    fixture.nativeElement.querySelector(
-      "[tedi-dropdown-trigger]",
-    ) as HTMLButtonElement;
-
-  beforeEach(() => {
-    jest.useFakeTimers();
-    TestBed.configureTestingModule({ imports: [ControlledHostComponent] });
-    fixture = TestBed.createComponent(ControlledHostComponent);
-    host = fixture.componentInstance;
-  });
-
-  afterEach(() => {
-    host.open = undefined;
-    fixture.detectChanges();
-    dropdown?.hideDropdown();
-    jest.useRealTimers();
-    TestBed.inject(OverlayContainer).getContainerElement().innerHTML = "";
-  });
-
-  const init = () => {
-    fixture.detectChanges();
-    dropdown = fixture.debugElement.query(By.directive(DropdownComponent))
-      .componentInstance as DropdownComponent;
-  };
-
-  it("opens from the open input without taking focus", () => {
-    const outside = fixture.nativeElement.querySelector(
-      ".outside",
-    ) as HTMLButtonElement;
-    outside.focus();
-
-    init();
-    jest.runAllTimers();
-
-    expect(dropdown.isOpen()).toBe(true);
-    expect(document.activeElement).toBe(outside);
-    expect(host.changes).toEqual([]);
-  });
-
-  it("stays open on close requests and emits openChange(false)", () => {
-    init();
-
-    dropdown.onOutsideClick(new MouseEvent("click"));
-    fixture.nativeElement.querySelector(".outside").focus();
-    dropdown.hideDropdown();
-    fixture.detectChanges();
-
-    expect(dropdown.isOpen()).toBe(true);
-    // Outside click, focus leaving and hideDropdown() each request a close.
-    expect(host.changes).toEqual([false, false, false]);
-  });
-
-  it("requests a close once when Tab moves focus out", () => {
-    init();
-
-    dropdown.tabOutOfDropdown(false);
-
-    expect(document.activeElement).toBe(
-      fixture.nativeElement.querySelector(".outside"),
-    );
-    expect(host.changes).toEqual([false]);
-  });
-
-  it("closes and reopens when the open input changes", () => {
-    init();
-
-    host.open = false;
-    fixture.detectChanges();
-    expect(dropdown.isOpen()).toBe(false);
-
-    host.open = true;
-    fixture.detectChanges();
-    expect(dropdown.isOpen()).toBe(true);
-  });
-
-  it("only requests opening on a trigger click, then focuses once opened", () => {
-    host.open = false;
-    init();
-
-    getTrigger().click();
-    fixture.detectChanges();
-
-    expect(host.changes).toEqual([true]);
-    expect(dropdown.isOpen()).toBe(false);
-
-    host.open = true;
-    fixture.detectChanges();
-    jest.runAllTimers();
-
-    const items = TestBed.inject(OverlayContainer)
-      .getContainerElement()
-      .querySelectorAll("li[tedi-dropdown-item]");
-    expect(dropdown.isOpen()).toBe(true);
-    expect(document.activeElement).toBe(items[0]);
-  });
-
-  it("repositions a panel opened through the open input once fonts load", async () => {
-    let fontsLoaded!: () => void;
-    Object.defineProperty(document, "fonts", {
-      configurable: true,
-      value: { ready: new Promise<void>((resolve) => (fontsLoaded = resolve)) },
-    });
-    const update = jest.spyOn(OverlayRef.prototype, "updatePosition");
-    init();
-    TestBed.inject(ApplicationRef).tick();
-    const calls = update.mock.calls.length;
-
-    fontsLoaded();
-    await Promise.resolve();
-
-    expect(update).toHaveBeenCalledTimes(calls + 1);
-    update.mockRestore();
-    delete (document as { fonts?: unknown }).fonts;
-  });
-
-  it("measures the trigger again once fonts load", async () => {
-    let fontsLoaded!: () => void;
-    Object.defineProperty(document, "fonts", {
-      configurable: true,
-      value: { ready: new Promise<void>((resolve) => (fontsLoaded = resolve)) },
-    });
-    init();
-    TestBed.inject(ApplicationRef).tick();
-    Object.defineProperty(getTrigger(), "offsetWidth", { value: 192 });
-
-    fontsLoaded();
-    await Promise.resolve();
-
-    expect(dropdown.triggerWidth()).toBe(192);
-    delete (document as { fonts?: unknown }).fonts;
-  });
-
-  it("emits openChange in uncontrolled use", () => {
-    host.open = undefined;
-    init();
-
-    dropdown.showDropdown();
-    fixture.detectChanges();
-    dropdown.hideDropdown();
-    fixture.detectChanges();
-
-    expect(dropdown.isOpen()).toBe(false);
-    expect(host.changes).toEqual([true, false]);
-  });
-});
-
-@Component({
-  standalone: true,
-  template: `
-    <tedi-dropdown [defaultOpen]="true" (openChange)="changes.push($event)">
-      <button tedi-dropdown-trigger>Trigger</button>
-      <tedi-dropdown-content dropdownRole="menu">
-        <li tedi-dropdown-item>Item A</li>
-      </tedi-dropdown-content>
-    </tedi-dropdown>
-    <button class="outside">Outside</button>
-  `,
-  imports: [
-    DropdownComponent,
-    DropdownTriggerDirective,
-    DropdownContentComponent,
-    DropdownItemComponent,
-  ],
-})
-class DefaultOpenHostComponent {
-  changes: boolean[] = [];
-}
-
-describe("DropdownComponent defaultOpen", () => {
-  afterEach(() => {
-    jest.useRealTimers();
-    TestBed.inject(OverlayContainer).getContainerElement().innerHTML = "";
-  });
-
-  it("starts open without taking focus, then closes and reopens as usual", () => {
-    jest.useFakeTimers();
-    TestBed.configureTestingModule({ imports: [DefaultOpenHostComponent] });
-    const fixture = TestBed.createComponent(DefaultOpenHostComponent);
-    const outside = fixture.nativeElement.querySelector(
-      ".outside",
-    ) as HTMLButtonElement;
-    outside.focus();
-    fixture.detectChanges();
-    jest.runAllTimers();
-    const dropdown = fixture.debugElement.query(By.directive(DropdownComponent))
-      .componentInstance as DropdownComponent;
-
-    expect(dropdown.isOpen()).toBe(true);
-    expect(document.activeElement).toBe(outside);
-    expect(fixture.componentInstance.changes).toEqual([]);
-
-    dropdown.hideDropdown();
-    fixture.detectChanges();
-    expect(dropdown.isOpen()).toBe(false);
-
-    dropdown.showDropdown();
-    fixture.detectChanges();
-    expect(dropdown.isOpen()).toBe(true);
-    expect(fixture.componentInstance.changes).toEqual([false, true]);
-    dropdown.hideDropdown();
   });
 });
