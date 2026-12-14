@@ -257,14 +257,20 @@ describe("RadioCardGroupComponent — static aria-describedby", () => {
     RadioCardGroupComponent,
     RadioCardComponent,
     RadioComponent,
+    FeedbackTextComponent,
   ],
   template: `
     <tedi-radio-group label="Juurvili">
-      <tedi-radio-card-group label="Ignored for the name" ariaLabel="Ignored">
+      <tedi-radio-card-group
+        label="Ignored for the name"
+        ariaLabel="Ignored"
+        aria-describedby="own-hint"
+      >
         <label tedi-radio-card>
           <input tedi-radio type="radio" name="nested" />
           Option
         </label>
+        <tedi-feedback-text text="Ignored for the description" />
       </tedi-radio-card-group>
     </tedi-radio-group>
   `,
@@ -272,7 +278,7 @@ describe("RadioCardGroupComponent — static aria-describedby", () => {
 class NestedHostComponent {}
 
 describe("RadioCardGroupComponent — inside a radio group", () => {
-  it("leaves the role and name to the radio group", () => {
+  it("leaves the role, name and description to the radio group", () => {
     TestBed.configureTestingModule({ imports: [NestedHostComponent] });
     const fixture = TestBed.createComponent(NestedHostComponent);
     fixture.detectChanges();
@@ -283,6 +289,7 @@ describe("RadioCardGroupComponent — inside a radio group", () => {
     expect(groupElement.getAttribute("role")).toBeNull();
     expect(groupElement.getAttribute("aria-label")).toBeNull();
     expect(groupElement.getAttribute("aria-labelledby")).toBeNull();
+    expect(groupElement.getAttribute("aria-describedby")).toBeNull();
     expect(
       fixture.nativeElement
         .querySelector("tedi-radio-group")

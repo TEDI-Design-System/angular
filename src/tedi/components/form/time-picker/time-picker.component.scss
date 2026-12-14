@@ -195,6 +195,11 @@
 }
 
 .tedi-time-picker__grid {
-  gap: var(--layout-grid-gutters-08);
   padding: var(--card-padding-md-default);
+
+  .tedi-radio-card-group__cards {
+    display: grid;
+    grid-template-columns: repeat(var(--tedi-time-picker-columns), 1fr);
+    gap: var(--layout-grid-gutters-08);
+  }
 }

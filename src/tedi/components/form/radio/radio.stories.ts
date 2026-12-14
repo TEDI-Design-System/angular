@@ -6,9 +6,18 @@ import {
 } from "@storybook/angular";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { RadioComponent } from "./radio.component";
-import { RadioCardComponent } from "../radio-card/radio-card.component";
-import { RadioGroupComponent } from "../radio-group/radio-group.component";
-import { RadioCardGroupComponent } from "../radio-card-group/radio-card-group.component";
+import {
+  RadioCardComponent,
+  RadioCardVariant,
+} from "../radio-card/radio-card.component";
+import {
+  RadioGroupComponent,
+  RadioGroupDirection,
+} from "../radio-group/radio-group.component";
+import {
+  RadioCardGroupComponent,
+  RadioCardGroupDirection,
+} from "../radio-card-group/radio-card-group.component";
 import { RowComponent } from "../../helpers/grid/row/row.component";
 import { ColComponent } from "../../helpers/grid/col/col.component";
 import { TextComponent } from "../../base/text/text.component";
@@ -57,6 +66,7 @@ export default {
   ],
   parameters: {
     chromatic: { disableSnapshot: true },
+    controls: { include: [] },
   },
   argTypes: {
     size: {
@@ -228,7 +238,26 @@ export default {
   },
 } as Meta<RadioComponent>;
 
+type RadioGroupArgs = {
+  groupLabel: string;
+  groupDirection: RadioGroupDirection;
+};
+
+type RadioCardArgs = {
+  variant: RadioCardVariant;
+  grouped: boolean;
+  bordered: boolean;
+  showIndicator: boolean;
+  cardGroupDirection: RadioCardGroupDirection;
+  cardGroupLabel?: string;
+  cardGroupAriaLabel?: string;
+  cardGroupAriaLabelledby?: string;
+};
+
+const RADIO_ARGS: (keyof RadioComponent)[] = ["size", "invalid", "disabled"];
+
 export const Default: StoryObj<RadioComponent & { disabled: boolean }> = {
+  parameters: { controls: { include: RADIO_ARGS } },
   args: {
     size: "default",
     invalid: false,
@@ -238,7 +267,7 @@ export const Default: StoryObj<RadioComponent & { disabled: boolean }> = {
     props: args,
     template: `
       <label tedi-label color="primary" class="flex align-items-center gap-2">
-        <input tedi-radio type="radio" ${argsToTemplate(args)} />
+        <input tedi-radio type="radio" ${argsToTemplate(args, { include: RADIO_ARGS })} />
         Tekst
       </label>
     `,
@@ -280,7 +309,7 @@ export const Size: StoryObj<RadioComponent> = {
 };
 
 const VERTICAL_TEMPLATE = `
-      <tedi-radio-group label="Tooraine" direction="vertical">
+      <tedi-radio-group [label]="groupLabel" [direction]="groupDirection">
         <label tedi-label color="primary" class="flex align-items-center gap-2">
           <input tedi-radio type="radio" name="vertical-demo" />
           Kartul
@@ -296,7 +325,13 @@ const VERTICAL_TEMPLATE = `
       </tedi-radio-group>
     `;
 
-export const Vertical: StoryObj<RadioComponent> = {
+const GROUP_CONTROLS = {
+  controls: { include: ["groupLabel", "groupDirection"] },
+};
+
+export const Vertical: StoryObj<RadioGroupArgs> = {
+  parameters: GROUP_CONTROLS,
+  args: { groupLabel: "Tooraine", groupDirection: "vertical" },
   render: (args) => ({
     props: args,
     template: VERTICAL_TEMPLATE,
@@ -304,7 +339,7 @@ export const Vertical: StoryObj<RadioComponent> = {
 };
 
 const HORIZONTAL_TEMPLATE = `
-      <tedi-radio-group label="Tooraine">
+      <tedi-radio-group [label]="groupLabel" [direction]="groupDirection">
         <label tedi-label color="primary" class="flex align-items-center gap-2">
           <input tedi-radio type="radio" name="horizontal-demo" />
           Kartul
@@ -320,7 +355,9 @@ const HORIZONTAL_TEMPLATE = `
       </tedi-radio-group>
     `;
 
-export const Horizontal: StoryObj<RadioComponent> = {
+export const Horizontal: StoryObj<RadioGroupArgs> = {
+  parameters: GROUP_CONTROLS,
+  args: { groupLabel: "Tooraine", groupDirection: "horizontal" },
   render: (args) => ({
     props: args,
     template: HORIZONTAL_TEMPLATE,
@@ -538,16 +575,21 @@ export const CardsWithLabel: StoryObj<RadioComponent> = {
 };
 
 const CARDS_HAS_BORDER_TEMPLATE = `
-      <tedi-radio-card-group ariaLabel="Tooraine" [bordered]="true">
-        <label tedi-radio-card variant="primary">
+      <tedi-radio-card-group
+        [direction]="cardGroupDirection"
+        [label]="cardGroupLabel"
+        [ariaLabel]="cardGroupAriaLabel"
+        [ariaLabelledby]="cardGroupAriaLabelledby"
+      >
+        <label tedi-radio-card [variant]="variant" [grouped]="grouped" [bordered]="bordered" [showIndicator]="showIndicator">
           <input tedi-radio type="radio" name="card-bordered" />
           Kartul
         </label>
-        <label tedi-radio-card variant="primary">
+        <label tedi-radio-card [variant]="variant" [grouped]="grouped" [bordered]="bordered" [showIndicator]="showIndicator">
           <input tedi-radio type="radio" name="card-bordered" />
           Kapsas
         </label>
-        <label tedi-radio-card variant="primary">
+        <label tedi-radio-card [variant]="variant" [grouped]="grouped" [bordered]="bordered" [showIndicator]="showIndicator">
           <input tedi-radio type="radio" name="card-bordered" checked />
           Peet
         </label>
@@ -557,7 +599,31 @@ const CARDS_HAS_BORDER_TEMPLATE = `
 /**
  * `bordered` gives separated primary cards a border in the unselected state.
  */
-export const CardsHasBorder: StoryObj<RadioComponent> = {
+export const CardsHasBorder: StoryObj<RadioCardArgs> = {
+  parameters: {
+    controls: {
+      include: [
+        "variant",
+        "grouped",
+        "bordered",
+        "showIndicator",
+        "cardGroupDirection",
+        "cardGroupLabel",
+        "cardGroupAriaLabel",
+        "cardGroupAriaLabelledby",
+      ],
+    },
+  },
+  args: {
+    variant: "primary",
+    grouped: false,
+    bordered: true,
+    showIndicator: true,
+    cardGroupDirection: "horizontal",
+    cardGroupLabel: undefined,
+    cardGroupAriaLabel: "Tooraine",
+    cardGroupAriaLabelledby: undefined,
+  },
   render: (args) => ({
     props: args,
     template: CARDS_HAS_BORDER_TEMPLATE,

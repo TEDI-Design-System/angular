@@ -98,8 +98,8 @@
   } @else {
     <tedi-radio-card-group
       class="tedi-time-picker__grid"
-      role="radiogroup"
-      [style]="gridStyle()"
+      [ariaLabel]="'time-picker.times' | tediTranslate"
+      [style.--tedi-time-picker-columns]="columns()"
     >
       @for (slot of timeSlots(); track slot; let i = $index) {
         <label

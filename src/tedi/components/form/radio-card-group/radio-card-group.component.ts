@@ -128,12 +128,14 @@ export class RadioCardGroupComponent {
   });
 
   /** External ids take precedence over the projected feedback text. */
-  protected readonly ariaDescribedby = computed(
-    () =>
+  protected readonly ariaDescribedby = computed(() => {
+    if (this.radioGroup) return null;
+    return (
       this.describedBy.attribute() ??
       (this.feedbackTexts()
         .map((feedback) => feedback.elementId())
         .join(" ") ||
-        null),
-  );
+        null)
+    );
+  });
 }

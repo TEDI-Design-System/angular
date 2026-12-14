@@ -202,8 +202,9 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   `"blur"` when persisting the bound value in `editCommit`; `"submit"` remains the parent form's
   responsibility.
 - **`tedi-radio-card-group` inside a `tedi-radio-group` takes no role or name of its own.** The outer
-  group is the radiogroup, so name that one. A card group on its own is a radiogroup and needs a
-  `label`, `ariaLabel` or `ariaLabelledby`.
+  group is the radiogroup, so name that one and put its `tedi-feedback-text` on it, not on the
+  nested card group. A card group on its own is a radiogroup and needs a `label`, `ariaLabel` or
+  `ariaLabelledby`.
 - **`tedi-attachment` has no built-in action buttons.** Project neutral `tedi-button`s inside a single
   `<tedi-attachment-actions>` and wire `(click)` and `disabled` yourself.
 - **`tedi-skeleton-block` belongs inside `tedi-skeleton`.** The wrapper stacks whatever is projected
