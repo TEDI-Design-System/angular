@@ -1,5 +1,5 @@
+import { Component } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { LiveAnnouncer } from "@angular/cdk/a11y";
 import { NumberFieldComponent } from "./number-field.component";
 import { LabelComponent } from "../../content/label/label.component";
 import { ButtonComponent } from "../../buttons/button/button.component";
@@ -13,14 +13,11 @@ describe("NumberFieldComponent", () => {
   let fixture: ComponentFixture<NumberFieldComponent>;
   let component: NumberFieldComponent;
   let el: HTMLElement;
-  let mockLiveAnnouncer: jest.Mocked<LiveAnnouncer>;
+
+  const liveRegion = () =>
+    el.querySelector("[aria-live]:not(tedi-feedback-text)") as HTMLElement;
 
   beforeEach(() => {
-    mockLiveAnnouncer = {
-      announce: jest.fn().mockResolvedValue(undefined),
-      clear: jest.fn(),
-    } as unknown as jest.Mocked<LiveAnnouncer>;
-
     TestBed.configureTestingModule({
       imports: [
         NumberFieldComponent,
@@ -30,10 +27,7 @@ describe("NumberFieldComponent", () => {
         TextComponent,
         FeedbackTextComponent,
       ],
-      providers: [
-        { provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" },
-        { provide: LiveAnnouncer, useValue: mockLiveAnnouncer },
-      ],
+      providers: [{ provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" }],
     });
 
     fixture = TestBed.createComponent(NumberFieldComponent);
@@ -95,27 +89,6 @@ describe("NumberFieldComponent", () => {
     expect(onTouched).toHaveBeenCalled();
   });
 
-  it("should announce only the new value on increment button click", () => {
-    const buttons = el.querySelectorAll("button");
-    const incrementBtn = buttons[1] as HTMLButtonElement;
-
-    incrementBtn.click();
-    fixture.detectChanges();
-
-    expect(mockLiveAnnouncer.announce).toHaveBeenCalledWith("1", "polite");
-  });
-
-  it("should announce the value with its suffix", () => {
-    fixture.componentRef.setInput("suffix", "kg");
-    component.writeValue(4);
-    fixture.detectChanges();
-
-    (el.querySelectorAll("button")[1] as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    expect(mockLiveAnnouncer.announce).toHaveBeenCalledWith("5 kg", "polite");
-  });
-
   it("should decrement the value on decrement button click", () => {
     component.writeValue(5);
     fixture.detectChanges();
@@ -131,18 +104,6 @@ describe("NumberFieldComponent", () => {
 
     expect(component.value()).toBe(4);
     expect(onChange).toHaveBeenCalledWith(4);
-  });
-
-  it("should announce value change on decrement button click", () => {
-    component.writeValue(5);
-    fixture.detectChanges();
-
-    const decrementBtn = el.querySelector("button") as HTMLButtonElement;
-
-    decrementBtn.click();
-    fixture.detectChanges();
-
-    expect(mockLiveAnnouncer.announce).toHaveBeenCalledWith("4", "polite");
   });
 
   it("should have aria-label on decrement button", () => {
@@ -198,6 +159,11 @@ describe("NumberFieldComponent", () => {
 
     const inputEl = el.querySelector("input") as HTMLInputElement;
     expect(inputEl.getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("should not set aria-invalid when valid", () => {
+    const inputEl = el.querySelector("input") as HTMLInputElement;
+    expect(inputEl.hasAttribute("aria-invalid")).toBe(false);
   });
 
   it("should set aria-invalid to true when invalid input is true", () => {
@@ -378,5 +344,206 @@ describe("NumberFieldComponent", () => {
 
       expect(describedBy()).toBe("test-id-feedback");
     });
+  });
+  describe("live region", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    const click = (index: number) => {
+      (el.querySelectorAll("button")[index] as HTMLButtonElement).click();
+      fixture.detectChanges();
+    };
+
+    it("is rendered before any change, polite and not atomic", () => {
+      const region = liveRegion();
+
+      expect(region.getAttribute("aria-live")).toBe("polite");
+      expect(region.hasAttribute("aria-atomic")).toBe(false);
+      expect(region.hasAttribute("role")).toBe(false);
+      expect(region.classList).toContain("sr-only");
+      expect(region.textContent).toBe("");
+    });
+
+    it("announces only the new value on increment", () => {
+      click(1);
+      jest.runOnlyPendingTimers();
+
+      expect(liveRegion().textContent).toBe("1");
+    });
+
+    it("announces the value with its suffix", () => {
+      fixture.componentRef.setInput("suffix", "kg");
+      component.writeValue(4);
+      fixture.detectChanges();
+
+      click(1);
+      jest.runOnlyPendingTimers();
+
+      expect(liveRegion().textContent).toBe("5 kg");
+    });
+
+    it("announces the new value on decrement", () => {
+      component.writeValue(5);
+      fixture.detectChanges();
+
+      click(0);
+      jest.runOnlyPendingTimers();
+
+      expect(liveRegion().textContent).toBe("4");
+    });
+
+    it("clears the previous message before inserting the next", () => {
+      click(1);
+      jest.runOnlyPendingTimers();
+      click(1);
+
+      expect(liveRegion().childNodes.length).toBe(0);
+
+      jest.runOnlyPendingTimers();
+
+      expect(liveRegion().childNodes.length).toBe(1);
+      expect(liveRegion().textContent).toBe("2");
+    });
+
+    it("inserts a new node for a repeated identical message", () => {
+      component.announceValue(5);
+      jest.runOnlyPendingTimers();
+      const first = liveRegion().firstChild;
+
+      component.announceValue(5);
+      jest.runOnlyPendingTimers();
+
+      expect(liveRegion().firstChild).not.toBe(first);
+      expect(liveRegion().textContent).toBe("5");
+    });
+
+    it("announces only the last of rapid changes", () => {
+      click(1);
+      click(1);
+      jest.runOnlyPendingTimers();
+
+      expect(liveRegion().childNodes.length).toBe(1);
+      expect(liveRegion().textContent).toBe("2");
+    });
+
+    it("cancels a pending announcement on destroy", () => {
+      const region = liveRegion();
+      click(1);
+      fixture.destroy();
+      jest.runOnlyPendingTimers();
+
+      expect(region.textContent).toBe("");
+    });
+  });
+
+  describe("stepper button descriptions", () => {
+    const buttonDescriptions = () =>
+      Array.from(el.querySelectorAll("button")).map((button) =>
+        button.getAttribute("aria-describedby"),
+      );
+
+    it("reference the built-in label", () => {
+      fixture.componentRef.setInput("label", "Kogus");
+      fixture.detectChanges();
+
+      const label = el.querySelector("label") as HTMLLabelElement;
+      expect(label.id).toBe("test-id-label");
+      expect(buttonDescriptions()).toEqual(["test-id-label", "test-id-label"]);
+    });
+
+    it("are absent with only an aria-label", () => {
+      fixture.componentRef.setInput("ariaLabel", "Väärtus");
+      fixture.detectChanges();
+
+      expect(buttonDescriptions()).toEqual([null, null]);
+    });
+
+    it("are removed when the built-in label is removed", () => {
+      fixture.componentRef.setInput("label", "Kogus");
+      fixture.detectChanges();
+      fixture.componentRef.setInput("label", undefined);
+      fixture.detectChanges();
+
+      expect(buttonDescriptions()).toEqual([null, null]);
+    });
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [NumberFieldComponent, LabelComponent],
+  template: `
+    <label tedi-label for="quantity" [attr.id]="labelId">Kogus</label>
+    <tedi-number-field inputId="quantity" />
+  `,
+})
+class ExternalLabelHostComponent {
+  labelId: string | null = null;
+}
+
+describe("NumberFieldComponent with an external label", () => {
+  const setup = async (labelId: string | null) => {
+    TestBed.configureTestingModule({
+      imports: [ExternalLabelHostComponent],
+      providers: [{ provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" }],
+    });
+    const fixture = TestBed.createComponent(ExternalLabelHostComponent);
+    fixture.componentInstance.labelId = labelId;
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  };
+
+  const buttonDescriptions = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll("button")).map((button) =>
+      button.getAttribute("aria-describedby"),
+    );
+
+  it("gives the label an id and references it from the stepper buttons", async () => {
+    const el = await setup(null);
+
+    expect(el.querySelector("label")!.id).toBe("quantity-label");
+    expect(buttonDescriptions(el)).toEqual([
+      "quantity-label",
+      "quantity-label",
+    ]);
+  });
+
+  it("keeps the label's own id", async () => {
+    const el = await setup("my-label");
+
+    expect(el.querySelector("label")!.id).toBe("my-label");
+    expect(buttonDescriptions(el)).toEqual(["my-label", "my-label"]);
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [NumberFieldComponent, FeedbackTextComponent],
+  template: `
+    <tedi-number-field
+      inputId="quantity"
+      aria-describedby="quantity-error"
+      [invalid]="true"
+    />
+    <tedi-feedback-text id="quantity-error" text="Viga" type="error" />
+  `,
+})
+class ExternalErrorHostComponent {}
+
+describe("NumberFieldComponent with an external error text", () => {
+  it("describes and invalidates the input", () => {
+    TestBed.configureTestingModule({
+      imports: [ExternalErrorHostComponent],
+      providers: [{ provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" }],
+    });
+    const fixture = TestBed.createComponent(ExternalErrorHostComponent);
+    fixture.detectChanges();
+    const input = (fixture.nativeElement as HTMLElement).querySelector(
+      "input",
+    )!;
+
+    expect(input.getAttribute("aria-describedby")).toBe("quantity-error");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
   });
 });

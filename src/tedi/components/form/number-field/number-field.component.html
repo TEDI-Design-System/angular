@@ -1,5 +1,11 @@
 @if (label()) {
-  <label tedi-label [for]="inputId()" [required]="required()" [size]="size()">
+  <label
+    tedi-label
+    [id]="labelId()"
+    [for]="inputId()"
+    [required]="required()"
+    [size]="size()"
+  >
     {{ label() }}
   </label>
 }
@@ -21,6 +27,7 @@
     }"
     [disabled]="decrementDisabled()"
     [attr.aria-label]="'numberField.decrement' | tediTranslate: step()"
+    [attr.aria-describedby]="labelId()"
     (click)="handleButtonClick('decrement')"
   >
     <tedi-icon name="remove" [size]="18" />
@@ -47,7 +54,7 @@
       [attr.min]="min()"
       [attr.max]="max()"
       [attr.step]="step()"
-      [attr.aria-invalid]="isInvalid()"
+      [attr.aria-invalid]="isInvalid() || null"
       [attr.aria-label]="label() ? null : ariaLabel() || null"
       [attr.aria-describedby]="describedBy.attribute()"
       (input)="handleInputChange($event)"
@@ -70,6 +77,7 @@
     }"
     [disabled]="incrementDisabled()"
     [attr.aria-label]="'numberField.increment' | tediTranslate: step()"
+    [attr.aria-describedby]="labelId()"
     (click)="handleButtonClick('increment')"
   >
     <tedi-icon name="add" [size]="18" />
@@ -83,3 +91,4 @@
     [position]="feedback.position"
   />
 }
+<span #liveRegion class="sr-only" aria-live="polite"></span>

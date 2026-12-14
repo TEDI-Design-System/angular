@@ -449,6 +449,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   is announced as required twice. `tedi-slider` is the exception: a range input always has a value,
   and neither HTML `required` nor `aria-required` applies to it, so its `required` is visual only.
   If the user must set the slider deliberately, say so in its hint (`tedi-feedback-text`).
+- **`tedi-number-field`'s stepper buttons take the field's context from its label.** They are named
+  only "Vähenda" / "Suurenda" and described by the label: its own `label`, or a `<label for>`
+  pointing at `inputId`, which the field gives an id if it has none. With only `ariaLabel` there is
+  no label to reference, and the buttons are announced without context.
 - **Give each `tedi-search` on a page a distinct `ariaLabel`.** The host is a `role="search"`
   landmark, unnamed unless `ariaLabel` is set. Two identically named landmarks of the same type fail
   axe's `landmark-unique`. `ariaLabel` does not name the field; use `label` (with `hideLabel` if it

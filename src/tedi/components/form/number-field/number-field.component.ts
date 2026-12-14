@@ -1,7 +1,9 @@
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   input,
   model,
@@ -10,8 +12,8 @@ import {
   ElementRef,
   signal,
   ViewChild,
+  viewChild,
 } from "@angular/core";
-import { LiveAnnouncer } from "@angular/cdk/a11y";
 import { ButtonComponent } from "../../buttons/button/button.component";
 import { TediTranslationPipe } from "../../../services/translation/translation.pipe";
 import { TediTranslationService } from "../../../services/translation/translation.service";
@@ -126,7 +128,15 @@ export class NumberFieldComponent implements ControlValueAccessor {
   private onChange: (value: number) => void = () => {};
   private onTouched: () => void = () => {};
   private translationService = inject(TediTranslationService);
-  private liveAnnouncer = inject(LiveAnnouncer);
+  private readonly liveRegion =
+    viewChild.required<ElementRef<HTMLElement>>("liveRegion");
+  private announceTimer?: ReturnType<typeof setTimeout>;
+
+  private readonly externalLabelId = signal<string | null>(null);
+
+  protected readonly labelId = computed(() =>
+    this.label() ? `${this.inputId()}-label` : this.externalLabelId(),
+  );
 
   readonly isInvalid = computed(() => {
     const min = this.min();
@@ -159,6 +169,19 @@ export class NumberFieldComponent implements ControlValueAccessor {
 
   /** Host and external `aria-describedby` ids, then the feedback text id. */
   readonly describedBy = controlDescribedBy(() => this.feedbackId());
+
+  constructor() {
+    afterRenderEffect(() => {
+      const id = this.inputId();
+      const label = this.label()
+        ? undefined
+        : this.inputRef.nativeElement.labels?.[0];
+      if (label) label.id ||= `${id}-label`;
+      this.externalLabelId.set(label?.id ?? null);
+    });
+
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.announceTimer));
+  }
 
   /** Links external description ids, such as an app's own error message, to the input. */
   setDescribedBy(ids: string[]): void {
@@ -200,14 +223,21 @@ export class NumberFieldComponent implements ControlValueAccessor {
   }
 
   announceValue(value: number) {
-    this.liveAnnouncer.announce(
-      this.translationService.translate(
-        "numberField.quantityUpdated",
-        value,
-        this.suffix(),
-      ),
-      "polite",
+    const region = this.liveRegion().nativeElement;
+    const text = this.translationService.translate(
+      "numberField.quantityUpdated",
+      value,
+      this.suffix(),
     );
+
+    // JAWS + Firefox skips atomic regions and reads both values on a text change; a fresh node is a clean addition.
+    clearTimeout(this.announceTimer);
+    region.replaceChildren();
+    this.announceTimer = setTimeout(() => {
+      const message = region.ownerDocument.createElement("span");
+      message.textContent = text;
+      region.append(message);
+    }, 100);
   }
 
   handleInputChange(event: Event) {
