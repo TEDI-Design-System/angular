@@ -1,7 +1,19 @@
-import { argsToTemplate, Meta, StoryObj } from "@storybook/angular";
+import {
+  argsToTemplate,
+  Meta,
+  moduleMetadata,
+  StoryObj,
+} from "@storybook/angular";
+import {
+  VISUAL_TEST_VIEWPORTS,
+  visualTest,
+} from "../../../../../.storybook/visual-test-story";
 import { SpinnerComponent } from "./spinner.component";
+import { RowComponent } from "../../helpers/grid/row/row.component";
+import { ColComponent } from "../../helpers/grid/col/col.component";
+import { TextComponent } from "../../base/text/text.component";
 
-const SIZES = [10, 16, 48];
+const SIZES = [8, 10, 12, 16, 18, 24, 36, 48];
 const COLORS = ["primary", "secondary"];
 
 /**
@@ -12,6 +24,14 @@ const COLORS = ["primary", "secondary"];
 export default {
   title: "TEDI-Ready/Components/Loader/Spinner",
   component: SpinnerComponent,
+  decorators: [
+    moduleMetadata({
+      imports: [RowComponent, ColComponent, TextComponent],
+    }),
+  ],
+  parameters: {
+    chromatic: { disableSnapshot: true },
+  },
   argTypes: {
     size: {
       control: "radio",
@@ -22,7 +42,10 @@ export default {
         defaultValue: {
           summary: "16",
         },
-        type: { summary: "SpinnerSize", detail: "10 \n16 \n48" },
+        type: {
+          summary: "SpinnerSize",
+          detail: "8 \n10 \n12 \n16 \n18 \n24 \n36 \n48",
+        },
       },
     },
     color: {
@@ -71,15 +94,12 @@ export const Size: StoryObj<SpinnerComponent> = {
     },
     template: `
       <div class="example-list">
-        <div
-          *ngFor="let size of sizes; let last = last"
-          class="padding-14-16"
-          [ngClass]="{ 'border-bottom': !last }"
-          style="display: grid; grid-template-columns: repeat(2, 1fr); align-items: center;"
-        >
-          <div>{{ size }}</div>
-          <tedi-spinner ${argsToTemplate(args)} [size]="size" />
-        </div>
+        @for (size of sizes; track size; let last = $last) {
+          <tedi-row [cols]="2" alignItems="center" class="padding-14-16" [class.border-bottom]="!last">
+            <tedi-col>{{ size }}</tedi-col>
+            <tedi-col><tedi-spinner ${argsToTemplate(args)} [size]="size" /></tedi-col>
+          </tedi-row>
+        }
       </div>
     `,
   }),
@@ -125,4 +145,18 @@ export const Color: StoryObj<SpinnerComponent> = {
       </div>
     `,
   }),
+};
+
+/** Chromatic snapshot for Spinner: add every new visual variant here too. */
+export const VisualTest: StoryObj<SpinnerComponent> = {
+  tags: ["!dev", "!autodocs"],
+  parameters: {
+    chromatic: { disableSnapshot: false, viewports: VISUAL_TEST_VIEWPORTS },
+  },
+  render: () =>
+    visualTest([
+      { label: "Default", story: Default },
+      { label: "Size", story: Size },
+      { label: "Color", story: Color },
+    ]),
 };

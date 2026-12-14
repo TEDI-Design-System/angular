@@ -6,6 +6,7 @@ import { ButtonComponent } from "../../buttons/button/button.component";
 import { IconComponent } from "../../base/icon/icon.component";
 import { TextComponent } from "../../base/text/text.component";
 import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
+import { TEDI_DESCRIBABLE_CONTROL } from "../form-field/control-described-by";
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../tokens/translation.token";
 
 describe("NumberFieldComponent", () => {
@@ -67,6 +68,16 @@ describe("NumberFieldComponent", () => {
     expect(input.hasAttribute("aria-label")).toBe(false);
   });
 
+  it("marks the input required and names it from the label alone", () => {
+    fixture.componentRef.setInput("label", "Kogus");
+    fixture.componentRef.setInput("required", true);
+    fixture.detectChanges();
+
+    const input = el.querySelector("input") as HTMLInputElement;
+    expect(input.required).toBe(true);
+    expect(input.labels?.[0].textContent?.trim()).toBe("Kogus *");
+  });
+
   it("should increment the value on increment button click", () => {
     const onChange = jest.fn<number, [number]>();
     const onTouched = jest.fn();
@@ -84,17 +95,25 @@ describe("NumberFieldComponent", () => {
     expect(onTouched).toHaveBeenCalled();
   });
 
-  it("should announce value change on increment button click", () => {
+  it("should announce only the new value on increment button click", () => {
     const buttons = el.querySelectorAll("button");
     const incrementBtn = buttons[1] as HTMLButtonElement;
 
     incrementBtn.click();
     fixture.detectChanges();
 
-    expect(mockLiveAnnouncer.announce).toHaveBeenCalledWith(
-      expect.any(String),
-      "polite",
-    );
+    expect(mockLiveAnnouncer.announce).toHaveBeenCalledWith("1", "polite");
+  });
+
+  it("should announce the value with its suffix", () => {
+    fixture.componentRef.setInput("suffix", "kg");
+    component.writeValue(4);
+    fixture.detectChanges();
+
+    (el.querySelectorAll("button")[1] as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(mockLiveAnnouncer.announce).toHaveBeenCalledWith("5 kg", "polite");
   });
 
   it("should decrement the value on decrement button click", () => {
@@ -123,21 +142,18 @@ describe("NumberFieldComponent", () => {
     decrementBtn.click();
     fixture.detectChanges();
 
-    expect(mockLiveAnnouncer.announce).toHaveBeenCalledWith(
-      expect.any(String),
-      "polite",
-    );
+    expect(mockLiveAnnouncer.announce).toHaveBeenCalledWith("4", "polite");
   });
 
   it("should have aria-label on decrement button", () => {
     const decrementBtn = el.querySelector("button") as HTMLButtonElement;
-    expect(decrementBtn.getAttribute("aria-label")).toBeTruthy();
+    expect(decrementBtn.getAttribute("aria-label")).toBe("Vähenda");
   });
 
   it("should have aria-label on increment button", () => {
     const buttons = el.querySelectorAll("button");
     const incrementBtn = buttons[1] as HTMLButtonElement;
-    expect(incrementBtn.getAttribute("aria-label")).toBeTruthy();
+    expect(incrementBtn.getAttribute("aria-label")).toBe("Suurenda");
   });
 
   it("should have aria-hidden icons inside buttons", () => {
@@ -312,5 +328,55 @@ describe("NumberFieldComponent", () => {
 
     const feedbackEl = el.querySelector("tedi-feedback-text");
     expect(feedbackEl?.getAttribute("id")).toBe("test-id-feedback");
+  });
+
+  describe("aria-describedby", () => {
+    const describedBy = () =>
+      el.querySelector("input")!.getAttribute("aria-describedby");
+
+    it("is provided as a describable control", () => {
+      expect(fixture.debugElement.injector.get(TEDI_DESCRIBABLE_CONTROL)).toBe(
+        component,
+      );
+    });
+
+    it("is absent without feedback text or external ids", () => {
+      expect(describedBy()).toBeNull();
+    });
+
+    it("includes ids passed to setDescribedBy", () => {
+      component.setDescribedBy(["external-error"]);
+      fixture.detectChanges();
+
+      expect(describedBy()).toBe("external-error");
+    });
+
+    it("lists external ids before the feedback text id", () => {
+      fixture.componentRef.setInput("feedbackText", {
+        text: "Required",
+        type: "error",
+      });
+      component.setDescribedBy(["external-error", "other"]);
+      fixture.detectChanges();
+
+      expect(describedBy()).toBe("external-error other test-id-feedback");
+    });
+
+    it("removes the ids when cleared", () => {
+      component.setDescribedBy(["external-error"]);
+      fixture.detectChanges();
+      component.setDescribedBy([]);
+      fixture.detectChanges();
+
+      expect(describedBy()).toBeNull();
+    });
+
+    it("does not repeat an id that is also the feedback id", () => {
+      fixture.componentRef.setInput("feedbackText", { text: "Required" });
+      component.setDescribedBy(["test-id-feedback"]);
+      fixture.detectChanges();
+
+      expect(describedBy()).toBe("test-id-feedback");
+    });
   });
 });

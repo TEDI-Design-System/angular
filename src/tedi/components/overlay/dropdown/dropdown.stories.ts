@@ -1224,6 +1224,7 @@ export const WithCheckboxTrigger: Story = {
  * handlers.
  */
 export const KeepOpenOnSelect: Story = {
+  parameters: { chromatic: { disableSnapshot: true } },
   name: "Keep open on select (multi-select)",
   args: {
     position: "bottom-start",

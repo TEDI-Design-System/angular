@@ -38,6 +38,10 @@ import { IconComponent } from "../../base/icon/icon.component";
 import { TextComponent } from "../../base/text/text.component";
 import { SpinnerComponent } from "../../loader/spinner/spinner.component";
 import { FIELD_OVERLAY_GAP } from "../form-field/field-overlay";
+import {
+  controlDescribedBy,
+  TEDI_DESCRIBABLE_CONTROL,
+} from "../form-field/control-described-by";
 import { TediTranslationService } from "../../../services/translation/translation.service";
 import { ComponentInputs } from "../../../types/inputs.type";
 import { getFocusableElements } from "../../../utils/elements.util";
@@ -130,12 +134,16 @@ const SEARCH_OVERLAY_POSITIONS: ConnectedPosition[] = [
       useExisting: forwardRef(() => SearchComponent),
       multi: true,
     },
+    {
+      provide: TEDI_DESCRIBABLE_CONTROL,
+      useExisting: forwardRef(() => SearchComponent),
+    },
   ],
   host: {
     role: "search",
     class: "tedi-search",
     "(focusout)": "onFocusOut($event)",
-    "[attr.aria-label]": "searchAriaLabel()",
+    "[attr.aria-label]": "ariaLabel() || null",
     "[style.--tedi-search-field-height]": "fieldHeight()",
     "[class.tedi-search--button-icon-only]": "!!button() && !button()?.text",
     "[class.tedi-search--has-button]": "!!button()",
@@ -147,9 +155,14 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
    */
   inputId = input.required<string>();
   /**
-   * Visible label text. When omitted, provide `ariaLabel` for accessibility.
+   * Label of the search field. Always set it; use `hideLabel` when it must not be visible.
    */
   label = input<string>();
+  /**
+   * Hides the label visually while keeping it as the field's name.
+   * @default false
+   */
+  hideLabel = input(false, { transform: booleanAttribute });
   /**
    * Value of the search input. Supports two-way binding and reactive forms.
    */
@@ -193,8 +206,8 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
    */
   feedbackText = input<ComponentInputs<FeedbackTextComponent>>();
   /**
-   * Accessible name for the search region. Falls back to `label`, then
-   * `placeholder`, then the translated "search" label.
+   * Accessible name for the search landmark. Unnamed by default; set it when the
+   * page has more than one search. It does not name the field.
    */
   ariaLabel = input<string>();
   /**
@@ -274,6 +287,7 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
     read: ElementRef<HTMLInputElement>,
   });
   private readonly connectedOverlay = viewChild(CdkConnectedOverlay);
+  private readonly formField = viewChild(FormFieldComponent);
   private readonly suggestionRows = viewChildren(SearchSuggestionComponent);
 
   private readonly formDisabled = signal(false);
@@ -339,21 +353,19 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
 
   readonly feedbackId = computed(() => `${this.inputId()}-feedback`);
 
-  readonly searchAriaLabel = computed(
-    () =>
-      this.ariaLabel() ||
-      this.label() ||
-      this.placeholder() ||
-      this.translationService.translate("search"),
-  );
+  /** Host and external `aria-describedby` ids, forwarded to the inner form field. */
+  readonly describedBy = controlDescribedBy();
 
-  /**
-   * Accessible name for the input itself. A visible `label` already names it
-   * via `for`/`id`, so the attribute is only emitted when there is none —
-   * otherwise `aria-label` would silently override the visible text.
-   */
+  /** Links external description ids, such as an app's own error message, to the input. */
+  setDescribedBy(ids: string[]): void {
+    this.describedBy.set(ids);
+  }
+
+  /** Only without a `label`, which would otherwise be overridden. */
   readonly inputAriaLabel = computed(() =>
-    this.label() ? null : this.searchAriaLabel(),
+    this.label()
+      ? null
+      : this.placeholder() || this.translationService.translate("search"),
   );
 
   /**
@@ -463,6 +475,13 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
     effect(() => {
       this.resolvedSuggestions();
       untracked(() => this.resetActiveOption());
+    });
+
+    effect(() => {
+      const ids = this.describedBy.attribute();
+      this.formField()?.setDescribedBy(
+        ids ? ids.split(/\s+/).filter(Boolean) : [],
+      );
     });
 
     inject(DestroyRef).onDestroy(() => this.cleanupScrollListener());
