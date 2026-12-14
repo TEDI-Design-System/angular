@@ -1,3 +1,10 @@
+# [10.1.0-rc.5](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.4...angular-10.1.0-rc.5) (2026-12-14)
+
+
+### Features
+
+* **spinner:** support all figma sizes [#884](https://github.com/TEDI-Design-System/angular/issues/884) ([#989](https://github.com/TEDI-Design-System/angular/issues/989)) ([41439b1](https://github.com/TEDI-Design-System/angular/commit/41439b10d337666b248340205816f1ffcdecc5bd))
+
 # [10.1.0-rc.4](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.3...angular-10.1.0-rc.4) (2026-12-10)
 
 
