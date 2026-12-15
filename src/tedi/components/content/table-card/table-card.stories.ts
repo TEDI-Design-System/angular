@@ -378,12 +378,6 @@ export const SimpleCard: Story = {
   }),
 };
 
-/**
- * Use `tedi-table-card-actions` for footer buttons and `selectable` for a checkbox
- * in the header. Row values can also contain interactive content, such as the
- * location dropdown shown here. `tedi-table-card-stack` joins the selectable
- * cards into one outlined block.
- */
 type BookingDraft = {
   dateRange: { from: Date; to?: Date };
   time: string;
@@ -397,6 +391,12 @@ type BookingHost = {
   editing: boolean;
 };
 
+/**
+ * Use `tedi-table-card-actions` for footer buttons and `selectable` for a checkbox
+ * in the header. Row values can also contain interactive content, such as the
+ * location dropdown shown here. `tedi-table-card-stack` joins the selectable
+ * cards into one outlined block.
+ */
 export const WithActions: Story = {
   render: () => ({
     props: {
