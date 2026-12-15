@@ -1,3 +1,10 @@
+# [10.1.0-rc.12](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.11...angular-10.1.0-rc.12) (2026-12-15)
+
+
+### Features
+
+* **filter:** add maxHeight input [#954](https://github.com/TEDI-Design-System/angular/issues/954) ([#982](https://github.com/TEDI-Design-System/angular/issues/982)) ([d4dae59](https://github.com/TEDI-Design-System/angular/commit/d4dae5956f0d16762ed5f5dae41083e3270a65b3))
+
 # [10.1.0-rc.11](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.10...angular-10.1.0-rc.11) (2026-12-15)
 
 
