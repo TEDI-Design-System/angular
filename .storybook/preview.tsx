@@ -52,8 +52,34 @@ const provideToolbarTheme = () =>
     inject(DestroyRef).onDestroy(() => themeServices.delete(service));
   });
 
+const THEME_PREFIX = "tedi-theme--";
+
+// A story shown in a frame inside another story page (docs `inline: false`, a framed story) has no
+// toolbar of its own, so it follows the theme of the page around it.
+const outerThemeRoot = ((): HTMLElement | null => {
+  try {
+    const outer = window.parent === window ? null : window.parent.document;
+
+    return outer?.getElementById("storybook-root")
+      ? outer.documentElement
+      : null;
+  } catch {
+    return null;
+  }
+})();
+
+const readTheme = (root: HTMLElement): Theme | undefined =>
+  Array.from(root.classList)
+    .find((cls) => cls.startsWith(THEME_PREFIX))
+    ?.slice(THEME_PREFIX.length);
+
+let followsOuterTheme = false;
+
 const themeDecorator = (storyFn: any, context: StoryContext) => {
-  const theme = (context.globals["theme"] as Theme) ?? "default";
+  const theme =
+    (outerThemeRoot && readTheme(outerThemeRoot)) ??
+    (context.globals["theme"] as Theme) ??
+    "default";
 
   const applyTheme = (newTheme: Theme) => {
     const html = document.documentElement;
@@ -69,10 +95,24 @@ const themeDecorator = (storyFn: any, context: StoryContext) => {
     }
   };
 
-  applyTheme(theme);
-  // A service created after this starts from the cookie; the ones already running are set here.
-  document.cookie = `${THEME_COOKIE_NAME}=${encodeURIComponent(theme)}; path=/`;
-  themeServices.forEach((service) => service.theme.set(theme));
+  const setTheme = (next: Theme) => {
+    applyTheme(next);
+    // A service created after this starts from the cookie; the ones already running are set here.
+    document.cookie = `${THEME_COOKIE_NAME}=${encodeURIComponent(next)}; path=/`;
+    themeServices.forEach((service) => service.theme.set(next));
+  };
+
+  setTheme(theme);
+
+  if (outerThemeRoot && !followsOuterTheme) {
+    const outer = outerThemeRoot;
+
+    followsOuterTheme = true;
+    new MutationObserver(() => setTheme(readTheme(outer) ?? "default")).observe(
+      outer,
+      { attributes: true, attributeFilter: ["class"] },
+    );
+  }
 
   const story = storyFn();
   return story;
