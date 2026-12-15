@@ -312,6 +312,22 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
 - **The footer item's `caret` is visual only.** On a menu or popover trigger, `aria-haspopup` and
   `aria-expanded` still have to come from that trigger.
 - **The mobile nav has no secondary sidenav**, and subitems (2nd and 3rd level) have no icon.
+- **The top nav is elements, not lists:** `tedi-top-nav` > `tedi-top-nav-item` or
+  `tedi-top-nav-separator`, and for a submenu `tedi-top-nav-item` > `tedi-top-nav-group` >
+  `tedi-top-nav-subitem`. An item with groups is a button that opens them, and its `href` / `route`
+  are not used.
+- **`tedi-top-nav` renders its parts itself, so their host elements are not in the DOM.** A
+  `class`, `id`, directive or native `(click)` on `tedi-top-nav-item`, `tedi-top-nav-group` or
+  `tedi-top-nav-subitem` does nothing. Use `(clicked)` on an item or subitem; one with no `href` or
+  `route` (and no groups) renders as a button for it.
+- **Below `mobileBreakpoint` the top nav is the sidenav's mobile menu**, built from the same items;
+  separators are left out, and so is `iconRight` on an item with groups. It opens from a `button[tedi-sidenav-toggle]` you place
+  in the page header, and renders its own `tedi-sidenav-overlay`. Use either a top nav or a sidenav
+  on a page, not both: they share the root `SideNavService`.
+- **Content before or after a top nav item's label** is an element marked `tediTopNavItemStart` or
+  `tediTopNavItemEnd` inside the item, e.g. a `tedi-tag` or `tedi-status-badge`.
+- **A `selected` top nav item with groups starts with its submenu open.** There is no separate
+  "current section" state for it.
 
 ### File upload
 
