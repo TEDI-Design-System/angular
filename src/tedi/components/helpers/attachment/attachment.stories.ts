@@ -143,7 +143,7 @@ const action = (icon: string, label: string, size?: "small") => `
         <tedi-icon name="${icon}" [size]="18" />
       </button>
     </tedi-tooltip-trigger>
-    <tedi-tooltip-content>${label}</tedi-tooltip-content>
+    <tedi-tooltip-content [ariaHidden]="true">${label}</tedi-tooltip-content>
   </tedi-tooltip>
 `;
 
@@ -333,7 +333,7 @@ const VERTICAL_TEMPLATE = `
                   </tedi-dropdown-content>
                 </tedi-dropdown>
               </tedi-tooltip-trigger>
-              <tedi-tooltip-content>Rohkem valikuid</tedi-tooltip-content>
+              <tedi-tooltip-content [ariaHidden]="true">Rohkem valikuid</tedi-tooltip-content>
             </tedi-tooltip>
           </tedi-attachment-actions>
         </tedi-attachment>

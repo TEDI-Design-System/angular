@@ -4,9 +4,13 @@ import { TooltipComponent } from "../tooltip.component";
 import { Component, signal, viewChild } from "@angular/core";
 import { Renderer2 } from "@angular/core";
 import { provideRouter, RouterLink } from "@angular/router";
+import { ButtonComponent } from "../../../buttons/button/button.component";
+import { TediTranslationService } from "../../../../services/translation/translation.service";
+import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../../tokens/translation.token";
 
 class MockTooltipComponent {
   descriptionId = "mock-tooltip-id";
+  isVisualOnly = signal(false);
   isContentHovered = jest.fn(() => false);
   timeoutDelay = jest.fn(() => 100);
   hideTimeout?: ReturnType<typeof setTimeout>;
@@ -359,6 +363,41 @@ describe("TooltipTriggerComponent", () => {
       expect(btn.getAttribute("aria-describedby")).toBe("mock-tooltip-id");
     });
 
+    it("should keep existing aria-describedby ids", () => {
+      hostEl.innerHTML = `<button aria-describedby="hint">Click me</button>`;
+      const btn = hostEl.querySelector("button")!;
+      component.ngAfterViewChecked();
+      fixture.detectChanges();
+
+      expect(btn.getAttribute("aria-describedby")).toBe("hint mock-tooltip-id");
+    });
+
+    it("should not describe the element when the tooltip is aria-hidden", () => {
+      const tooltip = TestBed.inject(
+        TooltipComponent,
+      ) as unknown as MockTooltipComponent;
+      tooltip.isVisualOnly.set(true);
+      hostEl.innerHTML = `<button aria-describedby="hint">Click me</button>`;
+      const btn = hostEl.querySelector("button")!;
+      component.ngAfterViewChecked();
+      fixture.detectChanges();
+
+      expect(btn.getAttribute("aria-describedby")).toBe("hint");
+    });
+
+    it("should remove its id from a whitespace-separated aria-describedby list", () => {
+      const tooltip = TestBed.inject(
+        TooltipComponent,
+      ) as unknown as MockTooltipComponent;
+      tooltip.isVisualOnly.set(true);
+      hostEl.innerHTML = `<button aria-describedby="hint\tmock-tooltip-id">Click me</button>`;
+      const btn = hostEl.querySelector("button")!;
+      component.ngAfterViewChecked();
+      fixture.detectChanges();
+
+      expect(btn.getAttribute("aria-describedby")).toBe("hint");
+    });
+
     it("should resolve the first focusable descendant when the child is a non-focusable wrapper", () => {
       hostEl.innerHTML = `<div class="wrapper"><button>Inner</button></div>`;
       const wrapper = hostEl.querySelector(".wrapper")!;
@@ -456,5 +495,76 @@ describe("TooltipTriggerComponent with a RouterLink child", () => {
     expect(anchor.classList.contains("tedi-tooltip-trigger--focus")).toBe(
       false,
     );
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [TooltipTriggerComponent, ButtonComponent],
+  template: `
+    <tedi-tooltip-trigger>
+      <button [attr.aria-describedby]="describedBy()">Bound</button>
+    </tedi-tooltip-trigger>
+    <tedi-tooltip-trigger>
+      <a tedi-button href="/next" [loading]="loading()">Link</a>
+    </tedi-tooltip-trigger>
+  `,
+})
+class BoundTriggerHost {
+  describedBy = signal("hint");
+  loading = signal(false);
+}
+
+describe("TooltipTriggerComponent with bound children", () => {
+  let fixture: ComponentFixture<BoundTriggerHost>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [BoundTriggerHost],
+      providers: [
+        { provide: TooltipComponent, useClass: MockTooltipComponent },
+        {
+          provide: TediTranslationService,
+          useValue: { translate: (key: string) => key },
+        },
+        { provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" },
+      ],
+    });
+
+    fixture = TestBed.createComponent(BoundTriggerHost);
+    fixture.detectChanges();
+  });
+
+  it("keeps its id when a bound aria-describedby changes", () => {
+    const button = fixture.nativeElement.querySelector("button");
+    expect(button.getAttribute("aria-describedby")).toBe(
+      "hint mock-tooltip-id",
+    );
+
+    fixture.componentInstance.describedBy.set("other");
+    fixture.detectChanges();
+
+    expect(button.getAttribute("aria-describedby")).toBe(
+      "other mock-tooltip-id",
+    );
+  });
+
+  it("keeps a loading tedi-button link a link", () => {
+    const link = fixture.nativeElement.querySelector("a");
+
+    fixture.componentInstance.loading.set(true);
+    fixture.detectChanges();
+    fixture.detectChanges();
+
+    expect(link.hasAttribute("href")).toBe(false);
+    expect(link.getAttribute("role")).toBe("link");
+
+    fixture.componentInstance.loading.set(false);
+    fixture.detectChanges();
+    fixture.detectChanges();
+
+    expect(link.getAttribute("href")).toBe("/next");
+    expect(link.hasAttribute("role")).toBe(false);
+    expect(link.classList).not.toContain("tedi-tooltip-trigger--focus");
   });
 });

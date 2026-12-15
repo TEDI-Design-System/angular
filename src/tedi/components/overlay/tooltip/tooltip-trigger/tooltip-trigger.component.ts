@@ -210,13 +210,25 @@ export class TooltipTriggerComponent implements AfterViewChecked {
   }
 
   private setInteractiveElement(element: HTMLElement): void {
-    if (this.interactiveElement === element) return;
-    this.renderer.setAttribute(
-      element,
-      "aria-describedby",
-      this.tooltip.descriptionId,
-    );
     this.interactiveElement = element;
+
+    // Only this tooltip's id is toggled: the element may have other descriptions
+    // (e.g. a loading button's).
+    const id = this.tooltip.descriptionId;
+    const visualOnly = this.tooltip.isVisualOnly();
+    const ids = (element.getAttribute("aria-describedby") ?? "")
+      .split(/\s+/)
+      .filter(Boolean);
+    if (ids.includes(id) !== visualOnly) return;
+
+    const next = visualOnly
+      ? ids.filter((other) => other !== id)
+      : [...ids, id];
+    if (next.length) {
+      this.renderer.setAttribute(element, "aria-describedby", next.join(" "));
+    } else {
+      this.renderer.removeAttribute(element, "aria-describedby");
+    }
   }
 
   /**
