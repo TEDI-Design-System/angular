@@ -194,7 +194,10 @@ export class TooltipTriggerComponent implements AfterViewChecked {
       // An anchor whose href arrived after an earlier check, e.g. a late [routerLink].
       this.renderer.removeClass(interactive, "tedi-tooltip-trigger--focus");
       if (this.fallbackRoleElement === interactive) {
-        this.renderer.removeAttribute(interactive, "role");
+        // The consumer may have bound their own role since the fallback was added.
+        if (interactive.getAttribute("role") === "button") {
+          this.renderer.removeAttribute(interactive, "role");
+        }
         this.fallbackRoleElement = null;
       }
     }

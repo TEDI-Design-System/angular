@@ -434,6 +434,18 @@ describe("TooltipTriggerComponent with a RouterLink child", () => {
     );
   });
 
+  it("should keep a role the consumer set after the fallback was added", () => {
+    render(null);
+    expect(anchor.getAttribute("role")).toBe("button");
+
+    fixture.componentInstance.role.set("menuitem");
+    fixture.detectChanges();
+    fixture.componentInstance.link.set("/details");
+    fixture.detectChanges();
+
+    expect(anchor.getAttribute("role")).toBe("menuitem");
+  });
+
   it("should keep a consumer-set role once the href arrives", () => {
     render(null, "menuitem");
 
