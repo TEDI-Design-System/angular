@@ -1,3 +1,15 @@
+# [10.1.0-rc.11](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.10...angular-10.1.0-rc.11) (2026-12-15)
+
+
+### Bug Fixes
+
+* **scroll-fade:** emit scrolledToTop and scrolledToBottom only when an edge is reached [#933](https://github.com/TEDI-Design-System/angular/issues/933) ([#978](https://github.com/TEDI-Design-System/angular/issues/978)) ([690e689](https://github.com/TEDI-Design-System/angular/commit/690e68952f3bc557124dfe761619d5d5befec76e))
+
+
+### Features
+
+* **collapse,footer:** support heading levels and place mobile footer toggles inside section headings [#941](https://github.com/TEDI-Design-System/angular/issues/941) ([#961](https://github.com/TEDI-Design-System/angular/issues/961)) ([9ef6578](https://github.com/TEDI-Design-System/angular/commit/9ef6578e9941c4a33f0a49868bb4491e33a27bcf))
+
 # [10.1.0-rc.10](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.9...angular-10.1.0-rc.10) (2026-12-15)
 
 
