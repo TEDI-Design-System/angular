@@ -16,15 +16,19 @@
   --_sidenav-icons-only-width: 4rem;
   --_sidenav-transition-duration: 300ms;
 
-  // The focus ring is drawn inside the element: the items fill the nav's width and sit against
-  // each other, so a ring outside them would be clipped and would cover their neighbours.
+  // TODO(core#189): --general-effect-colors-focus-inset-outer-shadow and -inner-shadow, and
+  // --navigation-vertical-item-primary-border-focus, once core has them.
+  // The ring is drawn inside the item: items fill the width of the nav and of the secondary
+  // sidenav, which clip anything drawn outside them.
   --_sidenav-focus-ring-inset:
     inset 0 0 0 2px var(--general-effect-colors-focus-outset-outer-shadow),
-    inset 0 0 0 3px var(--general-effect-colors-focus-outset-inner-shadow);
+    inset 0 0 0 4px var(--general-effect-colors-focus-outset-inner-shadow);
 
   // A single line, for the link and the arrow button of a parent with its own page.
   --_sidenav-focus-ring-link: inset 0 0 0 var(--tedi-borders-02)
     var(--navigation-vertical-item-text-focus);
+  --_sidenav-focus-ring-link-secondary: inset 0 0 0 var(--tedi-borders-02)
+    var(--general-effect-colors-focus-outset-outer-shadow);
 
   @media (prefers-reduced-motion: reduce) {
     --_sidenav-transition-duration: 0ms;
@@ -622,8 +626,7 @@
             }
 
             &:focus-visible {
-              box-shadow: inset 0 0 0 var(--tedi-borders-02)
-                var(--general-effect-colors-focus-outset-outer-shadow);
+              box-shadow: var(--_sidenav-focus-ring-link-secondary);
             }
           }
 
@@ -632,8 +635,7 @@
             margin-right: 0;
 
             &:focus-visible {
-              box-shadow: inset 0 0 0 var(--tedi-borders-02)
-                var(--general-effect-colors-focus-outset-outer-shadow);
+              box-shadow: var(--_sidenav-focus-ring-link-secondary);
             }
           }
 
@@ -696,8 +698,7 @@
         }
 
         &:focus-visible {
-          box-shadow: inset 0 0 0 var(--tedi-borders-02)
-            var(--general-effect-colors-focus-outset-outer-shadow);
+          box-shadow: var(--_sidenav-focus-ring-link-secondary);
         }
       }
     }

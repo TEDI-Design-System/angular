@@ -747,16 +747,45 @@ const footerUserMenuCollapsible = `
 
 // The property and state tables show the desktop nav. Below "lg", where the nav is the mobile
 // one by default, a note replaces them: a desktop nav squeezed onto a small screen would take the
-// mobile menu's token values and show a state that does not exist in the product.
+// mobile menu's token values and show a state that does not exist in the product. A story with
+// mobile examples of its own passes them as `mobileContent`, shown there in place of the note.
 const desktopOnly = (
   content: string,
   note = "This story shows the desktop side navigation. Open it on a screen at least 62rem wide (992px at a 16px base font size).",
   fullscreen = false,
+  mobileContent = "",
 ) => `
   <style>
-    .tedi-sidenav-desktop-only__note {
+    .tedi-sidenav-desktop-only__note,
+    .tedi-sidenav-mobile-only {
       display: none;
+    }
+
+    .tedi-sidenav-desktop-only__note {
       margin-bottom: var(--layout-grid-gutters-16);
+    }
+
+    .tedi-sidenav-mobile-only,
+    .tedi-sidenav-mobile-only__example {
+      flex-direction: column;
+      gap: var(--layout-grid-gutters-08);
+      align-items: flex-start;
+    }
+
+    .tedi-sidenav-mobile-only {
+      gap: var(--layout-grid-gutters-24);
+    }
+
+    .tedi-sidenav-mobile-only__example {
+      display: flex;
+      align-self: stretch;
+    }
+
+    .tedi-sidenav-mobile-only .tedi-sidenav.tedi-sidenav--mobile {
+      position: static;
+      display: flex;
+      width: 100%;
+      min-height: auto;
     }
 
     .tedi-sidenav-desktop-only__note--padded {
@@ -768,13 +797,29 @@ const desktopOnly = (
         display: block;
       }
 
+      .tedi-sidenav-mobile-only {
+        display: flex;
+      }
+
       .tedi-sidenav-desktop-only {
         display: none;
       }
     }
   </style>
-  <p tedi-text color="secondary" class="tedi-sidenav-desktop-only__note${fullscreen ? " tedi-sidenav-desktop-only__note--padded" : ""}">${note}</p>
+  ${
+    mobileContent
+      ? `<div class="tedi-sidenav-mobile-only">${mobileContent}</div>`
+      : `<p tedi-text color="secondary" class="tedi-sidenav-desktop-only__note${fullscreen ? " tedi-sidenav-desktop-only__note--padded" : ""}">${note}</p>`
+  }
   <div class="tedi-sidenav-desktop-only">${content}</div>
+`;
+
+// An example of a story that also works on a small screen: its name above the mobile nav.
+const mobileExample = (label: string, nav: string) => `
+  <div class="tedi-sidenav-mobile-only__example">
+    <tedi-tag type="secondary">${label}</tedi-tag>
+    ${nav}
+  </div>
 `;
 
 const variationStyles = `
@@ -1539,11 +1584,30 @@ export const Header: StoryObj<SideNavStoryArgs> = {
         headerInputs,
       );
 
+    const mobileHeaderNav = (
+      label: string,
+      header: string,
+      headerInputs = "",
+    ) =>
+      mobileExample(
+        label,
+        `
+      <div tedi-sidenav-story-mobile class="tedi-sidenav-mobile-only__example">
+        <nav tedi-sidenav ariaLabel="Main navigation, ${label}, mobile">
+          <div tedi-sidenav-header ${headerInputs}>${header}</div>
+          <ul tedi-sidenav-list>
+            ${shortLabelItems}
+          </ul>
+        </nav>
+      </div>`,
+      );
+
     return {
       props: args,
       template: `
       ${variationStyles}
-      ${desktopOnly(`
+      ${desktopOnly(
+        `
       <div class="tedi-sidenav-variations">
         ${headerNav("Logo", headerLogo, '[separator]="headerSeparator"')}
         ${headerNav("Logo and slot", headerLogo + headerSlot)}
@@ -1552,7 +1616,16 @@ export const Header: StoryObj<SideNavStoryArgs> = {
         ${headerNav("Separator = True", headerLogo)}
         ${headerNav("Separator = False", headerLogo, '[separator]="false"')}
       </div>
-      `)}
+      `,
+        undefined,
+        false,
+        `
+        ${mobileHeaderNav("Logo", headerLogo, '[separator]="headerSeparator"')}
+        ${mobileHeaderNav("Logo and slot", headerLogo + headerSlot)}
+        ${mobileHeaderNav("Separator = True", headerLogo)}
+        ${mobileHeaderNav("Separator = False", headerLogo, '[separator]="false"')}
+      `,
+      )}
     `,
     };
   },
@@ -1650,14 +1723,18 @@ const footerExamples: FooterExample[] = [
   },
 ];
 
-const footerNav = (example: FooterExample, mobile: boolean) => {
+const footerNav = (
+  example: FooterExample,
+  mobile: boolean,
+  stacked = false,
+) => {
   const desktopInputs = `[collapsible]="true" [divided]="false" density="${example.compact ? "compact" : "medium"}"`;
 
   return `
-  <div ${mobile ? "tedi-sidenav-story-mobile" : "tedi-sidenav-story-scope"} class="tedi-sidenav-table__cell">
+  <div ${mobile ? "tedi-sidenav-story-mobile" : "tedi-sidenav-story-scope"} class="${stacked ? "tedi-sidenav-mobile-only__example" : "tedi-sidenav-table__cell"}">
     <nav
       tedi-sidenav
-      ariaLabel="Main navigation, ${example.label}, ${mobile ? "mobile" : "desktop"}"
+      ariaLabel="Main navigation, ${example.label}, ${mobile ? "mobile" : "desktop"}${stacked ? ", small screen" : ""}"
       ${mobile ? (example.compact ? '[divided]="false"' : "") : desktopInputs}
     >
       <div tedi-sidenav-header>${headerLogo}</div>
@@ -1705,7 +1782,13 @@ export const Footer: StoryObj<SideNavComponent> = {
           .join("")}
       </div>
       `,
-        "These examples are shown side by side. Open this story on a screen at least 62rem wide (992px at a 16px base font size).",
+        undefined,
+        false,
+        footerExamples
+          .map((example) =>
+            mobileExample(example.label, footerNav(example, true, true)),
+          )
+          .join(""),
       )}
     `,
   }),
@@ -1786,11 +1869,26 @@ export const HasGroups: StoryObj<SideNavComponent> = {
  * `showMobileHeadingIcon` adds the item's icon to that heading, or to the item's link when it has
  * its own page and leads the view. The mobile menus are laid out in place: without the icon on
  * the left and with it on the right. Open "Tervise ajalugu" on each to compare. It is a group
- * title in the first table and has its own page in the second.
+ * title in the first table and has its own page in the second. On a small screen the four menus
+ * are one below the other.
  */
 export const MobileHeadingIcon: StoryObj<SideNavComponent> = {
   name: "Mobile heading icon",
   render: () => {
+    const nav = (
+      parent: string,
+      showIcon: boolean,
+      parentLink: boolean,
+      stacked = false,
+    ) => `
+          <nav tedi-sidenav ariaLabel="${parent}, ${showIcon ? "with icon" : "without icon"}${stacked ? ", small screen" : ""}" [showMobileHeadingIcon]="${showIcon}">
+            <ul tedi-sidenav-list>
+              <li tedi-sidenav-item icon="dashboard" href="#">Minu töölaud</li>
+              ${healthHistory.replace("$LINK", parentLink ? ' href="#"' : "")}
+              <li tedi-sidenav-item icon="dentistry" href="#">Hammaste tervis</li>
+            </ul>
+          </nav>`;
+
     const mobileNav = (
       parent: string,
       showIcon: boolean,
@@ -1799,15 +1897,22 @@ export const MobileHeadingIcon: StoryObj<SideNavComponent> = {
       <div tedi-sidenav-story-mobile class="tedi-sidenav-variations__cell tedi-sidenav-mobile-demo">
         <div class="tedi-sidenav-variations__label">${showIcon ? "With icon" : "Without icon"}</div>
         <div class="tedi-sidenav-variations__body">
-          <nav tedi-sidenav ariaLabel="${parent}, ${showIcon ? "with icon" : "without icon"}" [showMobileHeadingIcon]="${showIcon}">
-            <ul tedi-sidenav-list>
-              <li tedi-sidenav-item icon="dashboard" href="#">Minu töölaud</li>
-              ${healthHistory.replace("$LINK", parentLink ? ' href="#"' : "")}
-              <li tedi-sidenav-item icon="dentistry" href="#">Hammaste tervis</li>
-            </ul>
-          </nav>
+          ${nav(parent, showIcon, parentLink)}
         </div>
       </div>`;
+
+    // On a small screen: the same four menus, one below the other.
+    const stackedNav = (
+      parent: string,
+      showIcon: boolean,
+      parentLink: boolean,
+    ) =>
+      mobileExample(
+        `${parent}, ${showIcon ? "with icon" : "without icon"}`,
+        `<div tedi-sidenav-story-mobile class="tedi-sidenav-mobile-only__example tedi-sidenav-mobile-demo">
+          ${nav(parent, showIcon, parentLink, true)}
+        </div>`,
+      );
 
     // One table per parent type: `showMobileHeadingIcon` off on the left, on on the right.
     const mobileTable = (parent: string, parentLink: boolean) => `
@@ -1836,13 +1941,25 @@ export const MobileHeadingIcon: StoryObj<SideNavComponent> = {
             max-width: 100%;
             min-height: 16rem;
           }
+
+          .tedi-sidenav-mobile-only .tedi-sidenav-mobile-demo .tedi-sidenav.tedi-sidenav--mobile {
+            width: 100%;
+            min-height: 16rem;
+          }
         </style>
         ${desktopOnly(
           `
         ${mobileTable("Parent is a group title", false)}
         ${mobileTable("Parent has its own page", true)}
           `,
-          "These examples are shown side by side. Open this story on a screen at least 62rem wide (992px at a 16px base font size).",
+          undefined,
+          false,
+          `
+          ${stackedNav("Parent is a group title", false, false)}
+          ${stackedNav("Parent is a group title", true, false)}
+          ${stackedNav("Parent has its own page", false, true)}
+          ${stackedNav("Parent has its own page", true, true)}
+          `,
         )}
       `,
     };
