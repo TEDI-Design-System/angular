@@ -28,11 +28,9 @@ const countBy = <T>(items: T[]): Map<T, number> => {
 const detailKeyOf = (file: UploadTrackedFile): string =>
   `${file.name}/${file.size}/${file.lastModified}`;
 
-// A file is followed by its id. Without one it is followed by its name, so a
-// copy still counts as the same file, unless files share the name: those are
-// told apart by size and mtime, or else followed as objects. Never by their
-// order, which a removal would shift.
-const uploadKeysOf = (files: UploadTrackedFile[]): unknown[] => {
+// Without an id, a file is tracked by its name and by name, size and mtime,
+// whichever are unique, so removing a namesake doesn't lose it.
+const uploadKeysOf = (files: UploadTrackedFile[]): unknown[][] => {
   const named = files.filter(
     (file) => file.id === undefined && file.name !== undefined,
   );
@@ -40,11 +38,14 @@ const uploadKeysOf = (files: UploadTrackedFile[]): unknown[] => {
   const details = countBy(named.map(detailKeyOf));
 
   return files.map((file) => {
-    if (file.id !== undefined) return file.id;
-    if (file.name === undefined) return file;
-    if (names.get(file.name) === 1) return file.name;
+    if (file.id !== undefined) return [file.id];
+    if (file.name === undefined) return [file];
 
-    return details.get(detailKeyOf(file)) === 1 ? detailKeyOf(file) : file;
+    const keys: unknown[] = [];
+    if (details.get(detailKeyOf(file)) === 1) keys.push(detailKeyOf(file));
+    if (names.get(file.name) === 1) keys.push(file.name);
+
+    return keys.length ? keys : [file];
   });
 };
 
@@ -83,10 +84,11 @@ export function uploadResultsMessage(
   const keys = uploadKeysOf(files);
 
   for (const [index, file] of files.entries()) {
-    const key = keys[index];
+    const fileKeys = keys[index];
     const now = uploadStateOf(file);
     const quoted = `'${file.name ?? ""}'`;
-    const change = uploadChange(seen.get(key), now);
+    const before = fileKeys.map((key) => seen.get(key)).find(Boolean);
+    const change = uploadChange(before, now);
 
     if (change === "failed") {
       failed.push(
@@ -101,7 +103,7 @@ export function uploadResultsMessage(
       uploaded.push(quoted);
     }
 
-    next.set(key, now);
+    fileKeys.forEach((key) => next.set(key, now));
   }
 
   seen.clear();

@@ -18,6 +18,8 @@ import { FileDropzoneFileDirective } from "./file-dropzone-file.directive";
 import { FileDropzoneFile } from "./file-dropzone.types";
 import { formatFileSize } from "../../../utils/file.util";
 import {
+  ExampleCardComponent,
+  ExampleStepsComponent,
   FieldWidthComponent,
   PropertyTableComponent,
 } from "../../../../../.storybook/story-property-table";
@@ -36,6 +38,7 @@ import { TooltipTriggerComponent } from "../../overlay/tooltip/tooltip-trigger/t
 import { TooltipContentComponent } from "../../overlay/tooltip/tooltip-content/tooltip-content.component";
 import { TagComponent } from "../../tags/tag/tag.component";
 import { VerticalSpacingDirective } from "../../../directives/vertical-spacing/vertical-spacing.directive";
+import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
 import { FormFieldComponent } from "../form-field/form-field.component";
 import { SelectComponent } from "../select/select.component";
 import { TextareaComponent } from "../textarea/textarea.component";
@@ -56,37 +59,22 @@ const STATES = [
   { id: "Disabled", label: "Disabled", disabled: true },
 ];
 
-const UPLOAD_FLOW: {
-  label: string;
-  examples: { dropOver?: boolean; files: FileDropzoneFile[] }[];
-}[] = [
-  { label: "Default", examples: [{ files: [] }] },
-  { label: "Adding files", examples: [{ dropOver: true, files: [] }] },
-  {
-    label: "Files added",
-    examples: [
-      {
-        files: [
-          { id: "1", name: "Kodukülastusakt_Triin.pdf" },
-          { id: "2", name: "Kodukülastusakt_Triin_2.pdf" },
-        ],
-      },
-      {
-        files: [
-          {
-            id: "1",
-            name: "Kodukülastusakt_Triin.pdf",
-            isValid: false,
-            error: "Failiformaat ei ole lubatud",
-          },
-          { id: "2", name: "Kodukülastusakt_Triin_2.pdf" },
-          { id: "3", name: "Kodukülastusakt_Triin_3.pdf" },
-          { id: "4", name: "Kodukülastusakt_Triin.png" },
-        ],
-      },
-    ],
-  },
-];
+const FLOW_FILE: FileDropzoneFile = {
+  id: "1",
+  name: "Kodukülastusakt_Triin.pdf",
+  size: 943_718,
+};
+
+const UPLOAD_FLOW = {
+  uploading: [
+    FLOW_FILE,
+    { id: "2", name: "esitlus.mp4", size: 140_000_000, isLoading: true },
+  ] as FileDropzoneFile[],
+  added: [
+    FLOW_FILE,
+    { id: "2", name: "Kodukülastusakt_Triin_2.pdf", size: 1_258_291 },
+  ] as FileDropzoneFile[],
+};
 
 /**
  * `drop-over` is live drag state, not an input — the showcase row has to raise a
@@ -175,6 +163,9 @@ export default {
         StoryDropOverDirective,
         StoryRejectedDropDirective,
         PropertyTableComponent,
+        ExampleCardComponent,
+        ExampleStepsComponent,
+        FeedbackTextComponent,
         FieldWidthComponent,
         FormFieldComponent,
         SelectComponent,
@@ -694,35 +685,205 @@ export const UploadFlow: Story = {
         language: "html",
         code: `<tedi-file-dropzone name="files" multiple [maxSize]="30 * 1024 ** 2" />
 
-<!-- Files added: a rejected file stays listed with its reason (keepRejectedFiles), or is set as invalid by you -->
-<!-- files: [{ id: "1", name: "Kodukülastusakt_Triin.pdf", isValid: false, error: "Failiformaat ei ole lubatud" }, …] -->
-<tedi-file-dropzone name="files" multiple [maxSize]="30 * 1024 ** 2" [files]="files" />`,
+<!-- Uploading: set isLoading on the file and show its progress in the file template -->
+<tedi-file-dropzone name="files" multiple [maxSize]="30 * 1024 ** 2" [(files)]="files">
+  <ng-template tediFileDropzoneFile let-file let-remove="remove" let-removeLabel="removeLabel" let-removeIcon="removeIcon">
+    <tedi-attachment [name]="file.name" [fileSize]="size(file.size)">
+      @if (file.isLoading) {
+        <tedi-progress-bar [value]="progress" valuePosition="bottom" [ariaLabel]="file.name">
+          <tedi-feedback-text text="Üleslaadimine" type="hint" />
+        </tedi-progress-bar>
+      }
+      <!-- remove button in tedi-attachment-actions -->
+    </tedi-attachment>
+  </ng-template>
+</tedi-file-dropzone>`,
       },
     },
   },
   render: () => ({
-    props: { UPLOAD_FLOW, maxSize: MAX_SIZE },
+    props: { UPLOAD_FLOW, maxSize: MAX_SIZE, size: formatFileSize },
     template: `
-      <story-property-table property="Step">
-        @for (step of UPLOAD_FLOW; track step.label; let stepIndex = $index) {
-          <div class="story-property-table__value">
-            <tedi-tag type="secondary">{{ step.label }}</tedi-tag>
+      <story-example-steps>
+        <li class="story-example-steps__step">
+          <h4 tedi-text modifiers="h4" class="story-example-steps__title">1. Default</h4>
+          <div class="story-example-steps__card">
+            <story-field-width>
+              <tedi-file-dropzone inputId="flow-default" multiple [maxSize]="maxSize" />
+            </story-field-width>
           </div>
-          <div>
-            <div class="story-property-table__field" [tediVerticalSpacing]="3">
-              @for (example of step.examples; track $index) {
-                <tedi-file-dropzone
-                  [inputId]="'flow-' + stepIndex + '-' + $index"
-                  multiple
-                  [maxSize]="maxSize"
-                  [files]="example.files"
-                  [storyDropOver]="!!example.dropOver"
-                />
-              }
-            </div>
+        </li>
+        <li class="story-example-steps__step">
+          <h4 tedi-text modifiers="h4" class="story-example-steps__title">2. Drop over</h4>
+          <div class="story-example-steps__card">
+            <story-field-width>
+              <tedi-file-dropzone inputId="flow-drop-over" multiple [maxSize]="maxSize" [storyDropOver]="true" />
+            </story-field-width>
           </div>
-        }
-      </story-property-table>
+        </li>
+        <li class="story-example-steps__step">
+          <h4 tedi-text modifiers="h4" class="story-example-steps__title">3. Uploading</h4>
+          <div class="story-example-steps__card">
+            <story-field-width>
+              <tedi-file-dropzone inputId="flow-uploading" multiple [maxSize]="maxSize" [files]="UPLOAD_FLOW.uploading">
+                <ng-template tediFileDropzoneFile let-file let-remove="remove" let-removeLabel="removeLabel" let-removeIcon="removeIcon" let-disabled="disabled">
+                  <tedi-attachment [name]="file.name" [fileSize]="size(file.size)">
+                    @if (file.isLoading) {
+                      <tedi-progress-bar [value]="64" valuePosition="bottom" [ariaLabel]="file.name">
+                        <tedi-feedback-text text="Üleslaadimine" type="hint" />
+                      </tedi-progress-bar>
+                    }
+                    <tedi-attachment-actions>
+                      <tedi-tooltip>
+                        <tedi-tooltip-trigger [interactive]="false">
+                          <button tedi-button variant="neutral" [disabled]="disabled" [attr.aria-label]="removeLabel" (click)="remove()">
+                            <tedi-icon [name]="removeIcon" [size]="18" color="inherit" />
+                          </button>
+                        </tedi-tooltip-trigger>
+                        <tedi-tooltip-content>{{ removeLabel }}</tedi-tooltip-content>
+                      </tedi-tooltip>
+                    </tedi-attachment-actions>
+                  </tedi-attachment>
+                </ng-template>
+              </tedi-file-dropzone>
+            </story-field-width>
+          </div>
+        </li>
+        <li class="story-example-steps__step">
+          <h4 tedi-text modifiers="h4" class="story-example-steps__title">4. Files added</h4>
+          <div class="story-example-steps__card">
+            <story-field-width>
+              <tedi-file-dropzone inputId="flow-files-added" multiple showFileSize [maxSize]="maxSize" [files]="UPLOAD_FLOW.added" />
+            </story-field-width>
+          </div>
+        </li>
+      </story-example-steps>
+    `,
+  }),
+};
+
+/**
+ * By default a rejected file is left out, and the dropzone says why in its
+ * error. When the story opens, it adds a `.png`, which `accept` rejects.
+ */
+export const ValidationDiscardingRejectedFiles: Story = {
+  name: "Validation: discarding rejected files",
+  parameters: {
+    docs: {
+      source: {
+        language: "html",
+        code: `<tedi-file-dropzone name="files" multiple showFileSize accept=".pdf,.txt" [maxSize]="1024 ** 2" />`,
+      },
+    },
+  },
+  render: () => ({
+    props: {
+      files: [
+        FLOW_FILE,
+        { id: "2", name: "Kodukülastusakt_Triin_2.pdf", size: 1_258_291 },
+      ] as FileDropzoneFile[],
+    },
+    template: `
+      <story-example-card>
+        <story-field-width>
+          <tedi-file-dropzone
+            inputId="file-dropzone-discarding"
+            name="file-discarding"
+            multiple
+            showFileSize
+            accept=".pdf,.txt"
+            [maxSize]="1024 ** 2"
+            [files]="files"
+            storyRejectedDrop="Kodukülastusakt_Triin.png"
+          />
+        </story-field-width>
+      </story-example-card>
+    `,
+  }),
+};
+
+/**
+ * With `keepRejectedFiles`, a rejected file stays in the list with its reason,
+ * ahead of the others, until the user removes it.
+ */
+export const ValidationKeepingRejectedFiles: Story = {
+  name: "Validation: keeping rejected files",
+  parameters: {
+    docs: {
+      source: {
+        language: "html",
+        code: `<tedi-file-dropzone name="files" multiple showFileSize accept=".pdf,.txt" keepRejectedFiles />`,
+      },
+    },
+  },
+  render: () => ({
+    props: {
+      files: [
+        FLOW_FILE,
+        {
+          id: "5",
+          name: "Kodukülastusakt_Triin_4.pdf",
+          isValid: false,
+          error: "Fail on liiga suur",
+        },
+        { id: "2", name: "Kodukülastusakt_Triin_2.pdf", size: 1_258_291 },
+        { id: "3", name: "Kodukülastusakt_Triin_3.pdf", size: 943_718 },
+        {
+          id: "4",
+          name: "Kodukülastusakt_Triin.png",
+          isValid: false,
+          error: "Failiformaat ei ole lubatud",
+        },
+      ] as FileDropzoneFile[],
+    },
+    template: `
+      <story-example-card>
+        <story-field-width>
+          <tedi-file-dropzone
+            inputId="file-dropzone-keeping"
+            name="file-keeping"
+            multiple
+            showFileSize
+            accept=".pdf,.txt"
+            keepRejectedFiles
+            [files]="files"
+          />
+        </story-field-width>
+      </story-example-card>
+    `,
+  }),
+};
+
+/**
+ * Describe the validator's rule in `hint`; the dropzone shows it after the
+ * allowed types and size. When the story opens, it adds a `.png` with a space
+ * in its name, which breaks two rules.
+ */
+export const WithValidator: Story = {
+  name: "With validator",
+  render: () => ({
+    props: {
+      files: [],
+      noSpaces: (file: File) =>
+        file.name.includes(" ") ? "Failinimes ei tohi olla tühikuid" : null,
+    },
+    template: `
+      <story-example-card>
+        <story-field-width>
+          <tedi-file-dropzone
+            inputId="file-dropzone-validator"
+            name="file-validator"
+            multiple
+            keepRejectedFiles
+            accept=".pdf,.txt"
+            [maxSize]="100 * 1024"
+            [validator]="noSpaces"
+            hint="Failinimes ei tohi olla tühikuid."
+            [files]="files"
+            storyRejectedDrop="taotlus scan lk 1.png"
+          />
+        </story-field-width>
+      </story-example-card>
     `,
   }),
 };
@@ -774,38 +935,6 @@ export const WithRestrictions: Story = {
           </div>
         </div>
       </story-property-table>
-    `,
-  }),
-};
-
-/**
- * Describe the validator's rule in `hint`; the dropzone shows it after the
- * allowed types and size. When the story opens, it adds a `.png` with a space
- * in its name, which breaks two rules.
- */
-export const WithValidator: Story = {
-  name: "With validator",
-  render: () => ({
-    props: {
-      files: [],
-      noSpaces: (file: File) =>
-        file.name.includes(" ") ? "Failinimes ei tohi olla tühikuid" : null,
-    },
-    template: `
-      <story-field-width>
-        <tedi-file-dropzone
-          inputId="file-dropzone-validator"
-          name="file-validator"
-          multiple
-          keepRejectedFiles
-          accept=".pdf,.txt"
-          [maxSize]="100 * 1024"
-          [validator]="noSpaces"
-          hint="Failinimes ei tohi olla tühikuid."
-          [files]="files"
-          storyRejectedDrop="taotlus scan lk 1.png"
-        />
-      </story-field-width>
     `,
   }),
 };

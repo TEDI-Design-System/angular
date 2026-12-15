@@ -139,6 +139,67 @@ export class PropertyTableComponent {
 export class FieldWidthComponent {}
 
 /**
+ * The steps of a flow, each a titled card, in the format of Figma's behaviour
+ * examples. Each step is a projected `li` with a `__title` and a `__card`.
+ */
+@Component({
+  selector: "story-example-steps",
+  standalone: true,
+  template: `<ol class="story-example-steps">
+    <ng-content />
+  </ol>`,
+  styles: `
+    .story-example-steps {
+      display: flex;
+      flex-direction: column;
+      gap: var(--layout-grid-gutters-16);
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .story-example-steps__step {
+      display: flex;
+      flex-direction: column;
+      gap: var(--layout-grid-gutters-08);
+    }
+
+    .story-example-steps__title {
+      margin: 0;
+    }
+
+    .story-example-steps__card {
+      padding: var(--layout-grid-gutters-24);
+      background: var(--general-surface-primary);
+      border: var(--tedi-borders-01) solid var(--general-border-primary);
+      border-radius: var(--card-radius-rounded);
+    }
+  `,
+  // The steps are projected, so the styles cannot be scoped to this view.
+  encapsulation: ViewEncapsulation.None,
+})
+export class ExampleStepsComponent {}
+
+/** One example in a card, as in Figma's behaviour examples. */
+@Component({
+  selector: "story-example-card",
+  standalone: true,
+  host: { class: "story-example-card" },
+  template: `<ng-content />`,
+  styles: `
+    .story-example-card {
+      display: block;
+      padding: var(--layout-grid-gutters-24);
+      background: var(--general-surface-primary);
+      border: var(--tedi-borders-01) solid var(--general-border-primary);
+      border-radius: var(--card-radius-rounded);
+    }
+  `,
+  encapsulation: ViewEncapsulation.None,
+})
+export class ExampleCardComponent {}
+
+/**
  * Shows a story in a phone-wide frame. The field picks its mobile layout from
  * the width of the window, so on a wide page only a frame of its own gives it
  * that layout and the mobile tokens.
@@ -161,6 +222,20 @@ export class MobileFrameComponent implements AfterViewInit, OnDestroy {
   private readonly frame =
     viewChild.required<ElementRef<HTMLIFrameElement>>("frame");
   private observer?: ResizeObserver;
+  private themeObserver?: MutationObserver;
+  private theme?: string;
+
+  // The toolbar theme is a class on the preview's root, which the frame's own
+  // preview only learns from its URL.
+  private readonly currentTheme = (): string =>
+    Array.from(document.documentElement.classList)
+      .find((name) => name.startsWith("tedi-theme--"))
+      ?.slice("tedi-theme--".length) ?? "default";
+
+  private readonly load = (): void => {
+    this.theme = this.currentTheme();
+    this.frame().nativeElement.src = `iframe.html?id=${this.storyId()}&viewMode=story&globals=theme:${this.theme}`;
+  };
 
   // The story renders after the frame has loaded, so its height is followed
   // rather than read once.
@@ -182,11 +257,20 @@ export class MobileFrameComponent implements AfterViewInit, OnDestroy {
 
     frame.addEventListener("load", this.handleLoad);
     // Set here rather than bound, which would need a sanitizer bypass.
-    frame.src = `iframe.html?id=${this.storyId()}&viewMode=story`;
+    this.load();
+
+    this.themeObserver = new MutationObserver(() => {
+      if (this.currentTheme() !== this.theme) this.load();
+    });
+    this.themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
   }
 
   ngOnDestroy(): void {
     this.frame().nativeElement.removeEventListener("load", this.handleLoad);
     this.observer?.disconnect();
+    this.themeObserver?.disconnect();
   }
 }
