@@ -1,3 +1,32 @@
+# [10.1.0-rc.7](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.6...angular-10.1.0-rc.7) (2026-12-15)
+
+
+### Bug Fixes
+
+* **tooltip:** stop marking router links in the trigger as buttons [#1001](https://github.com/TEDI-Design-System/angular/issues/1001) ([#1008](https://github.com/TEDI-Design-System/angular/issues/1008)) ([951cd7f](https://github.com/TEDI-Design-System/angular/commit/951cd7faf24db993632c0bd5d338536e1cd97177))
+
+# [10.1.0-rc.6](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.5...angular-10.1.0-rc.6) (2026-12-14)
+
+
+### Features
+
+* **form:** let form controls take external aria-describedby ids [#938](https://github.com/TEDI-Design-System/angular/issues/938) ([#984](https://github.com/TEDI-Design-System/angular/issues/984)) ([c23eb20](https://github.com/TEDI-Design-System/angular/commit/c23eb200c611b4df1908aa56f12d38f84adb6187))
+
+# [10.1.0-rc.5](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.4...angular-10.1.0-rc.5) (2026-12-14)
+
+
+### Features
+
+* **spinner:** support all figma sizes [#884](https://github.com/TEDI-Design-System/angular/issues/884) ([#989](https://github.com/TEDI-Design-System/angular/issues/989)) ([41439b1](https://github.com/TEDI-Design-System/angular/commit/41439b10d337666b248340205816f1ffcdecc5bd))
+
+# [10.1.0-rc.4](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.3...angular-10.1.0-rc.4) (2026-12-10)
+
+
+### Bug Fixes
+
+* **checkbox:** draw tick and dash with css mask instead of icon font [#992](https://github.com/TEDI-Design-System/angular/issues/992) ([#999](https://github.com/TEDI-Design-System/angular/issues/999)) ([f20d92f](https://github.com/TEDI-Design-System/angular/commit/f20d92f60e98473b2198634b5ea9f43e4b67930f))
+* **radio-group:** enter managed mode when [(value)] starts as null [#985](https://github.com/TEDI-Design-System/angular/issues/985) ([#987](https://github.com/TEDI-Design-System/angular/issues/987)) ([4fbdf57](https://github.com/TEDI-Design-System/angular/commit/4fbdf57fe19b912dcf477f4f37364eff21d0fa4c))
+
 # [10.1.0-rc.3](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.2...angular-10.1.0-rc.3) (2026-12-09)
 
 

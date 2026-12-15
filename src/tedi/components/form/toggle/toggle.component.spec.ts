@@ -6,6 +6,7 @@ import {
   ToggleType,
 } from "./toggle.component";
 import { IconComponent } from "../../base/icon/icon.component";
+import { TEDI_DESCRIBABLE_CONTROL } from "../form-field/control-described-by";
 import { By } from "@angular/platform-browser";
 
 describe("ToggleComponent", () => {
@@ -186,6 +187,37 @@ describe("ToggleComponent", () => {
       fixture.componentRef.setInput("variant", "colored");
       fixture.componentInstance.checked.set(true);
       expect(fixture.componentInstance.iconColor()).toBe("success");
+    });
+  });
+
+  describe("aria-describedby", () => {
+    it("is provided as a describable control", () => {
+      expect(fixture.debugElement.injector.get(TEDI_DESCRIBABLE_CONTROL)).toBe(
+        fixture.componentInstance,
+      );
+    });
+
+    it("is absent without external ids", () => {
+      expect(inputEl.hasAttribute("aria-describedby")).toBe(false);
+    });
+
+    it("puts ids passed to setDescribedBy on the switch", () => {
+      fixture.componentInstance.setDescribedBy(["external-error", "other"]);
+      fixture.detectChanges();
+
+      expect(inputEl.getAttribute("role")).toBe("switch");
+      expect(inputEl.getAttribute("aria-describedby")).toBe(
+        "external-error other",
+      );
+    });
+
+    it("removes the ids when cleared", () => {
+      fixture.componentInstance.setDescribedBy(["external-error"]);
+      fixture.detectChanges();
+      fixture.componentInstance.setDescribedBy([]);
+      fixture.detectChanges();
+
+      expect(inputEl.hasAttribute("aria-describedby")).toBe(false);
     });
   });
 });

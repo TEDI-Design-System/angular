@@ -6,6 +6,7 @@
   [required]="required()"
   [attr.aria-checked]="checked()"
   [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-describedby]="describedBy.attribute()"
   type="checkbox"
   class="tedi-toggle__input"
   role="switch"
