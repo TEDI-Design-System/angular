@@ -121,8 +121,8 @@
       // TODO(core#189): --navigation-vertical-item-link-inner-spacing once core has it.
       gap: var(--layout-grid-gutters-04);
       align-items: stretch;
-      padding: var(--layout-grid-gutters-04)
-        var(--_sidenav-item-split-padding-right) var(--layout-grid-gutters-04)
+      padding: var(--layout-grid-gutters-04) var(--layout-grid-gutters-08)
+        var(--layout-grid-gutters-04)
         calc(var(--_padding-left) + var(--_sidenav-tree-container));
 
       &:not(.tedi-sidenav-dropdown-item--selected):hover {
@@ -149,7 +149,7 @@
 
         &:focus-visible {
           background: transparent;
-          box-shadow: var(--_sidenav-focus-ring-link);
+          box-shadow: var(--_sidenav-focus-ring-inset);
         }
       }
 
@@ -158,7 +158,7 @@
         margin-right: 0;
 
         &:focus-visible {
-          box-shadow: var(--_sidenav-focus-ring-link);
+          box-shadow: var(--_sidenav-focus-ring-inset);
         }
       }
 
