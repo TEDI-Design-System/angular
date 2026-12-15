@@ -194,8 +194,10 @@ Only dates with a time reach the form control. A range emits `{ from, to: null }
 has a date and a time, and fills `to` once the end has both and doesn't fall before the start, so
 validate `to` yourself if the end is required. A date without its time (a missing time reads
 `--:--`), or a time picked before a date the calendar disallows, is held in the picker and dropped
-if the picker closes first; there is no midnight default. With `availableTimes` set, a typed time
-that isn't one of the day's slots is ignored.
+if the picker closes first; there is no midnight default. An end time picked before the end date
+lands on the start day until an end date is picked. Typed or native input on a day the calendar
+disallows, or with a time that isn't one of the day's `availableTimes`, is ignored without an
+error: the control keeps its previous value. `[]` means the day has no times.
 
 ```html
 <tedi-date-time-field inputId="dt-slots" [formControl]="dateTimeControl" layout="multi-step" [availableTimes]="slotsForDate" />

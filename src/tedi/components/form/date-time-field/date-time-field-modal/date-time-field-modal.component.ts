@@ -42,8 +42,11 @@ import {
 } from "../date-time-field.component";
 import {
   applyRangeTime,
+  BorrowedDates,
   combineCalendarSelection,
   combineDateTime,
+  confirmedSlot,
+  focusTimeStepFallback,
   DateTimeDraft,
   DateTimeFieldAvailableTimes,
   DayAvailabilityInput,
@@ -59,6 +62,7 @@ import {
   shortDateFormatter,
   SlotPickSource,
   timeOf,
+  toCalendarValue,
   toRangeParts,
   toSingle,
   YearPredicate,
@@ -68,6 +72,7 @@ import { DateTimeFieldRangeSwitchComponent } from "../date-time-field-range-swit
 export interface DateTimeFieldModalData {
   value: DateTimeDraft;
   pendingTimes: PendingTimes;
+  borrowedDates: BorrowedDates;
   currentMonth: Date;
   mode: DateTimeFieldMode;
   selectionLevel: CalendarView;
@@ -131,10 +136,12 @@ export class DateTimeFieldModalComponent {
   readonly calendar = viewChild<CalendarComponent>("calendar");
   readonly timePicker = viewChild(TimePickerComponent);
   private readonly injector = inject(Injector);
+  private readonly hostEl = inject(ElementRef);
   readonly content = viewChild("content", { read: ElementRef<HTMLElement> });
 
   readonly draft = signal<DateTimeDraft>(this.data.value);
   readonly pendingTimes = signal<PendingTimes>(this.data.pendingTimes);
+  readonly borrowedDates = signal<BorrowedDates>(this.data.borrowedDates);
   readonly month = signal<Date>(this.data.currentMonth);
 
   readonly isRange = this.data.mode === "range";
@@ -159,16 +166,17 @@ export class DateTimeFieldModalComponent {
       ? "date-field.modal-title"
       : "date-time-field.time-heading";
   });
-  readonly canAdvance = computed(() =>
-    this.isRange ? !!this.rangeValue().to : !!this.singleValue(),
+  private readonly isSelectable = (date: Date): boolean =>
+    isDaySelectable(date, this.data);
+  readonly calendarValue = computed(() =>
+    toCalendarValue(this.draft(), this.borrowedDates(), this.isSelectable),
   );
-  // A time picked before any date lands on today, which may not be allowed.
-  private readonly onDisallowedToday = signal(false);
+  readonly canAdvance = computed(() => {
+    const v = this.calendarValue();
+    return v instanceof Date || !!v?.to;
+  });
   readonly canConfirm = computed(
-    () =>
-      !this.draft() ||
-      (emittableValue(this.draft(), this.pendingTimes()) !== undefined &&
-        !this.onDisallowedToday()),
+    () => !this.draft() || this.emittable() !== undefined,
   );
 
   readonly singleValue = computed(() => toSingle(this.draft()));
@@ -216,9 +224,7 @@ export class DateTimeFieldModalComponent {
   readonly toMinTime = computed(() =>
     endMinTime(this.rangeValue(), this.fromTime()),
   );
-  readonly rangeDatesPicked = computed(
-    () => !!this.rangeValue().from && !!this.rangeValue().to,
-  );
+  readonly rangeDatesPicked = computed(() => this.isRange && this.canAdvance());
 
   readonly fromShortDate = computed(() =>
     this.formatShortDate(this.rangeValue().from),
@@ -229,7 +235,16 @@ export class DateTimeFieldModalComponent {
 
   confirm(): void {
     if (!this.canConfirm()) return;
-    this.ref.close(emittableValue(this.draft(), this.pendingTimes()));
+    this.ref.close(this.emittable());
+  }
+
+  private emittable() {
+    return emittableValue(
+      this.draft(),
+      this.pendingTimes(),
+      this.borrowedDates(),
+      this.isSelectable,
+    );
   }
 
   goToTimeStep(): void {
@@ -251,17 +266,16 @@ export class DateTimeFieldModalComponent {
   handleCalendarSelect(): void {
     const calendar = this.calendar();
     if (!calendar) return;
-    const { value, pending } = combineCalendarSelection(
+    const { value, pending, borrowed } = combineCalendarSelection(
       calendar.value() as Date | RangeParts | null,
       this.isRange,
       this.draft(),
       this.pendingTimes(),
+      this.borrowedDates(),
       this.data.availableTimes,
     );
-    this.onDisallowedToday.set(false);
-    this.draft.set(value);
-    this.pendingTimes.set(pending);
-    if (!this.rangeValue().to) this.activeRangeEnd.set("from");
+    this.setDraft(value, pending, borrowed);
+    if (!this.canAdvance()) this.activeRangeEnd.set("from");
     if (this.multiStep && this.data.autoAdvanceToTime && this.canAdvance()) {
       this.goToTimeStep();
       // The calendar is swapped out without warning; the moved focus alone
@@ -276,39 +290,76 @@ export class DateTimeFieldModalComponent {
 
   // Native time inputs have no picker instance, hence the DOM fallback.
   private focusTimeStep(): void {
-    const picker = this.timePicker();
-    if (picker) {
-      picker.focusActiveItem();
-      return;
+    this.timePicker()?.focusActiveItem();
+    const host = this.hostEl.nativeElement as HTMLElement;
+    // A slot grid without slots has nothing to focus.
+    if (!host.contains(document.activeElement)) {
+      focusTimeStepFallback(
+        host,
+        host.querySelector<HTMLElement>(".tedi-date-time-field-modal__back"),
+      );
     }
-    const content = this.content()?.nativeElement as HTMLElement | undefined;
-    content?.querySelector("input")?.focus();
   }
 
   handleTimeSelect(time: string | null): void {
     if (!time) return;
-    if (!this.singleValue()) this.flagDisallowedToday();
-    const base = this.singleValue() ?? new Date();
-    this.draft.set(combineDateTime(base, time));
-    this.pendingTimes.set({});
+    const date = this.singleValue();
+    this.setDraft(
+      combineDateTime(date ?? new Date(), time),
+      {},
+      date ? this.borrowedDates() : { single: true },
+    );
   }
 
   handleRangeTimeSelect(kind: RangeEnd, time: string | null): void {
     if (!time) return;
-    if (!this.rangeValue().from) this.flagDisallowedToday();
     const next = applyRangeTime(
       kind,
       time,
       this.rangeValue(),
       this.pendingTimes(),
+      this.borrowedDates(),
       new Date(),
     );
-    this.draft.set(next.value);
-    this.pendingTimes.set(next.pending);
+    this.setDraft(next.value, next.pending, next.borrowed);
   }
 
-  private flagDisallowedToday(): void {
-    this.onDisallowedToday.set(!isDaySelectable(new Date(), this.data));
+  // Clearing a native time input leaves that time to be picked again.
+  handleNativeTimeChange(time: string | null): void {
+    if (time) {
+      this.handleTimeSelect(time);
+    } else if (this.singleValue()) {
+      this.pendingTimes.set({ single: true });
+    }
+  }
+
+  handleNativeRangeTimeChange(kind: RangeEnd, time: string | null): void {
+    if (time) {
+      this.handleRangeTimeSelect(kind, time);
+    } else if (this.rangeValue()[kind]) {
+      this.pendingTimes.update((p) => ({ ...p, [kind]: true }));
+    }
+  }
+
+  // Arrow keys only move the selection; Enter or Space on a start slot confirms it
+  // and switches to the end time, like a click does.
+  handleRangeSlotKeydown(kind: RangeEnd, event: KeyboardEvent): void {
+    this.slotPick.set(false);
+    const slot = confirmedSlot(event);
+    if (!slot || kind !== "from" || !this.rangeSwitch) return;
+    event.preventDefault();
+    this.slotPick.set(true);
+    this.handleRangeSlotSelect(kind, slot);
+  }
+
+  private setDraft(
+    value: DateTimeDraft,
+    pending: PendingTimes,
+    borrowed: BorrowedDates,
+  ): void {
+    this.draft.set(value);
+    this.pendingTimes.set(pending);
+    this.borrowedDates.set(borrowed);
   }
 
   protected readonly slotPick = new SlotPickSource();
@@ -323,7 +374,7 @@ export class DateTimeFieldModalComponent {
       kind === "from" &&
       this.rangeSwitch &&
       this.data.rangeTimeAutoSwitch &&
-      this.rangeValue().to
+      this.rangeDatesPicked()
     ) {
       this.activeRangeEnd.set("to");
       // The end day may lack the clicked slot, which would take focus with it.

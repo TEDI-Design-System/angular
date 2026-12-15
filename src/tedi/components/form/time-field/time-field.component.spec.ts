@@ -63,6 +63,28 @@ describe("TimeFieldComponent", () => {
       expect(input.getAttribute("max")).toBe("17:00");
     });
 
+    it("keeps a typed native time outside the bounds out of the value and reverts it on blur", () => {
+      fixture.componentRef.setInput("useNativePicker", true);
+      fixture.componentRef.setInput("minTime", "10:00");
+      fixture.componentRef.setInput("value", "11:00");
+      fixture.detectChanges();
+      const input = el.querySelector("input")!;
+      input.value = "09:00";
+      input.dispatchEvent(new Event("input"));
+      expect(component.value()).toBe("11:00");
+      component.handleBlur();
+      expect(component.value()).toBe("11:00");
+      expect(component.inputValue()).toBe("11:00");
+    });
+
+    it("keeps a typed time past maxTime out of the value on blur", () => {
+      fixture.componentRef.setInput("maxTime", "17:00");
+      fixture.detectChanges();
+      component.inputValue.set("18:00");
+      component.handleBlur();
+      expect(component.value()).toBeNull();
+    });
+
     it("leaves min and max off the text input", () => {
       fixture.componentRef.setInput("minTime", "09:00");
       fixture.detectChanges();
@@ -368,13 +390,6 @@ describe("TimeFieldComponent", () => {
       expect(component.isDisabled()).toBe(false);
       component.setDisabledState(true);
       expect(component.isDisabled()).toBe(true);
-    });
-
-    it("should expose invalid signal driven by the invalid input", () => {
-      expect(component.invalid()).toBe(false);
-      fixture.componentRef.setInput("invalid", true);
-      fixture.detectChanges();
-      expect(component.invalid()).toBe(true);
     });
 
     it("should expose invalid signal driven by the invalid input", () => {

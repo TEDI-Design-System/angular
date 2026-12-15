@@ -1,4 +1,4 @@
-import { isSameDay } from "../../../utils/date.util";
+import { DateRange, isSameDay } from "../../../utils/date.util";
 import { matchAny, Matcher } from "../../../utils/matchers.util";
 import type { DayAvailabilityInput } from "../../content/calendar/types";
 
@@ -30,6 +30,45 @@ export const toDraft = (
   !value || value instanceof Date
     ? (value ?? null)
     : { from: value.from, to: value.to ?? undefined };
+
+/**
+ * Ends whose date wasn't picked in the calendar: a time picked before any date lands on today, and
+ * an end time picked before the end date lands on the start day.
+ */
+export type BorrowedDates = Partial<Record<"single" | RangeEnd, boolean>>;
+export type DayCheck = (date: Date) => boolean;
+
+// A borrowed today the day constraints rule out can't be emitted or shown as picked.
+const isHeld = (
+  date: Date | undefined,
+  borrowed: boolean | undefined,
+  isAllowed: DayCheck,
+): boolean => !!date && !!borrowed && !isAllowed(date);
+
+/** The calendar's value for `draft`: only the dates picked in the calendar, or a borrowed today it allows. */
+export const toCalendarValue = (
+  draft: DateTimeDraft,
+  borrowed: BorrowedDates = {},
+  isAllowed: DayCheck = () => true,
+): Date | DateRange | null => {
+  if (!draft) return null;
+  if (draft instanceof Date) {
+    return isHeld(draft, borrowed.single, isAllowed) ? null : draft;
+  }
+  if (!draft.from || isHeld(draft.from, borrowed.from, isAllowed)) return null;
+  return { from: draft.from, to: borrowed.to ? undefined : draft.to };
+};
+
+/** Whether two values hold the same dates and times. */
+export const sameValue = (
+  a: Date | DateTimeRange | null,
+  b: Date | DateTimeRange | null,
+): boolean => {
+  const time = (d: unknown) => (d instanceof Date ? d.getTime() : null);
+  if (!a || !b) return a === b;
+  if (a instanceof Date || b instanceof Date) return time(a) === time(b);
+  return time(a.from) === time(b.from) && time(a.to) === time(b.to);
+};
 
 /** Shown in place of a time that is still to be picked. */
 export const EMPTY_TIME = "--:--";
@@ -74,14 +113,14 @@ export const isDaySelectable = (date: Date, c: DayConstraints): boolean =>
   (c.availableDays === undefined || matchesDays(c.availableDays, date)) &&
   (c.unavailableDays === undefined || !matchesDays(c.unavailableDays, date));
 
-/** Whether `time` is one of the slots `date` offers; always `true` without slots. */
+/** Whether `time` is one of the slots `date` offers; always `true` when `availableTimes` is unset. */
 export const isTimeOffered = (
   availableTimes: DateTimeFieldAvailableTimes,
   date: Date,
   time: string,
 ): boolean => {
   const slots = resolveAvailableTimes(availableTimes, date);
-  if (!slots?.length) return true;
+  if (!slots) return true;
   const normalised = getTimeOf(combineDateTime(date, time));
   return slots.some(
     (slot) => getTimeOf(combineDateTime(date, slot)) === normalised,
@@ -102,31 +141,52 @@ const endsBeforeStart = (range: RangeParts): boolean =>
 
 /**
  * The value to emit for `draft`, or `undefined` while there is nothing to emit: a single date or
- * a range start still missing its time. A range emits once its start is set; `to` stays `null`
- * until the end has a time and doesn't fall before the start.
+ * a range start still missing its time, or held on a today the day constraints rule out. A range
+ * emits once its start is set; `to` stays `null` until the end has a time and doesn't fall before
+ * the start.
  */
 export const emittableValue = (
   draft: DateTimeDraft,
   pending: PendingTimes,
+  borrowed: BorrowedDates = {},
+  isAllowed: DayCheck = () => true,
 ): Date | DateTimeRange | null | undefined => {
   if (!draft) return null;
-  if (draft instanceof Date) return pending.single ? undefined : draft;
-  if (!draft.from || pending.from) return undefined;
+  if (draft instanceof Date) {
+    return pending.single || isHeld(draft, borrowed.single, isAllowed)
+      ? undefined
+      : draft;
+  }
+  if (
+    !draft.from ||
+    pending.from ||
+    isHeld(draft.from, borrowed.from, isAllowed)
+  ) {
+    return undefined;
+  }
   const to =
     draft.to && !pending.to && !endsBeforeStart(draft) ? draft.to : null;
   return { from: draft.from, to };
 };
 
+export interface DraftUpdate<T = DateTimeDraft> {
+  value: T;
+  pending: PendingTimes;
+  borrowed: BorrowedDates;
+}
+
 // An end time left before the start is shown as still to be picked instead of being kept.
 const withEndCheck = (
   range: RangeParts,
   pending: PendingTimes,
-): { value: RangeParts; pending: PendingTimes } => ({
+  borrowed: BorrowedDates,
+): DraftUpdate<RangeParts> => ({
   value: range,
   pending:
     !pending.from && !pending.to && endsBeforeStart(range)
       ? { ...pending, to: true }
       : pending,
+  borrowed,
 });
 
 /**
@@ -140,43 +200,66 @@ const carryTime = (
   previousPending: boolean | undefined,
 ): { date: Date; pending: boolean } => {
   const time = timeOf(previous, previousPending);
-  if (!time || (slots?.length && !slots.includes(time))) {
+  if (!time || (slots && !slots.includes(time))) {
     return { date: combineDateTime(date, "00:00"), pending: true };
   }
   return { date: combineDateTime(date, time), pending: false };
 };
 
+function combineRangeSelection(
+  range: RangeParts,
+  current: RangeParts,
+  currentPending: PendingTimes,
+  currentBorrowed: BorrowedDates,
+  availableTimes: DateTimeFieldAvailableTimes,
+): DraftUpdate<RangeParts | null> {
+  if (!range.from && !range.to) {
+    return { value: null, pending: {}, borrowed: {} };
+  }
+  const value: RangeParts = {};
+  const pending: PendingTimes = {};
+  const borrowed: BorrowedDates = {};
+  const carryOnto = (end: RangeEnd, date: Date) => {
+    const carried = carryTime(
+      date,
+      resolveAvailableTimes(availableTimes, date),
+      current[end],
+      currentPending[end],
+    );
+    value[end] = carried.date;
+    if (carried.pending) pending[end] = true;
+  };
+  if (range.from) carryOnto("from", range.from);
+  if (range.to) {
+    carryOnto("to", range.to);
+  } else if (value.from && current.to && currentBorrowed.to) {
+    carryOnto("to", value.from);
+    borrowed.to = true;
+  }
+  return withEndCheck(value, pending, borrowed);
+}
+
 /**
  * Combine a fresh calendar selection with the times to keep: each picked date reuses the matching
- * end's current time. An end without a time to reuse comes back in `pending`. Returns a `null`
- * value for an empty selection.
+ * end's current time, and an end time picked before the end date keeps following the start. An end
+ * without a time to reuse comes back in `pending`. Returns a `null` value for an empty selection.
  */
 export function combineCalendarSelection(
   selected: Date | RangeParts | null,
   isRange: boolean,
   current: Date | RangeParts | null,
   currentPending: PendingTimes,
+  currentBorrowed: BorrowedDates,
   availableTimes: DateTimeFieldAvailableTimes,
-): { value: Date | RangeParts | null; pending: PendingTimes } {
+): DraftUpdate<Date | RangeParts | null> {
   if (isRange) {
-    const range = (selected ?? {}) as RangeParts;
-    if (!range.from && !range.to) return { value: null, pending: {} };
-    const cur = toRangeParts(current);
-    const value: RangeParts = {};
-    const pending: PendingTimes = {};
-    for (const end of ["from", "to"] as const) {
-      const date = range[end];
-      if (!date) continue;
-      const carried = carryTime(
-        date,
-        resolveAvailableTimes(availableTimes, date),
-        cur[end],
-        currentPending[end],
-      );
-      value[end] = carried.date;
-      if (carried.pending) pending[end] = true;
-    }
-    return withEndCheck(value, pending);
+    return combineRangeSelection(
+      (selected ?? {}) as RangeParts,
+      toRangeParts(current),
+      currentPending,
+      currentBorrowed,
+      availableTimes,
+    );
   }
   if (selected instanceof Date) {
     const carried = carryTime(
@@ -188,9 +271,10 @@ export function combineCalendarSelection(
     return {
       value: carried.date,
       pending: carried.pending ? { single: true } : {},
+      borrowed: {},
     };
   }
-  return { value: null, pending: {} };
+  return { value: null, pending: {}, borrowed: {} };
 }
 
 /** The earliest end time: the start time, while both ends fall on the same day. */
@@ -202,21 +286,54 @@ export const endMinTime = (
     ? fromTime
     : null;
 
-/** Apply a new time to one end of a range, preserving the other end. */
+/**
+ * Apply a new time to one end of a range, preserving the other end. Before any date the time lands
+ * on `fallbackDate`; an end time picked first leaves the start time still to be picked.
+ */
 export function applyRangeTime(
   kind: RangeEnd,
   time: string,
   current: RangeParts,
   currentPending: PendingTimes,
+  currentBorrowed: BorrowedDates,
   fallbackDate: Date,
-): { value: RangeParts; pending: PendingTimes } {
-  const base = current[kind] ?? current.from ?? fallbackDate;
-  const combined = combineDateTime(base, time);
-  const value =
-    kind === "from"
-      ? { from: combined, to: current.to }
-      : { from: current.from ?? combined, to: combined };
-  return withEndCheck(value, { ...currentPending, [kind]: false });
+): DraftUpdate<RangeParts> {
+  const pending: PendingTimes = { ...currentPending, [kind]: false };
+  const borrowed: BorrowedDates = { ...currentBorrowed };
+  const from = current.from;
+  if (!from) {
+    borrowed.from = true;
+    if (kind === "from") {
+      return withEndCheck(
+        { from: combineDateTime(fallbackDate, time) },
+        pending,
+        borrowed,
+      );
+    }
+    pending.from = true;
+    borrowed.to = true;
+    return withEndCheck(
+      {
+        from: combineDateTime(fallbackDate, "00:00"),
+        to: combineDateTime(fallbackDate, time),
+      },
+      pending,
+      borrowed,
+    );
+  }
+  if (kind === "from") {
+    return withEndCheck(
+      { from: combineDateTime(from, time), to: current.to },
+      pending,
+      borrowed,
+    );
+  }
+  if (!current.to) borrowed.to = true;
+  return withEndCheck(
+    { from, to: combineDateTime(current.to ?? from, time) },
+    pending,
+    borrowed,
+  );
 }
 
 /**
@@ -238,6 +355,31 @@ export class SlotPickSource {
     return byPointer;
   }
 }
+
+/**
+ * Focus for a time step whose picker had nothing to focus: the active range tab, else a native time
+ * input, else `back` or the first button.
+ */
+export const focusTimeStepFallback = (
+  container: HTMLElement,
+  back: HTMLElement | null = null,
+): void =>
+  (
+    container.querySelector<HTMLElement>(
+      '[role="tab"][aria-selected="true"]',
+    ) ??
+    container.querySelector<HTMLElement>("input:not([type='radio'])") ??
+    back ??
+    container.querySelector<HTMLElement>("button")
+  )?.focus();
+
+/** The slot an Enter or Space keypress on a slot radio confirms, if any. */
+export const confirmedSlot = (event: KeyboardEvent): string | null => {
+  if (event.key !== "Enter" && event.key !== " ") return null;
+  const target = event.target as HTMLInputElement;
+  if (target.type !== "radio") return null;
+  return target.closest("label")?.textContent?.trim() || null;
+};
 
 export const shortDateFormatter = (localeCode: string): Intl.DateTimeFormat =>
   new Intl.DateTimeFormat(localeCode, {

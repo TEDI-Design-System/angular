@@ -1487,14 +1487,14 @@ export const translationsMap = {
   "date-picker.clear-date": {
     description:
       "Label for the button that clears the selected date from the input field.",
-    components: ["DatePicker"],
+    components: ["DatePicker", "DateField", "DateTimeField"],
     et: "Tühjenda kuupäev",
     en: "Clear date",
     ru: "Очистить дату",
   },
   "date-picker.open-calendar": {
     description: "Label for the button that opens the date picker calendar.",
-    components: ["DatePicker"],
+    components: ["DatePicker", "DateField", "DateTimeField"],
     et: "Ava kalender",
     en: "Open calendar",
     ru: "Открыть календарь",

@@ -6,7 +6,9 @@ import {
   isDaySelectable,
   isTimeOffered,
   shortDateFormatter,
+  sameValue,
   SlotPickSource,
+  toCalendarValue,
 } from "./date-time-field.util";
 
 describe("date-time-field util", () => {
@@ -54,11 +56,56 @@ describe("date-time-field util", () => {
     });
   });
 
+  describe("applyRangeTime before any date", () => {
+    it("leaves the start time to be picked when the end time comes first", () => {
+      const today = new Date(2026, 4, 14);
+      const next = applyRangeTime("to", "14:00", {}, {}, {}, today);
+      expect(next.pending).toEqual({ to: false, from: true });
+      expect(next.borrowed).toEqual({ from: true, to: true });
+      expect(emittableValue(next.value, next.pending, next.borrowed)).toBe(
+        undefined,
+      );
+    });
+  });
+
+  describe("sameValue", () => {
+    it("treats a date and a range as different", () => {
+      const a = new Date(2026, 4, 14, 10);
+      expect(sameValue(a, { from: a, to: null })).toBe(false);
+      expect(sameValue({ from: a, to: null }, a)).toBe(false);
+    });
+
+    it("compares dates and range ends by time", () => {
+      const a = new Date(2026, 4, 14, 10);
+      expect(sameValue(a, new Date(a))).toBe(true);
+      expect(sameValue(a, null)).toBe(false);
+      expect(sameValue(null, null)).toBe(true);
+      expect(
+        sameValue({ from: a, to: null }, { from: new Date(a), to: null }),
+      ).toBe(true);
+      expect(sameValue({ from: a, to: null }, { from: a, to: a })).toBe(false);
+    });
+  });
+
+  describe("toCalendarValue", () => {
+    it("passes a range on only once it has a start", () => {
+      const from = new Date(2026, 4, 14);
+      expect(toCalendarValue({})).toBeNull();
+      expect(toCalendarValue({ from })).toEqual({ from, to: undefined });
+      expect(toCalendarValue(from)).toBe(from);
+      expect(toCalendarValue(null)).toBeNull();
+    });
+  });
+
   describe("isTimeOffered", () => {
     const day = new Date(2026, 4, 14);
 
     it("offers every time without slots", () => {
       expect(isTimeOffered(undefined, day, "13:17")).toBe(true);
+    });
+
+    it("offers no time on a day with an empty slot list", () => {
+      expect(isTimeOffered([], day, "10:00")).toBe(false);
     });
 
     it("compares normalised times", () => {
@@ -110,21 +157,22 @@ describe("date-time-field util", () => {
     };
 
     it("leaves the end time to be picked when the start moves past it", () => {
-      const next = applyRangeTime("from", "15:30", range, {}, day);
+      const next = applyRangeTime("from", "15:30", range, {}, {}, day);
       expect(next.value.from!.getHours()).toBe(15);
       expect(next.pending).toEqual({ from: false, to: true });
     });
 
     it("keeps the end time when the start stays before it", () => {
-      const next = applyRangeTime("from", "11:00", range, {}, day);
+      const next = applyRangeTime("from", "11:00", range, {}, {}, day);
       expect(next.pending).toEqual({ from: false });
     });
 
-    it("leaves a carried end time before the start to be picked", () => {
+    it("guards against a carried end time before the start", () => {
       const next = combineCalendarSelection(
         { from: day, to: day },
         true,
         { from: new Date(2026, 4, 1, 14), to: new Date(2026, 4, 3, 10) },
+        {},
         {},
         undefined,
       );

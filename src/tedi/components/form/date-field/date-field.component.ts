@@ -647,7 +647,7 @@ export class DateFieldComponent
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.cleanupScrollListener();
-      window.removeEventListener("resize", this.updateOverlayMaxHeight);
+      this.stopResizeTracking();
     });
 
     effect(() => {
@@ -839,7 +839,7 @@ export class DateFieldComponent
 
   handleOverlayAttached(): void {
     this.updateOverlayMaxHeight();
-    window.addEventListener("resize", this.updateOverlayMaxHeight);
+    this.startResizeTracking();
     this.calendar()?.focusActiveCell();
     if (this.hideOnScroll()) {
       this.setupScrollListener();
@@ -849,8 +849,20 @@ export class DateFieldComponent
   private readonly updateOverlayMaxHeight = () =>
     this.overlayMaxHeight.set(overlayMaxHeight(this.hostEl.nativeElement));
 
+  // Set only once the overlay has attached in a browser, so teardown never touches `window` on the server.
+  private stopResizeTracking: () => void = () => {};
+
+  private startResizeTracking(): void {
+    this.stopResizeTracking();
+    window.addEventListener("resize", this.updateOverlayMaxHeight);
+    this.stopResizeTracking = () => {
+      window.removeEventListener("resize", this.updateOverlayMaxHeight);
+      this.stopResizeTracking = () => {};
+    };
+  }
+
   handleOverlayDetached(): void {
-    window.removeEventListener("resize", this.updateOverlayMaxHeight);
+    this.stopResizeTracking();
     this.cleanupScrollListener();
     this.closeOverlay();
   }

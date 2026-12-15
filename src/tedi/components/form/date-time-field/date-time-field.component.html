@@ -8,7 +8,7 @@
   [ariaDescribedby]="describedBy.attribute()"
   [placeholder]="effectivePlaceholder()"
   [disabled]="fieldDisabled()"
-  [readOnly]="readOnly()"
+  [readOnly]="readOnly() || mode() === 'range'"
   [required]="required()"
   [iconActive]="overlayOpen()"
   [useNativePicker]="useNativePickerEffective()"
@@ -21,7 +21,7 @@
   (inputChange)="handleInputChange($event)"
   (iconClick)="handleIconClick()"
   (clear)="handleClear()"
-  (focusout)="handleInputFocusOut()"
+  (focusout)="handleInputFocusOut($event)"
 />
 
 @if (usePopover()) {
@@ -131,7 +131,7 @@
   <tedi-calendar
     #calendar
     [bordered]="false"
-    [value]="draft()"
+    [value]="calendarValue()"
     [currentMonth]="currentMonth()"
     [mode]="mode()"
     [selectionLevel]="selectionLevel()"
@@ -180,6 +180,7 @@
     type="button"
     variant="neutral"
     size="small"
+    [disabled]="!datesPicked()"
     (click)="goToTimeStep()"
   >
     <tedi-icon name="schedule" [size]="18" color="inherit" />
@@ -188,7 +189,7 @@
 </ng-template>
 
 <ng-template #singleTimePickerTpl>
-  @if (!singleAvailableTimes()?.length && useNativeTimeInput()) {
+  @if (!singleAvailableTimes() && useNativeTimeInput()) {
     <tedi-form-field
       class="tedi-date-time-field__native-time"
       [size]="resolvedSize()"
@@ -202,14 +203,14 @@
         [minuteStep]="minuteStep()"
         [clearable]="false"
         [value]="singleTime()"
-        (valueChange)="handleTimeSelect($event)"
+        (valueChange)="handleNativeTimeChange($event)"
       />
     </tedi-form-field>
   } @else {
     <tedi-time-picker
       #stepTimePicker
       [value]="singleTime()"
-      [variant]="singleAvailableTimes()?.length ? 'slots' : 'scroll'"
+      [variant]="singleAvailableTimes() ? 'slots' : 'scroll'"
       [timeSlots]="singleAvailableTimes() ?? []"
       [showSlotIndicator]="resolvedGridVariant() === 'radio'"
       [columns]="slotColumnsResolved()"
@@ -338,7 +339,7 @@
   let-nativeLabel="nativeLabel"
   let-hint="hint"
 >
-  @if (slots?.length) {
+  @if (slots) {
     <tedi-time-picker
       #stepTimePicker
       [attr.role]="label ? 'group' : null"
@@ -350,7 +351,7 @@
       [columns]="slotColumnsResolved()"
       [minuteStep]="minuteStep()"
       (pointerdown)="slotPick.set(true)"
-      (keydown)="slotPick.set(false)"
+      (keydown)="handleRangeSlotKeydown(kind, $event)"
       [minTime]="kind === 'to' ? toMinTime() : null"
       (valueChange)="handleRangeSlotSelect(kind, $event)"
     />
@@ -372,7 +373,7 @@
         [clearable]="false"
         [value]="time"
         [minTime]="kind === 'to' ? toMinTime() : null"
-        (valueChange)="handleRangeTimeSelect(kind, $event)"
+        (valueChange)="handleNativeRangeTimeChange(kind, $event)"
       />
       @if (hint) {
         <tedi-feedback-text [text]="hint" />

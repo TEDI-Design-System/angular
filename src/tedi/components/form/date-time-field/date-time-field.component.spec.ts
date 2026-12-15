@@ -1,7 +1,12 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { Subject } from "rxjs";
 import { ApplicationRef, Component, signal } from "@angular/core";
-import { FormControl, ReactiveFormsModule } from "@angular/forms";
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from "@angular/forms";
 import { By } from "@angular/platform-browser";
 import { LiveAnnouncer } from "@angular/cdk/a11y";
 import {
@@ -292,7 +297,10 @@ describe("DateTimeFieldComponent", () => {
       });
       component.handleIconClick();
       component.goToTimeStep();
-      component.handleRangeTimeSelect("from", "09:00");
+      (
+        component as unknown as { slotPick: { set(v: boolean): void } }
+      ).slotPick.set(true);
+      component.handleRangeSlotSelect("from", "09:00");
       expect(component.overlayOpen()).toBe(true);
     });
 
@@ -332,12 +340,7 @@ describe("DateTimeFieldComponent", () => {
       expect(v.from.getHours()).toBe(9);
     });
 
-    it("resolves two months on a wide breakpoint", () => {
-      const { component } = createField({ mode: "range" });
-      expect(component.numberOfMonthsResolved()).toBe(2);
-    });
-
-    it("combines both ends from a calendar range select", () => {
+    it("keeps the start time and asks for the end time when a range is picked again", () => {
       const { component } = createField({
         mode: "range",
         value: {
@@ -345,31 +348,24 @@ describe("DateTimeFieldComponent", () => {
           to: new Date(2025, 8, 3, 17, 0),
         } as DateRange,
       });
+      stubCalendar(component, { from: new Date(2025, 8, 10) } as DateRange);
+      component.handleCalendarSelect();
       stubCalendar(component, {
         from: new Date(2025, 8, 10),
         to: new Date(2025, 8, 12),
       } as DateRange);
       component.handleCalendarSelect();
-      const v = component.value() as DateRange;
-      expect(v.from.getDate()).toBe(10);
-      expect(v.from.getHours()).toBe(9);
-      expect(v.to?.getDate()).toBe(12);
-      expect(v.to?.getHours()).toBe(17);
-    });
-
-    it("clears the value when the calendar range is empty", () => {
-      const { component } = createField({
-        mode: "range",
-        value: { from: new Date(2025, 8, 1, 9, 0) } as DateRange,
+      expect(component.value()).toEqual({
+        from: new Date(2025, 8, 10, 9, 0),
+        to: null,
       });
-      stubCalendar(component, {} as DateRange);
-      component.handleCalendarSelect();
-      expect(component.value()).toBeNull();
+      expect(component.rangeValue().to?.getDate()).toBe(12);
+      expect(component.toTime()).toBeNull();
     });
   });
 
   describe("available times", () => {
-    it("uses the slots variant when availableTimes is set", () => {
+    it("resolves single-mode slots from availableTimes", () => {
       const { component } = createField({
         value: new Date(2025, 8, 1, 10, 0),
         availableTimes: ["09:30", "10:00"],
@@ -689,23 +685,12 @@ describe("DateTimeFieldComponent", () => {
       expect(v.getMinutes()).toBe(15);
     });
 
-    it("keeps the existing time when it is still an available slot", () => {
-      const { component } = createField({
-        value: new Date(2025, 8, 1, 10, 0),
-        availableTimes: ["09:30", "10:00"],
-      });
-      stubCalendar(component, new Date(2025, 8, 2));
-      component.handleCalendarSelect();
-      const v = component.value() as Date;
-      expect(`${v.getHours()}:${pad2(v.getMinutes())}`).toBe("10:00");
-    });
-
-    it("seeds a 'to' time even without a from", () => {
+    it("holds a 'to' time picked before any date, leaving the start time to be picked", () => {
       const { component } = createField({ mode: "range" });
       component.handleRangeTimeSelect("to", "12:00");
-      const v = component.value() as DateRange;
-      expect(v.from.getHours()).toBe(12);
-      expect(v.to?.getHours()).toBe(12);
+      expect(component.value()).toBeNull();
+      expect(component.fromTime()).toBeNull();
+      expect(component.toTime()).toBe("12:00");
     });
   });
 
@@ -1068,6 +1053,7 @@ describe("DateTimeFieldComponent", () => {
     it("renders a native time-field in the popover below md", () => {
       const { component, breakpoint, fixture } = createField();
       breakpoint.setBreakpoint("sm");
+      fixture.detectChanges();
       component.handleIconClick();
       fixture.detectChanges();
       expect(document.querySelector("tedi-time-field")).toBeTruthy();
@@ -1091,6 +1077,7 @@ describe("DateTimeFieldComponent", () => {
         availableTimes: ["09:00", "10:00"],
       });
       breakpoint.setBreakpoint("sm");
+      fixture.detectChanges();
       component.handleIconClick();
       fixture.detectChanges();
       expect(document.querySelector("tedi-time-field")).toBeNull();
@@ -1135,21 +1122,6 @@ describe("DateTimeFieldComponent", () => {
       fixture.detectChanges();
       expect(document.querySelectorAll("tedi-time-field").length).toBe(2);
       expect(document.querySelector(".tedi-time-picker--scroll")).toBeNull();
-      component.closeOverlay();
-      fixture.detectChanges();
-    });
-
-    it("keeps the slot grid for both ends when availableTimes is set", () => {
-      const { component, fixture } = createField({
-        mode: "range",
-        availableTimes: ["09:00", "10:00"],
-      });
-      component.handleIconClick();
-      fixture.detectChanges();
-      expect(document.querySelector("tedi-time-field")).toBeNull();
-      expect(document.querySelectorAll(".tedi-time-picker--slots").length).toBe(
-        2,
-      );
       component.closeOverlay();
       fixture.detectChanges();
     });
@@ -1223,6 +1195,7 @@ describe("DateTimeFieldComponent", () => {
       });
       component.handleIconClick();
       fixture.detectChanges();
+      expect(document.querySelector("tedi-time-field")).toBeNull();
       expect(
         document.querySelector("tedi-date-time-field-range-switch"),
       ).toBeNull();
@@ -1702,16 +1675,7 @@ describe("DateTimeFieldComponent", () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
-    it("keeps the current time for a typed date", () => {
-      const { component } = createField({
-        value: new Date(2025, 8, 1, 11, 30),
-      });
-      component.handleInputChange("05.09.2025");
-      const v = component.value() as Date;
-      expect([v.getDate(), v.getHours(), v.getMinutes()]).toEqual([5, 11, 30]);
-    });
-
-    it("hands the unfinished pick to the modal, which confirms only a complete value", () => {
+    it("hands the unfinished pick to the modal", () => {
       const { component, modalService } = createField({ modal: true });
       modalService.open.mockReturnValue(stubModalRef());
       component.handleInputChange("01.09.2025");
@@ -1723,7 +1687,7 @@ describe("DateTimeFieldComponent", () => {
     });
   });
 
-  describe("range time headings", () => {
+  describe("range time header layout", () => {
     it("centres the heading until its end has a date", () => {
       const { component, fixture } = createField({
         mode: "range",
@@ -1731,17 +1695,22 @@ describe("DateTimeFieldComponent", () => {
       });
       component.handleIconClick();
       fixture.detectChanges();
-      const headers = document.querySelectorAll(
-        ".tedi-date-time-field__range-time-header",
-      );
-      expect(headers.length).toBe(2);
-      headers.forEach((h) =>
-        expect(
+      const centred = () =>
+        Array.from(
+          document.querySelectorAll(".tedi-date-time-field__range-time-header"),
+        ).map((h) =>
           h.classList.contains(
             "tedi-date-time-field__range-time-header--centered",
           ),
-        ).toBe(true),
-      );
+        );
+      expect(centred()).toEqual([true, true]);
+      stubCalendar(component, {
+        from: new Date(2025, 8, 1),
+        to: new Date(2025, 8, 3),
+      });
+      component.handleCalendarSelect();
+      fixture.detectChanges();
+      expect(centred()).toEqual([false, false]);
       component.closeOverlay();
       fixture.detectChanges();
     });
@@ -1866,6 +1835,22 @@ describe("DateTimeFieldComponent", () => {
       expect(component.singleTime()).toBe("11:30");
     });
 
+    it("keeps holding a disallowed today when the time is picked again", () => {
+      const { component } = createField({ minDate: nextWeek() });
+      component.handleTimeSelect("11:30");
+      component.handleTimeSelect("12:00");
+      expect(component.value()).toBeNull();
+      expect(component.singleTime()).toBe("12:00");
+    });
+
+    it("keeps holding a disallowed today when a range time is picked again", () => {
+      const { component } = createField({ mode: "range", minDate: nextWeek() });
+      component.handleRangeTimeSelect("from", "11:30");
+      component.handleRangeTimeSelect("from", "12:00");
+      component.handleRangeTimeSelect("to", "13:00");
+      expect(component.value()).toBeNull();
+    });
+
     it("commits the waiting time with the date picked next", () => {
       const { component } = createField({ minDate: nextWeek() });
       component.handleTimeSelect("11:30");
@@ -1878,16 +1863,12 @@ describe("DateTimeFieldComponent", () => {
       expect(v.getMinutes()).toBe(30);
     });
 
-    it("still commits a month-level pick whose 1st is in the past", () => {
+    it("still commits a month-level pick whose 1st is before minDate", () => {
       const { component } = createField({
         selectionLevel: "months",
-        disablePast: true,
+        minDate: new Date(2026, 5, 15),
       });
-      const today = new Date();
-      stubCalendar(
-        component,
-        new Date(today.getFullYear(), today.getMonth(), 1),
-      );
+      stubCalendar(component, new Date(2026, 5, 1));
       component.handleCalendarSelect();
       component.handleTimeSelect("10:00");
       expect((component.value() as Date).getHours()).toBe(10);
@@ -2131,6 +2112,408 @@ describe("DateTimeFieldComponent", () => {
         },
       });
       expect(component.toMinTime()).toBeNull();
+    });
+  });
+
+  describe("review fixes", () => {
+    it("puts the committed value back into a native input whose value is rejected", () => {
+      const { el } = createField({
+        useNativePicker: true,
+        availableTimes: ["09:00"],
+        value: new Date(2025, 8, 1, 9, 0),
+      });
+      const input = el.querySelector<HTMLInputElement>(
+        "input.tedi-date-input__input",
+      )!;
+      input.value = "2025-09-01T10:00";
+      input.dispatchEvent(new Event("input"));
+      expect(input.value).toBe("2025-09-01T10:00");
+      input.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+      expect(input.value).toBe("2025-09-01T09:00");
+    });
+
+    it("makes the text input read-only in range mode", () => {
+      const { el, fixture } = createField();
+      const input = () =>
+        el.querySelector<HTMLInputElement>("input.tedi-date-input__input")!;
+      expect(input().readOnly).toBe(false);
+      fixture.componentRef.setInput("mode", "range");
+      fixture.detectChanges();
+      expect(input().readOnly).toBe(true);
+    });
+
+    it("offers no times on a day whose availableTimes is empty", () => {
+      const { component, fixture } = createField({ availableTimes: [] });
+      component.handleInputChange("01.09.2025 11:30");
+      expect(component.value()).toBeNull();
+      component.handleIconClick();
+      fixture.detectChanges();
+      expect(document.querySelector(".tedi-time-picker__empty")).not.toBeNull();
+      expect(document.querySelector(".tedi-time-picker__columns")).toBeNull();
+      component.closeOverlay();
+      fixture.detectChanges();
+    });
+
+    it("keeps range times off the native inputs when availableTimes is empty", () => {
+      const { component, breakpoint } = createField({
+        mode: "range",
+        availableTimes: [],
+      });
+      breakpoint.setBreakpoint("xs");
+      expect(component.nativeRangeTimes()).toBe(false);
+    });
+
+    it("closes the picker and drops the pick when the field is disabled", () => {
+      const { component, fixture } = createField();
+      component.handleIconClick();
+      fixture.detectChanges();
+      stubCalendar(component, new Date(2025, 8, 1));
+      component.handleCalendarSelect();
+      fixture.componentRef.setInput("inputDisabled", true);
+      fixture.detectChanges();
+      expect(component.overlayOpen()).toBe(false);
+      expect(component.singleValue()).toBeNull();
+      expect(component.value()).toBeNull();
+    });
+
+    it("leaves window alone on destroy when the picker never opened", () => {
+      const { fixture } = createField();
+      const remove = jest.spyOn(window, "removeEventListener");
+      fixture.destroy();
+      expect(remove).not.toHaveBeenCalledWith("resize", expect.anything());
+      remove.mockRestore();
+    });
+  });
+
+  describe("held and borrowed dates", () => {
+    const nextWeek = () => {
+      const d = new Date();
+      d.setDate(d.getDate() + 7);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    };
+
+    it("starts the range on the day clicked after a start time held on a disallowed today", () => {
+      const { component } = createField({ mode: "range", minDate: nextWeek() });
+      component.handleRangeTimeSelect("from", "10:00");
+      expect(component.calendarValue()).toBeNull();
+
+      const day = nextWeek();
+      stubCalendar(component, { from: day } as DateRange);
+      component.handleCalendarSelect();
+      const v = component.value() as DateRange;
+      expect(v.from.getDate()).toBe(day.getDate());
+      expect(v.from.getHours()).toBe(10);
+      expect(v.to).toBeNull();
+    });
+
+    it("keeps an end time picked before the end date for the end date picked next", () => {
+      const { component } = createField({ mode: "range" });
+      stubCalendar(component, { from: new Date(2026, 11, 20) } as DateRange);
+      component.handleCalendarSelect();
+      component.handleRangeTimeSelect("from", "10:00");
+      component.handleRangeTimeSelect("to", "12:00");
+      expect(component.calendarValue()).toEqual({
+        from: new Date(2026, 11, 20, 10, 0),
+        to: undefined,
+      });
+
+      stubCalendar(component, {
+        from: new Date(2026, 11, 20),
+        to: new Date(2026, 11, 23),
+      });
+      component.handleCalendarSelect();
+      expect(component.value()).toEqual({
+        from: new Date(2026, 11, 20, 10, 0),
+        to: new Date(2026, 11, 23, 12, 0),
+      });
+    });
+
+    it("moves an end time picked before any date onto the start day clicked next", () => {
+      const { component } = createField({ mode: "range", minDate: nextWeek() });
+      component.handleRangeTimeSelect("to", "12:00");
+      expect(component.calendarValue()).toBeNull();
+      const day = nextWeek();
+      stubCalendar(component, { from: day } as DateRange);
+      component.handleCalendarSelect();
+      expect(component.rangeValue().to?.getDate()).toBe(day.getDate());
+      expect(component.toTime()).toBe("12:00");
+      expect(component.fromTime()).toBeNull();
+      expect(component.value()).toBeNull();
+    });
+  });
+
+  describe("calendar month while open", () => {
+    it("stays on the month the user navigated to after picks", () => {
+      const { component, fixture } = createField({
+        mode: "range",
+        numberOfMonths: 1,
+        value: { from: new Date(2026, 11, 20, 10, 0), to: null },
+      });
+      component.handleIconClick();
+      fixture.detectChanges();
+      const feb = new Date(2027, 1, 1);
+      component.handleCurrentMonthChange(feb);
+      stubCalendar(component, {
+        from: new Date(2026, 11, 20),
+        to: new Date(2027, 1, 10),
+      });
+      component.handleCalendarSelect();
+      component.handleRangeTimeSelect("to", "12:00");
+      fixture.detectChanges();
+      expect(component.currentMonth()).toEqual(feb);
+      component.closeOverlay();
+      fixture.detectChanges();
+    });
+
+    it("opens on the value's month again after navigating away", () => {
+      const { component, fixture } = createField({
+        value: new Date(2026, 11, 20, 10, 0),
+      });
+      component.handleIconClick();
+      component.handleCurrentMonthChange(new Date(2027, 3, 1));
+      component.closeOverlay();
+      component.handleIconClick();
+      expect(component.currentMonth()).toEqual(new Date(2026, 11, 1));
+      component.closeOverlay();
+      fixture.detectChanges();
+    });
+
+    it("moves to a typed date outside the shown month", () => {
+      const { component } = createField();
+      component.handleIconClick();
+      component.handleInputChange("05.03.2027 10:00");
+      expect(component.currentMonth()).toEqual(new Date(2027, 2, 1));
+      component.closeOverlay();
+    });
+  });
+
+  describe("forms and native inputs", () => {
+    it("shows the error state for a formControlName with a failing validator", () => {
+      @Component({
+        standalone: true,
+        imports: [DateTimeFieldComponent, ReactiveFormsModule],
+        template: `<form [formGroup]="form">
+          <tedi-date-time-field inputId="dtf" formControlName="dt" />
+        </form>`,
+      })
+      class HostComponent {
+        form = new FormGroup({
+          dt: new FormControl<DateTimeFieldValue>(null, Validators.required),
+        });
+      }
+
+      configureBaseModule();
+      const fixture = TestBed.createComponent(HostComponent);
+      fixture.detectChanges();
+      const field = fixture.debugElement.query(
+        By.directive(DateTimeFieldComponent),
+      ).componentInstance as DateTimeFieldComponent;
+      fixture.componentInstance.form.markAllAsTouched();
+      fixture.detectChanges();
+      expect(field.invalid()).toBe(true);
+    });
+
+    it("keeps the value when a native date segment is cleared mid-edit", () => {
+      const value = new Date(2025, 8, 1, 9, 0);
+      const { component, el } = createField({ useNativePicker: true, value });
+      const input = el.querySelector<HTMLInputElement>(
+        "input.tedi-date-input__input",
+      )!;
+      Object.defineProperty(input, "validity", {
+        value: { badInput: true },
+        configurable: true,
+      });
+      input.value = "";
+      input.dispatchEvent(new Event("input"));
+      expect(component.value()).toBe(value);
+    });
+
+    it("leaves the time to be picked when the native time input is cleared", () => {
+      const value = new Date(2025, 8, 1, 9, 0);
+      const { component } = createField({ value });
+      component.handleNativeTimeChange(null);
+      expect(component.singleTime()).toBeNull();
+      expect(component.value()).toBe(value);
+    });
+
+    it("leaves a range end's time to be picked when its native input is cleared", () => {
+      const value = {
+        from: new Date(2025, 8, 1, 9, 0),
+        to: new Date(2025, 8, 2, 10, 0),
+      };
+      const { component } = createField({ mode: "range", value });
+      component.handleNativeRangeTimeChange("to", null);
+      expect(component.toTime()).toBeNull();
+      expect(component.value()).toEqual({ from: value.from, to: null });
+    });
+
+    it("marks the field touched when focus leaves it", () => {
+      const { component } = createField();
+      const onTouched = jest.fn();
+      component.registerOnTouched(onTouched);
+      component.handleInputFocusOut(
+        new FocusEvent("focusout", { relatedTarget: null }),
+      );
+      expect(onTouched).toHaveBeenCalled();
+    });
+
+    it("does not mark the field touched when focus moves to its own button", () => {
+      const { component, el } = createField();
+      const onTouched = jest.fn();
+      component.registerOnTouched(onTouched);
+      component.handleInputFocusOut(
+        new FocusEvent("focusout", {
+          relatedTarget: el.querySelector(".tedi-date-input__icon"),
+        }),
+      );
+      expect(onTouched).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("picker flow", () => {
+    it("disables the multi-step select-time button until a date is picked", () => {
+      const { component, fixture } = createField({ layout: "multi-step" });
+      component.handleIconClick();
+      fixture.detectChanges();
+      const button = () =>
+        document.querySelector<HTMLButtonElement>(
+          ".tedi-date-time-field__select-time-wrapper button",
+        )!;
+      expect(button().disabled).toBe(true);
+      stubCalendar(component, new Date(2025, 8, 1));
+      component.handleCalendarSelect();
+      fixture.detectChanges();
+      expect(button().disabled).toBe(false);
+      component.closeOverlay();
+      fixture.detectChanges();
+    });
+
+    it("does not emit when the modal closes with the current value", () => {
+      const value = new Date(2025, 8, 1, 10, 0);
+      const { component, modalService } = createField({ modal: true, value });
+      const onChange = jest.fn();
+      component.registerOnChange(onChange);
+      const ref = stubModalRef();
+      modalService.open.mockReturnValue(ref);
+      component.handleIconClick();
+      ref.closed.next(new Date(value));
+      expect(onChange).not.toHaveBeenCalled();
+      component.handleIconClick();
+      ref.closed.next(null);
+      expect(onChange).toHaveBeenCalledWith(null);
+    });
+
+    it("closes the picker when the native time input switches on", () => {
+      const { component, breakpoint, fixture } = createField();
+      component.handleIconClick();
+      fixture.detectChanges();
+      breakpoint.setBreakpoint("sm");
+      fixture.detectChanges();
+      expect(component.overlayOpen()).toBe(false);
+    });
+
+    it("switches to the end time when Enter confirms a start slot", () => {
+      const { component } = createField({
+        mode: "range",
+        availableTimes: ["10:00", "11:00"],
+        rangeTimeLayout: "button-group",
+        value: {
+          from: new Date(2025, 8, 1, 10, 0),
+          to: new Date(2025, 8, 2, 10, 0),
+        },
+      });
+      const label = document.createElement("label");
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      label.append(radio, "11:00");
+      const keydown = new KeyboardEvent("keydown", { key: "Enter" });
+      Object.defineProperty(keydown, "target", { value: radio });
+      component.handleRangeSlotKeydown("from", keydown);
+      expect(component.fromTime()).toBe("11:00");
+      expect(component.activeRangeEnd()).toBe("to");
+    });
+  });
+
+  describe("draft lifetime", () => {
+    it("defers touched until the open picker closes", () => {
+      const { component } = createField();
+      const onTouched = jest.fn();
+      component.registerOnTouched(onTouched);
+      component.handleIconClick();
+      component.handleInputFocusOut(
+        new FocusEvent("focusout", { relatedTarget: document.body }),
+      );
+      expect(onTouched).not.toHaveBeenCalled();
+      component.closeOverlay();
+      expect(onTouched).toHaveBeenCalled();
+    });
+
+    it("opens on the month of a typed date still waiting for its time", () => {
+      const { component, el } = createField({
+        availableTimes: ["09:00"],
+        value: new Date(2026, 0, 10, 10, 0),
+      });
+      component.handleInputChange("15.06.2026");
+      component.handleInputFocusOut(
+        new FocusEvent("focusout", {
+          relatedTarget: el.querySelector(".tedi-date-input__icon"),
+        }),
+      );
+      component.handleCurrentMonthChange(new Date(2026, 0, 1));
+      component.handleIconClick();
+      expect(component.currentMonth()).toEqual(new Date(2026, 5, 1));
+      component.closeOverlay();
+    });
+
+    it("drops a typed date waiting for its time once focus leaves the field", () => {
+      const { component } = createField();
+      component.handleInputChange("15.06.2026");
+      component.handleInputFocusOut(
+        new FocusEvent("focusout", { relatedTarget: null }),
+      );
+      expect(component.calendarValue()).toBeNull();
+      expect(component.value()).toBeNull();
+    });
+
+    it("drops a typed date waiting for its time when the form writes the same value", () => {
+      const { component } = createField();
+      component.handleInputChange("15.06.2026");
+      component.writeValue(null);
+      expect(component.calendarValue()).toBeNull();
+    });
+
+    it("focuses the Back button when the time step has no slots", async () => {
+      const { component, fixture } = createField({
+        layout: "multi-step",
+        availableTimes: [],
+      });
+      component.handleIconClick();
+      fixture.detectChanges();
+      stubCalendar(component, new Date(2025, 8, 2));
+      component.handleCalendarSelect();
+      component.goToTimeStep();
+      fixture.detectChanges();
+      await TestBed.inject(ApplicationRef).whenStable();
+      expect(document.activeElement).toBe(
+        document.querySelector(".tedi-date-time-field__time-back"),
+      );
+      component.closeOverlay();
+      fixture.detectChanges();
+    });
+
+    it("commits a modal result whose shape differs from the current value", () => {
+      const { component, modalService, fixture } = createField({
+        modal: true,
+        value: new Date(2025, 8, 1, 10, 0),
+      });
+      fixture.componentRef.setInput("mode", "range");
+      const ref = stubModalRef();
+      modalService.open.mockReturnValue(ref);
+      component.handleIconClick();
+      const range = { from: new Date(2025, 8, 1, 10, 0), to: null };
+      ref.closed.next(range);
+      expect(component.value()).toEqual(range);
     });
   });
 });

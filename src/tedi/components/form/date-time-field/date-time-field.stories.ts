@@ -259,7 +259,7 @@ export default {
     slotColumns: {
       description: "Maximum number of columns in the slot grid.",
       control: "number",
-      table: inputs("number", "4"),
+      table: inputs("number", "4, or 9 for two-month button-group"),
     },
     rangeTimeLayout: {
       description:

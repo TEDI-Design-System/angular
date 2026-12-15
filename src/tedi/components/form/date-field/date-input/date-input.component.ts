@@ -198,6 +198,20 @@ export class DateInputComponent implements AfterViewChecked {
     target?.focus();
   }
 
+  /** Puts the bound value back into the input, dropping what was typed. */
+  resetInputValue(): void {
+    const target = this.inputElement()?.nativeElement as
+      HTMLInputElement | undefined;
+    if (target) target.value = this.inputValue();
+  }
+
+  /** Whether a native date input holds a partly typed value, which it reports as "". */
+  hasPartialInput(): boolean {
+    const target = this.inputElement()?.nativeElement as
+      HTMLInputElement | undefined;
+    return !!target?.validity?.badInput;
+  }
+
   handleInput(event: Event): void {
     const target = event.target as HTMLInputElement;
     this.inputChange.emit(target.value);

@@ -27,6 +27,7 @@ function makeData(
   return {
     value: null,
     pendingTimes: {},
+    borrowedDates: {},
     currentMonth: new Date(2026, 4, 1),
     mode: "single",
     selectionLevel: "days",
@@ -132,7 +133,7 @@ describe("DateTimeFieldModalComponent", () => {
     expect(v.getMinutes()).toBe(30);
   });
 
-  it("combines both ends on range select", () => {
+  it("keeps the start time and asks for the end time when a range is picked again", () => {
     setup(
       makeData({
         mode: "range",
@@ -142,23 +143,17 @@ describe("DateTimeFieldModalComponent", () => {
         } as DateRange,
       }),
     );
+    stubCalendar({ from: new Date(2026, 4, 20) } as DateRange);
+    component.handleCalendarSelect();
     stubCalendar({
       from: new Date(2026, 4, 20),
       to: new Date(2026, 4, 22),
     } as DateRange);
     component.handleCalendarSelect();
     const v = component.draft() as DateRange;
-    expect(v.from.getDate()).toBe(20);
-    expect(v.from.getHours()).toBe(9);
+    expect(v.from).toEqual(new Date(2026, 4, 20, 9, 0));
     expect(v.to?.getDate()).toBe(22);
-    expect(v.to?.getHours()).toBe(17);
-  });
-
-  it("clears the draft when the calendar selection is empty", () => {
-    setup(makeData({ value: new Date(2026, 4, 14, 9, 0) }));
-    stubCalendar(null);
-    component.handleCalendarSelect();
-    expect(component.draft()).toBeNull();
+    expect(component.toTime()).toBeNull();
   });
 
   it("combines the to time into the range draft", () => {
@@ -255,6 +250,9 @@ describe("DateTimeFieldModalComponent", () => {
       setup(makeData({ mode: "range", layout: "multi-step" }));
       expect(component.titleKey()).toBe("date-field.modal-title");
       expect(query("tedi-calendar")).toBeTruthy();
+      expect(component.canAdvance()).toBe(false);
+
+      component.draft.set({ from: new Date(2026, 4, 14) });
       expect(component.canAdvance()).toBe(false);
 
       component.draft.set({
@@ -521,6 +519,74 @@ describe("DateTimeFieldModalComponent", () => {
         }),
       );
       expect(component.toSlots()).toEqual(["14:00"]);
+    });
+  });
+
+  it("focuses the Back button when the time step has no slots", async () => {
+    setup(makeData({ layout: "multi-step", availableTimes: [] }));
+    component.draft.set(new Date(2026, 4, 14));
+    component.goToTimeStep();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(
+      fixture.nativeElement.querySelector(".tedi-date-time-field-modal__back"),
+    );
+  });
+
+  describe("held and borrowed dates", () => {
+    const nextWeek = () => {
+      const d = new Date();
+      d.setDate(d.getDate() + 7);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    };
+
+    it("starts the range on the day clicked after a start time held on a disallowed today", () => {
+      setup(
+        makeData({ mode: "range", disabledMatchers: [{ before: nextWeek() }] }),
+      );
+      component.handleRangeTimeSelect("from", "10:00");
+      expect(component.calendarValue()).toBeNull();
+      expect(component.canConfirm()).toBe(false);
+
+      stubCalendar({ from: nextWeek() });
+      component.handleCalendarSelect();
+      component.confirm();
+      const result = close.mock.calls[0][0] as DateRange;
+      expect(result.from.getDate()).toBe(nextWeek().getDate());
+      expect(result.from.getHours()).toBe(10);
+    });
+
+    it("keeps an end time picked before the end date for the end date picked next", () => {
+      setup(makeData({ mode: "range" }));
+      stubCalendar({ from: new Date(2026, 11, 20) });
+      component.handleCalendarSelect();
+      component.handleRangeTimeSelect("from", "10:00");
+      component.handleRangeTimeSelect("to", "12:00");
+      stubCalendar({
+        from: new Date(2026, 11, 20),
+        to: new Date(2026, 11, 23),
+      });
+      component.handleCalendarSelect();
+      component.confirm();
+      expect(close).toHaveBeenCalledWith({
+        from: new Date(2026, 11, 20, 10, 0),
+        to: new Date(2026, 11, 23, 12, 0),
+      });
+    });
+
+    it("does not confirm an end time picked before any date", () => {
+      setup(makeData({ mode: "range" }));
+      component.handleRangeTimeSelect("to", "14:00");
+      expect(component.fromTime()).toBeNull();
+      expect(component.canConfirm()).toBe(false);
+    });
+
+    it("leaves the time to be picked when the native time input is cleared", () => {
+      setup(makeData({ value: new Date(2026, 4, 14, 10, 0) }));
+      component.handleNativeTimeChange(null);
+      expect(component.singleTime()).toBeNull();
+      expect(component.canConfirm()).toBe(false);
     });
   });
 

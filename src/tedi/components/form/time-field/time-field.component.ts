@@ -178,9 +178,9 @@ export class TimeFieldComponent
   readonly showSlotIndicator = input<boolean>(false);
   /** Minute step for the `scroll` variant (e.g. `5` renders `00, 05, 10…`) and the native input's `step`. */
   readonly minuteStep = input<number>(1);
-  /** Earliest selectable time (`HH:mm`), applied to the picker and the native input's `min`. */
+  /** Earliest selectable time (`HH:mm`), applied to the picker and the native input's `min`; an earlier typed time is reverted on blur. */
   readonly minTime = input<string | null>(null);
-  /** Latest selectable time (`HH:mm`), applied to the picker and the native input's `max`. */
+  /** Latest selectable time (`HH:mm`), applied to the picker and the native input's `max`; a later typed time is reverted on blur. */
   readonly maxTime = input<string | null>(null);
   /** Open the picker in a modal: `true` always, `false` never, breakpoint name → modal below that breakpoint. */
   readonly modal = input<TimeFieldModal>("md");
@@ -340,6 +340,7 @@ export class TimeFieldComponent
 
     if (this.useNativePickerResolved()) {
       const next = value === "" ? null : value;
+      if (next !== null && !this.inBounds(next)) return;
       if (next !== this.value()) {
         this.value.set(next);
         this.onChange(next);
@@ -361,7 +362,7 @@ export class TimeFieldComponent
       return;
     }
 
-    if (normalized !== null) {
+    if (normalized !== null && this.inBounds(normalized)) {
       if (normalized !== this.value()) {
         this.value.set(normalized);
         this.onChange(normalized);
@@ -370,6 +371,14 @@ export class TimeFieldComponent
     } else {
       this.inputValue.set(this.value() ?? "");
     }
+  }
+
+  // The native input's `min`/`max` don't stop typing, so a time outside them is
+  // kept out of the value and reverted on blur.
+  private inBounds(time: string): boolean {
+    const min = normalizeTime(this.minTime() ?? "");
+    const max = normalizeTime(this.maxTime() ?? "");
+    return (!min || time >= min) && (!max || time <= max);
   }
 
   clearInput() {

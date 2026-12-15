@@ -20,7 +20,7 @@
         #calendar
         class="tedi-date-time-field-modal__calendar"
         [bordered]="false"
-        [value]="draft()"
+        [value]="calendarValue()"
         [currentMonth]="month()"
         [mode]="data.mode"
         [selectionLevel]="data.selectionLevel"
@@ -127,11 +127,11 @@
               }}
             </span>
           }
-          @if (singleSlots()?.length) {
+          @if (singleSlots(); as slots) {
             <tedi-time-picker
               [value]="singleTime()"
               variant="slots"
-              [timeSlots]="singleSlots() ?? []"
+              [timeSlots]="slots"
               [showSlotIndicator]="data.gridVariant === 'radio'"
               [columns]="data.slotColumns"
               (valueChange)="handleTimeSelect($event)"
@@ -151,7 +151,7 @@
                 [minuteStep]="data.minuteStep"
                 [clearable]="false"
                 [value]="singleTime()"
-                (valueChange)="handleTimeSelect($event)"
+                (valueChange)="handleNativeTimeChange($event)"
               />
             </tedi-form-field>
           } @else {
@@ -237,7 +237,7 @@
   let-label="label"
   let-nativeLabel="nativeLabel"
 >
-  @if (slots?.length) {
+  @if (slots) {
     <tedi-time-picker
       [attr.role]="label ? 'group' : null"
       [attr.aria-label]="label"
@@ -247,7 +247,7 @@
       [showSlotIndicator]="data.gridVariant === 'radio'"
       [columns]="data.slotColumns"
       (pointerdown)="slotPick.set(true)"
-      (keydown)="slotPick.set(false)"
+      (keydown)="handleRangeSlotKeydown(kind, $event)"
       [minTime]="kind === 'to' ? toMinTime() : null"
       (valueChange)="handleRangeSlotSelect(kind, $event)"
     />
@@ -269,7 +269,7 @@
         [clearable]="false"
         [value]="time"
         [minTime]="kind === 'to' ? toMinTime() : null"
-        (valueChange)="handleRangeTimeSelect(kind, $event)"
+        (valueChange)="handleNativeRangeTimeChange(kind, $event)"
       />
     </tedi-form-field>
   } @else {
