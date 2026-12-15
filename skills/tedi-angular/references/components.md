@@ -326,8 +326,6 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   on a page, not both: they share the root `SideNavService`.
 - **Content before or after a top nav item's label** is an element marked `tediTopNavItemStart` or
   `tediTopNavItemEnd` inside the item, e.g. a `tedi-tag` or `tedi-status-badge`.
-- **A `selected` top nav item with groups starts with its submenu open.** There is no separate
-  "current section" state for it.
 
 ### File upload
 

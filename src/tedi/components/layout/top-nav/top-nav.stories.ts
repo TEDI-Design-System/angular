@@ -390,14 +390,14 @@ const meta: Meta<TopNavStoryArgs> = {
     ariaLabel: {
       description: "Accessible name of the nav landmark.",
       control: "text",
-      table: { category: "top-nav", type: { summary: "string" } },
+      table: { category: "inputs", type: { summary: "string" } },
     },
     mobileBreakpoint: {
       description: "Breakpoint below which the bar becomes the mobile menu.",
       control: "select",
       options: ["xs", "sm", "md", "lg", "xl", "xxl"],
       table: {
-        category: "top-nav",
+        category: "inputs",
         type: { summary: "Breakpoint" },
         defaultValue: { summary: "md" },
       },
@@ -406,7 +406,7 @@ const meta: Meta<TopNavStoryArgs> = {
       description: "Dims the page behind the open mobile menu.",
       control: "boolean",
       table: {
-        category: "top-nav",
+        category: "inputs",
         type: { summary: "boolean" },
         defaultValue: { summary: "true" },
       },
@@ -417,7 +417,7 @@ const meta: Meta<TopNavStoryArgs> = {
       control: "radio",
       options: ["full", "content"],
       table: {
-        category: "top-nav",
+        category: "inputs",
         type: { summary: "TopNavSubmenuFit" },
         defaultValue: { summary: "full" },
       },
@@ -427,7 +427,7 @@ const meta: Meta<TopNavStoryArgs> = {
         "Max width of the items and the full-width submenu inside the bar.",
       control: "text",
       table: {
-        category: "top-nav",
+        category: "inputs",
         type: {
           summary: "TopNavMaxWidth",
           detail:
@@ -442,7 +442,8 @@ const meta: Meta<TopNavStoryArgs> = {
         "Marks the item as the current page. A selected item with groups starts with its submenu open.",
       control: "boolean",
       table: {
-        category: "top-nav-item",
+        category: "inputs",
+        subcategory: "top-nav-item",
         type: { summary: "boolean" },
         defaultValue: { summary: "false" },
       },
@@ -452,7 +453,8 @@ const meta: Meta<TopNavStoryArgs> = {
       description: "Icon name shown before the label.",
       control: "text",
       table: {
-        category: "top-nav-item",
+        category: "inputs",
+        subcategory: "top-nav-item",
         type: { summary: "string" },
       },
     },
@@ -461,7 +463,8 @@ const meta: Meta<TopNavStoryArgs> = {
       description: "Icon name shown after the label.",
       control: "text",
       table: {
-        category: "top-nav-item",
+        category: "inputs",
+        subcategory: "top-nav-item",
         type: { summary: "string" },
       },
     },
@@ -471,7 +474,8 @@ const meta: Meta<TopNavStoryArgs> = {
         "Anchor link (`<a href>`). Ignored when the item has groups.",
       control: "text",
       table: {
-        category: "top-nav-item",
+        category: "inputs",
+        subcategory: "top-nav-item",
         type: { summary: "string" },
       },
     },
@@ -481,7 +485,8 @@ const meta: Meta<TopNavStoryArgs> = {
         "Router link; takes precedence over `href`. Ignored when the item has groups.",
       control: "text",
       table: {
-        category: "top-nav-item",
+        category: "inputs",
+        subcategory: "top-nav-item",
         type: { summary: "string" },
       },
     },
@@ -490,7 +495,8 @@ const meta: Meta<TopNavStoryArgs> = {
       description: "Link target, e.g. `_blank`.",
       control: "text",
       table: {
-        category: "top-nav-item",
+        category: "inputs",
+        subcategory: "top-nav-item",
         type: { summary: "string" },
       },
     },
@@ -499,7 +505,8 @@ const meta: Meta<TopNavStoryArgs> = {
       description: "Link `rel`; `noopener noreferrer` is added for `_blank`.",
       control: "text",
       table: {
-        category: "top-nav-item",
+        category: "inputs",
+        subcategory: "top-nav-item",
         type: { summary: "string" },
       },
     },
@@ -517,7 +524,8 @@ const meta: Meta<TopNavStoryArgs> = {
       description: "Title above the group's subitems.",
       control: "text",
       table: {
-        category: "top-nav-group",
+        category: "inputs",
+        subcategory: "top-nav-group",
         type: { summary: "string" },
       },
     },
@@ -526,7 +534,8 @@ const meta: Meta<TopNavStoryArgs> = {
       description: "Icon name shown before the title.",
       control: "text",
       table: {
-        category: "top-nav-group",
+        category: "inputs",
+        subcategory: "top-nav-group",
         type: { summary: "string" },
       },
     },
@@ -535,7 +544,8 @@ const meta: Meta<TopNavStoryArgs> = {
       description: "Marks the subitem as the current page.",
       control: "boolean",
       table: {
-        category: "top-nav-subitem",
+        category: "inputs",
+        subcategory: "top-nav-subitem",
         type: { summary: "boolean" },
         defaultValue: { summary: "false" },
       },
@@ -545,7 +555,8 @@ const meta: Meta<TopNavStoryArgs> = {
       description: "Anchor link (`<a href>`).",
       control: "text",
       table: {
-        category: "top-nav-subitem",
+        category: "inputs",
+        subcategory: "top-nav-subitem",
         type: { summary: "string" },
       },
     },
@@ -554,7 +565,8 @@ const meta: Meta<TopNavStoryArgs> = {
       description: "Router link; takes precedence over `href`.",
       control: "text",
       table: {
-        category: "top-nav-subitem",
+        category: "inputs",
+        subcategory: "top-nav-subitem",
         type: { summary: "string" },
       },
     },
@@ -563,7 +575,8 @@ const meta: Meta<TopNavStoryArgs> = {
       description: "Link target, e.g. `_blank`.",
       control: "text",
       table: {
-        category: "top-nav-subitem",
+        category: "inputs",
+        subcategory: "top-nav-subitem",
         type: { summary: "string" },
       },
     },
@@ -572,7 +585,8 @@ const meta: Meta<TopNavStoryArgs> = {
       description: "Link `rel`; `noopener noreferrer` is added for `_blank`.",
       control: "text",
       table: {
-        category: "top-nav-subitem",
+        category: "inputs",
+        subcategory: "top-nav-subitem",
         type: { summary: "string" },
       },
     },
@@ -673,21 +687,21 @@ export const Properties: Story = {
       {
         label: "Show icon left",
         content: bar(
-          "Ikoon vasakul",
+          "Töölaud",
           `<tedi-top-nav-item href="#" icon="home">Töölaud</tedi-top-nav-item>`,
         ),
       },
       {
         label: "Show icon right",
         content: bar(
-          "Ikoon paremal",
+          "Haridus",
           `<tedi-top-nav-item href="#" iconRight="arrow_outward">Haridus</tedi-top-nav-item>`,
         ),
       },
       {
         label: "Has subitems",
         content: bar(
-          "Alammenüü",
+          "Perekond",
           `<tedi-top-nav-item>Perekond${groups([marriage])}</tedi-top-nav-item>`,
           `submenuFit="content"`,
         ),
@@ -695,7 +709,7 @@ export const Properties: Story = {
       {
         label: "Show slot start",
         content: bar(
-          "Sisu alguses",
+          "Isikuandmed",
           `<tedi-top-nav-item href="#">
             <tedi-status-badge tediTopNavItemStart color="success" icon="check" />
             Isikuandmed
@@ -705,7 +719,7 @@ export const Properties: Story = {
       {
         label: "Show slot end",
         content: bar(
-          "Sisu lõpus",
+          "Töölaud 2",
           `<tedi-top-nav-item href="#">
             Töölaud
             <tedi-tag tediTopNavItemEnd>Uus</tedi-tag>
@@ -732,11 +746,16 @@ export const Separator: Story = {
   }),
 };
 
-const submenuRow = (label: string, fit: string, submenu: string) => ({
+const submenuRow = (
+  label: string,
+  ariaLabel: string,
+  fit: string,
+  submenu: string,
+) => ({
   label,
   content: `
     <div storyTopNavScope storyTopNavKeepOpen class="story-top-nav-fill">
-      <tedi-top-nav ariaLabel="${label}" mobileBreakpoint="xs" maxWidth="none" submenuFit="${fit}">
+      <tedi-top-nav ariaLabel="${ariaLabel}" mobileBreakpoint="xs" maxWidth="none" submenuFit="${fit}">
         ${familyItems(submenu)}
       </tedi-top-nav>
     </div>
@@ -821,21 +840,25 @@ export const Submenu: Story = {
         [
           submenuRow(
             "Full width – 7 groups",
+            "Peamenüü 1",
             "full",
             groups(familyGroups, "Kooselu registreerimine"),
           ),
           submenuRow(
             "Full width – 5 groups",
+            "Peamenüü 2",
             "full",
             groups(familyGroups.slice(0, 5), "Abielu lahutamine"),
           ),
           submenuRow(
             "Content width – 2 groups",
+            "Peamenüü 3",
             "content",
             groups([marriage, documents]),
           ),
           submenuRow(
             "Content width – 1 group, no title",
+            "Peamenüü 4",
             "content",
             groups([{ links: marriage.links }]),
           ),
@@ -862,7 +885,7 @@ export const ShowIcon: Story = {
   parameters: { layout: "padded", controls: { disable: true } },
   render: () => ({
     styles: [tableStyles],
-    template: openGroup("Ikooniga grupp", { ...marriage, icon: "favorite" }),
+    template: openGroup("Abielu", { ...marriage, icon: "favorite" }),
   }),
 };
 
@@ -872,10 +895,10 @@ export const HasTitle: Story = {
   render: () => ({
     styles: [tableStyles],
     template: table("Has title", [
-      { label: "True", content: openGroup("Pealkirjaga grupp", marriage) },
+      { label: "True", content: openGroup("Abielu 1", marriage) },
       {
         label: "False",
-        content: openGroup("Pealkirjata grupp", { links: marriage.links }),
+        content: openGroup("Abielu 2", { links: marriage.links }),
       },
     ]),
   }),
@@ -1059,17 +1082,18 @@ export const States: Story = {
       ${statesTitle("Top navigation item")}
       ${table(
         "State",
-        STATES.map((state) => {
+        STATES.map((state, index) => {
           const selected = state === "Selected" ? " selected" : "";
+          const nth = index + 1;
 
           return {
             label: state,
             state,
             content: `
               <div class="story-top-nav-items">
-                ${bar(`${state}, Avaleht`, `<tedi-top-nav-item href="#"${selected}>Avaleht</tedi-top-nav-item>`)}
-                ${bar(`${state}, Töölaud`, `<tedi-top-nav-item href="#" icon="home"${selected}>Töölaud</tedi-top-nav-item>`)}
-                ${bar(`${state}, Perekond`, `<tedi-top-nav-item icon="home"${selected}>Perekond${groups([marriage])}</tedi-top-nav-item>`)}
+                ${bar(`Avaleht ${nth}`, `<tedi-top-nav-item href="#"${selected}>Avaleht</tedi-top-nav-item>`)}
+                ${bar(`Töölaud ${nth}`, `<tedi-top-nav-item href="#" icon="home"${selected}>Töölaud</tedi-top-nav-item>`)}
+                ${bar(`Perekond ${nth}`, `<tedi-top-nav-item icon="home"${selected}>Perekond${groups([marriage])}</tedi-top-nav-item>`)}
               </div>
             `,
           };
@@ -1078,12 +1102,12 @@ export const States: Story = {
       ${statesTitle("Top navigation subitem")}
       ${table(
         "State",
-        STATES.map((state) => ({
+        STATES.map((state, index) => ({
           label: state,
           state,
           content: panel(
             bar(
-              `Alammenüü link, ${state}`,
+              `Abielu ${index + 1}`,
               `<tedi-top-nav-item selected>
                 Perekond
                 <tedi-top-nav-group>
@@ -1098,7 +1122,7 @@ export const States: Story = {
       ${table("State", [
         {
           label: "Default",
-          content: openGroup("Alamgrupp", {
+          content: openGroup("Abielu", {
             ...marriage,
             links: marriage.links.slice(0, 2),
           }),
@@ -1131,18 +1155,18 @@ const usageExamples: {
 }[] = [
   {
     label: "Default",
-    ariaLabel: "Navigatsioon suletud",
+    ariaLabel: "Peamenüü 1",
     items: familyItems(),
   },
   {
     label: "With submenu",
-    ariaLabel: "Alammenüü avatud",
+    ariaLabel: "Peamenüü 2",
     items: familyItems(groups(familyGroups, "Kooselu registreerimine")),
     keepOpen: true,
   },
   {
     label: "Icons left",
-    ariaLabel: "Ikoonid vasakul",
+    ariaLabel: "Peamenüü 3",
     items: `
       <tedi-top-nav-item href="#" icon="home">Töölaud</tedi-top-nav-item>
       <tedi-top-nav-item href="#" icon="list_alt">Minu taotlused</tedi-top-nav-item>
@@ -1151,7 +1175,7 @@ const usageExamples: {
   },
   {
     label: "Icon right",
-    ariaLabel: "Ikoon paremal",
+    ariaLabel: "Peamenüü 4",
     items: `
       <tedi-top-nav-item href="#">Töölaud</tedi-top-nav-item>
       <tedi-top-nav-item href="#">Taotlused</tedi-top-nav-item>
@@ -1161,7 +1185,7 @@ const usageExamples: {
   },
   {
     label: "Slot end with tag",
-    ariaLabel: "Silt lõpus",
+    ariaLabel: "Peamenüü 5",
     items: `
       <tedi-top-nav-item href="#">
         Töölaud
@@ -1174,7 +1198,7 @@ const usageExamples: {
   },
   {
     label: "Slot end with tags and counter",
-    ariaLabel: "Sildid ja loendur lõpus",
+    ariaLabel: "Peamenüü 6",
     items: `
       <tedi-top-nav-item href="#">Töölaud</tedi-top-nav-item>
       <tedi-top-nav-item href="#">
@@ -1195,7 +1219,7 @@ const mobileExample = (label: string, ariaLabel: string, items: string) => `
   <div class="story-top-nav-mobile-example">
     <tedi-tag type="secondary">${label}</tedi-tag>
     <div storyTopNavScope class="story-top-nav-mobile-nav">
-      <tedi-top-nav ariaLabel="${ariaLabel}, mobiil" [showMobileOverlay]="false">
+      <tedi-top-nav ariaLabel="${ariaLabel}" [showMobileOverlay]="false">
         ${items}
       </tedi-top-nav>
     </div>
@@ -1213,8 +1237,8 @@ export const UsageExample: Story = {
           ${usageExamples
             .map(
               // A section, so that its header is not one more banner landmark of the page.
-              ({ label, ariaLabel, items, keepOpen }) =>
-                `<section class="story-top-nav-example" aria-label="${label}">${usageExample(ariaLabel, items, keepOpen)}</section>`,
+              ({ ariaLabel, items, keepOpen }) =>
+                `<section class="story-top-nav-example">${usageExample(ariaLabel, items, keepOpen)}</section>`,
             )
             .join("")}
         </div>

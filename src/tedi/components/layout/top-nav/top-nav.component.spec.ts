@@ -66,7 +66,7 @@ class TranslationMock {
           </tedi-top-nav-subitem>
           <tedi-top-nav-subitem
             route="/lahutus"
-            (clicked)="clicks.push('subitem')"
+            (clicked)="clicks.push('subitem'); onSubitemClick()"
           >
             Abielu lahutamine
           </tedi-top-nav-subitem>
@@ -103,6 +103,7 @@ class TestHostComponent {
   homeSelected = signal(true);
   familySelected = signal(false);
   clicks: string[] = [];
+  onSubitemClick: () => void = () => undefined;
 }
 
 describe("TopNavComponent", () => {
@@ -437,6 +438,72 @@ describe("TopNavComponent", () => {
       expect(tab(subitems[0]).defaultPrevented).toBe(false);
     });
 
+    it("lets Tab leave the navigation from the end of the bar without entering the submenu again", () => {
+      click(familyButton());
+
+      const subitems = queryAll(".tedi-top-nav__subitem-link");
+      const lastInBar = links()[links().length - 1];
+      const event = new KeyboardEvent("keydown", {
+        key: "Tab",
+        bubbles: true,
+        cancelable: true,
+      });
+
+      lastInBar.focus();
+      lastInBar.dispatchEvent(event);
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(subitems[subitems.length - 1]);
+    });
+
+    it("sends Shift+Tab from after the navigation to the end of the bar", () => {
+      click(familyButton());
+
+      const subitems = queryAll(".tedi-top-nav__subitem-link");
+      const last = subitems[subitems.length - 1];
+      const lastInBar = links()[links().length - 1];
+      const focusIn = (relatedTarget: Element | null) =>
+        last.dispatchEvent(
+          new FocusEvent("focusin", { bubbles: true, relatedTarget }),
+        );
+
+      focusIn(query(".outside"));
+      expect(document.activeElement).toBe(lastInBar);
+
+      last.focus();
+      focusIn(subitems[0]);
+      expect(document.activeElement).toBe(last);
+
+      query(".tedi-top-nav__nav")?.dispatchEvent(
+        new Event("pointerdown", { bubbles: true }),
+      );
+      focusIn(query(".outside"));
+      expect(document.activeElement).toBe(last);
+    });
+
+    it("returns focus to its button when a focused subitem closes it", () => {
+      click(familyButton());
+      const subitem = queryAll(".tedi-top-nav__subitem-link")[0];
+
+      subitem.focus();
+      click(subitem);
+
+      expect(submenu()).toBeNull();
+      expect(document.activeElement).toBe(familyButton());
+    });
+
+    it("leaves focus where the clicked handler moved it", () => {
+      click(familyButton());
+      const subitem = queryAll(".tedi-top-nav__subitem-link")[0];
+
+      subitem.focus();
+      host.onSubitemClick = () => query<HTMLButtonElement>(".outside")?.focus();
+      click(queryAll(".tedi-top-nav__subitem-link")[1]);
+
+      expect(submenu()).toBeNull();
+      expect(document.activeElement).toBe(query(".outside"));
+    });
+
     it("leaves Tab alone in the content-width submenu", () => {
       host.submenuFit.set("content");
       click(familyButton());
@@ -761,5 +828,17 @@ describe("TopNavComponent items without a link", () => {
 
     rows[1].querySelector<HTMLElement>(".tedi-sidenav-dropdown-item")?.click();
     expect(fixture.componentInstance.clicks).toEqual(["item", "subitem"]);
+
+    const action = rows[1].querySelector<HTMLElement>(
+      ".tedi-sidenav-dropdown-item .tedi-top-nav__mobile-action",
+    );
+
+    expect(action?.tagName).toBe("BUTTON");
+    action?.click();
+    expect(fixture.componentInstance.clicks).toEqual([
+      "item",
+      "subitem",
+      "subitem",
+    ]);
   });
 });

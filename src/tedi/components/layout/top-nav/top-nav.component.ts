@@ -188,6 +188,33 @@ export class TopNavComponent {
     this.openState.set(null);
   }
 
+  /**
+   * Activates a subitem and closes the submenu. Focus goes back to the submenu's button, as the
+   * subitem it was on is gone, unless the `clicked` handler has moved it elsewhere (into a dialog).
+   */
+  protected activateSubitem(
+    subitem: { clicked: { emit: (event: MouseEvent) => void } },
+    event: MouseEvent,
+  ) {
+    subitem.clicked.emit(event);
+
+    const host = this.host.nativeElement;
+    const active = this.document.activeElement;
+    const inPanel =
+      !!active &&
+      host.contains(active) &&
+      !!active.closest(".tedi-top-nav__submenu");
+    const button = host.querySelector<HTMLElement>(
+      '.tedi-top-nav__link[aria-expanded="true"]',
+    );
+
+    this.closeSubmenu();
+
+    if (inPanel) {
+      button?.focus();
+    }
+  }
+
   /** `clicked` of an item of the mobile menu, for a press on its own row and not on a subitem. */
   protected emitMobileClick(item: TopNavItemComponent, event: MouseEvent) {
     const target = event.target as HTMLElement | null;
@@ -198,16 +225,12 @@ export class TopNavComponent {
   }
 
   /**
-   * The full-width submenu is rendered after the bar, so Tab is led from its button into it and
-   * from its last link on to the next item of the bar, and back the same way.
+   * The open full-width submenu's parts in the order Tab should follow. It is rendered after the
+   * bar, so the DOM order differs: `null` when there is no such submenu to lead Tab through.
    */
-  protected handleTab(event: KeyboardEvent) {
-    if (
-      event.key !== "Tab" ||
-      this.submenuFit() !== "full" ||
-      !this.openItem()
-    ) {
-      return;
+  private fullSubmenuOrder() {
+    if (this.submenuFit() !== "full" || !this.openItem()) {
+      return null;
     }
 
     const host = this.host.nativeElement;
@@ -222,28 +245,78 @@ export class TopNavComponent {
     );
 
     if (!button || !panel.length) {
+      return null;
+    }
+
+    return {
+      button,
+      first: panel[0],
+      last: panel[panel.length - 1],
+      next: bar[bar.indexOf(button) + 1] as HTMLElement | undefined,
+      lastInBar: bar[bar.length - 1],
+    };
+  }
+
+  /**
+   * Leads Tab from the submenu's button into the submenu and from its last link on to the next
+   * item of the bar, and back the same way. Tab from the end of the bar leaves the navigation
+   * without walking into the submenu a second time.
+   */
+  protected handleTab(event: KeyboardEvent) {
+    const order = event.key === "Tab" ? this.fullSubmenuOrder() : null;
+
+    if (!order) {
       return;
     }
 
-    const next = bar[bar.indexOf(button) + 1];
-    const last = panel[panel.length - 1];
-    let target: HTMLElement | undefined;
+    const { button, first, last, next, lastInBar } = order;
+    const from = event.target;
 
-    if (event.shiftKey) {
-      if (event.target === panel[0]) {
-        target = button;
-      } else if (next && event.target === next) {
-        target = last;
-      }
-    } else if (event.target === button) {
-      target = panel[0];
-    } else if (event.target === last) {
-      target = next;
+    if (!event.shiftKey && from === lastInBar && lastInBar !== button) {
+      last.focus();
+      return;
     }
+
+    const forward = new Map<EventTarget | null, HTMLElement | undefined>([
+      [button, first],
+      [last, next],
+    ]);
+    const backward = new Map<EventTarget | null, HTMLElement | undefined>([
+      [first, button],
+      [next ?? null, next ? last : undefined],
+    ]);
+    const target = (event.shiftKey ? backward : forward).get(from);
 
     if (target) {
       event.preventDefault();
       target.focus();
+    }
+  }
+
+  /** Set while a press is in progress, so focus that a press brings is left where it lands. */
+  protected pointerFocus = false;
+
+  /**
+   * Shift+Tab into the navigation from what follows it lands on the last link of the full-width
+   * submenu, the last element in the DOM. Focus is sent to the end of the bar, which is last in
+   * the order Tab follows.
+   */
+  protected handleFocusIn(event: FocusEvent) {
+    const viaPointer = this.pointerFocus;
+
+    this.pointerFocus = false;
+
+    const order = viaPointer ? null : this.fullSubmenuOrder();
+    const from = event.relatedTarget;
+
+    if (
+      order &&
+      event.target === order.last &&
+      order.lastInBar !== order.button &&
+      from instanceof Node &&
+      !this.host.nativeElement.contains(from)
+    ) {
+      order.lastInBar.focus();
     }
   }
 
