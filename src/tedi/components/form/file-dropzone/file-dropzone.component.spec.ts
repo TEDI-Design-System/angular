@@ -191,6 +191,18 @@ describe("FileDropzoneComponent", () => {
     );
   });
 
+  it("puts zoneClass on the drop zone alone, next to its own classes", () => {
+    fixture.componentRef.setInput("zoneClass", "narrow");
+    fixture.componentRef.setInput("error", "Viga");
+    fixture.detectChanges();
+
+    const zone = zoneOf(fixture);
+    expect(zone.classList).toContain("narrow");
+    expect(zone.classList).toContain("tedi-file-dropzone__zone");
+    expect(zone.classList).toContain("tedi-file-dropzone__zone--invalid");
+    expect(fixture.nativeElement.classList).not.toContain("narrow");
+  });
+
   it("names the drop zone from its instructions", () => {
     const zone = zoneOf(fixture);
     const input = fileInput(fixture);

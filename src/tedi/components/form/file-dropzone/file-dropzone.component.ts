@@ -273,6 +273,11 @@ export class FileDropzoneComponent
    * @default false
    */
   readonly showFileSize = input(false, { transform: booleanAttribute });
+  /**
+   * Class names for the drop zone alone, not its file list or messages. Use it
+   * to make the zone narrower while the files keep the full width.
+   */
+  readonly zoneClass = input<string>();
   /** Guidance of your own, shown after the restrictions in the same hint. */
   readonly hint = input<string>();
   /**

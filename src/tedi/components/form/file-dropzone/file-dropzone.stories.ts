@@ -290,6 +290,12 @@ export default {
         defaultValue: { summary: "false" },
       },
     },
+    zoneClass: {
+      description:
+        "Class names for the drop zone alone, not its file list or messages. Use it to make the zone narrower while the files keep the full width.",
+      control: "text",
+      table: { category: "inputs", type: { summary: "string" } },
+    },
     hint: {
       description:
         "Guidance of your own, shown after the restrictions in the same hint.",
@@ -647,6 +653,21 @@ export const UsageExample: Story = {
   name: "Usage example",
   render: () => ({
     props: { SERVICES, USAGE_FILES, maxSize: MAX_SIZE },
+    // Half the form, as in Figma; the zone is inside the dropzone's template,
+    // so the rule has to reach past this story's own markup.
+    styles: [
+      `
+        :host ::ng-deep .usage-example-zone {
+          width: calc(50% - var(--layout-grid-gutters-08));
+        }
+
+        @media (max-width: 47.98rem) {
+          :host ::ng-deep .usage-example-zone {
+            width: 100%;
+          }
+        }
+      `,
+    ],
     template: `
       <div [tediVerticalSpacing]="1">
         <p tedi-text modifiers="italic" color="secondary">
@@ -664,14 +685,16 @@ export const UsageExample: Story = {
           <label tedi-label for="usage-example-description">Lühikirjeldus</label>
           <textarea tedi-textarea id="usage-example-description"></textarea>
         </tedi-form-field>
-        <tedi-row cols="1" [md]="{ cols: 2 }" [gapX]="3">
-          <tedi-col>
-            <div>
-              <label tedi-label for="usage-example-files" class="sr-only">Manused</label>
-              <tedi-file-dropzone inputId="usage-example-files" multiple [maxSize]="maxSize" [files]="USAGE_FILES" />
-            </div>
-          </tedi-col>
-        </tedi-row>
+        <div>
+          <label tedi-label for="usage-example-files" class="sr-only">Manused</label>
+          <tedi-file-dropzone
+            inputId="usage-example-files"
+            multiple
+            [maxSize]="maxSize"
+            [files]="USAGE_FILES"
+            zoneClass="usage-example-zone"
+          />
+        </div>
       </div>
     `,
   }),
