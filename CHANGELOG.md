@@ -1,3 +1,10 @@
+# [10.1.0-rc.7](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.6...angular-10.1.0-rc.7) (2026-12-15)
+
+
+### Bug Fixes
+
+* **tooltip:** stop marking router links in the trigger as buttons [#1001](https://github.com/TEDI-Design-System/angular/issues/1001) ([#1008](https://github.com/TEDI-Design-System/angular/issues/1008)) ([951cd7f](https://github.com/TEDI-Design-System/angular/commit/951cd7faf24db993632c0bd5d338536e1cd97177))
+
 # [10.1.0-rc.6](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.5...angular-10.1.0-rc.6) (2026-12-14)
 
 
