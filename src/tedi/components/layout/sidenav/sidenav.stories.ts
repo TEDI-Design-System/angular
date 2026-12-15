@@ -564,11 +564,15 @@ export default {
     footerSticky: {
       name: "sticky",
       description:
-        "Keep the footer in view at the bottom while a long menu scrolls.",
+        "Keep the footer in view at the bottom while a long menu scrolls. Takes a value per breakpoint too, e.g. `{ xs: false, lg: true }` for sticky on desktop only.",
       control: "boolean",
       table: {
         category: "sidenav-footer",
-        type: { summary: "boolean" },
+        type: {
+          summary: "BreakpointInput<boolean>",
+          detail:
+            "boolean | { xs: boolean; sm?: boolean; md?: boolean; lg?: boolean; xl?: boolean; xxl?: boolean }",
+        },
         defaultValue: { summary: "true" },
       },
     },
@@ -2386,7 +2390,13 @@ export const ItemStates: StoryObj<SideNavComponent> = {
           }
 
           .tedi-sidenav-states__arrow .tedi-sidenav-item__caret-button {
+            width: 1.5rem;
             height: 1.5rem;
+          }
+
+          /* In a nav item the icon sits at the end of its row; here it is centred in the button. */
+          .tedi-sidenav-states__arrow .tedi-sidenav-item__caret {
+            margin-left: 0;
           }
 
           .tedi-sidenav-states__arrow .tedi-sidenav-dropdown-parent__toggle {

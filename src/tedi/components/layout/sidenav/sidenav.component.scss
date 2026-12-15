@@ -302,6 +302,8 @@
     overflow-y: auto;
 
     .tedi-sidenav-item {
+      // The mobile menu swaps levels at once: no collapse animation on the way back.
+      .tedi-sidenav-dropdown-wrapper,
       .tedi-sidenav-dropdown {
         transition: none;
       }
