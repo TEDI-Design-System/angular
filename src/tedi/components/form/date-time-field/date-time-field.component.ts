@@ -798,8 +798,10 @@ export class DateTimeFieldComponent
 
   writeValue(value: DateTimeFieldValue): void {
     this.typedText.set(null);
+    // A form writing the emitted value back keeps the pick in progress; a reset to
+    // `null` drops it even when the value is already `null`.
+    if (value !== null && sameValue(value, this.value())) return;
     this.value.set(value);
-    // Writing the current value again (a form reset on an empty field) doesn't reset the draft.
     this.discardDraft();
   }
 

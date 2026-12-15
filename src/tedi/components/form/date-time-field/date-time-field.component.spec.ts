@@ -2476,6 +2476,43 @@ describe("DateTimeFieldComponent", () => {
       expect(component.value()).toBeNull();
     });
 
+    it("keeps a range end waiting for its time when the form writes the same value back", () => {
+      @Component({
+        standalone: true,
+        imports: [DateTimeFieldComponent, ReactiveFormsModule],
+        template: `<tedi-date-time-field
+          inputId="dtf"
+          mode="range"
+          [formControl]="control"
+        />`,
+      })
+      class HostComponent {
+        control = new FormControl<DateTimeFieldValue>(null);
+      }
+
+      configureBaseModule();
+      const fixture = TestBed.createComponent(HostComponent);
+      fixture.detectChanges();
+      const field = fixture.debugElement.query(
+        By.directive(DateTimeFieldComponent),
+      ).componentInstance as DateTimeFieldComponent;
+      stubCalendar(field, { from: new Date(2025, 8, 1) } as DateRange);
+      field.handleCalendarSelect();
+      field.handleRangeTimeSelect("from", "10:00");
+      stubCalendar(field, {
+        from: new Date(2025, 8, 1),
+        to: new Date(2025, 8, 3),
+      });
+      field.handleCalendarSelect();
+      const { control } = fixture.componentInstance;
+      control.setValue({ ...(control.value as DateTimeRange) });
+      expect(control.value).toEqual({
+        from: new Date(2025, 8, 1, 10, 0),
+        to: null,
+      });
+      expect(field.rangeValue().to?.getDate()).toBe(3);
+    });
+
     it("drops a typed date waiting for its time when the form writes the same value", () => {
       const { component } = createField();
       component.handleInputChange("15.06.2026");
