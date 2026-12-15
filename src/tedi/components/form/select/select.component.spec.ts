@@ -883,9 +883,28 @@ describe("SelectComponent", () => {
           const heading = document.getElementById(
             group.getAttribute("aria-labelledby")!,
           )!;
-          expect(heading.getAttribute("role")).toBe("option");
+          expect(heading.closest('[role="option"]')).toBeTruthy();
           expect(group.contains(heading)).toBe(true);
         });
+    }));
+
+    it("should mark a partially selected group heading for screen readers", fakeAsync(() => {
+      host.allowMultiple = true;
+      host.selectableGroups = true;
+      fixture.detectChanges();
+      host.control.setValue([1, 3, 4]);
+      fixture.detectChanges();
+
+      getTrigger().click();
+      fixture.detectChanges();
+      tick();
+
+      const [fruits, vegetables] = Array.from(
+        document.querySelectorAll(".tedi-select__group-name--selectable"),
+      );
+      expect(fruits.textContent).toContain("osaliselt valitud");
+      expect(vegetables.textContent).not.toContain("osaliselt valitud");
+      expectOptionsGroupedByLabel();
     }));
 
     it("should not wrap ungrouped options in a group", fakeAsync(() => {
@@ -981,6 +1000,26 @@ describe("SelectComponent", () => {
         "Option 3",
       ]);
     }));
+
+    it.each([
+      [[], false],
+      [["Option 1"], true],
+      [["Option 1", "Option 2", "Option 3"], false],
+    ])(
+      "should mark select all as partially selected for screen readers when %j is selected",
+      fakeAsync((value: string[], partial: boolean) => {
+        host.control.setValue(value);
+        fixture.detectChanges();
+
+        getTrigger().click();
+        fixture.detectChanges();
+        tick();
+
+        expect(
+          getSelectAllOption().textContent!.includes("osaliselt valitud"),
+        ).toBe(partial);
+      }),
+    );
 
     it("should deselect all when all are selected", fakeAsync(() => {
       host.control.setValue(["Option 1", "Option 2", "Option 3"]);
@@ -1265,6 +1304,37 @@ describe("SelectComponent", () => {
       expect(getCombobox().getAttribute("aria-describedby")).toBe(
         `external-error other ${select.inputId()}-feedback`,
       );
+    });
+
+    it.each([
+      [false, "Option 1", "Option 1"],
+      [true, ["Option 1", "Option 2"], "Option 1, Option 2"],
+    ])(
+      "describes the searchable combobox with the selection first (multiple: %s)",
+      (allowMultiple, value, text) => {
+        host.searchable = true;
+        host.allowMultiple = allowMultiple;
+        host.feedbackText = { text: "Required", type: "error" };
+        fixture.detectChanges();
+        host.control.setValue(value);
+        fixture.detectChanges();
+
+        const selectionId = `${select.inputId()}-selection`;
+        expect(getSearchInput().getAttribute("aria-describedby")).toBe(
+          `${selectionId} ${select.inputId()}-feedback`,
+        );
+        expect(document.getElementById(selectionId)!.textContent).toBe(text);
+      },
+    );
+
+    it("leaves the selection out of the searchable combobox description when nothing is selected", () => {
+      host.searchable = true;
+      fixture.detectChanges();
+
+      expect(getSearchInput().hasAttribute("aria-describedby")).toBe(false);
+      expect(
+        document.getElementById(`${select.inputId()}-selection`),
+      ).toBeNull();
     });
 
     it("includes ids passed to setDescribedBy on the searchable combobox", () => {
@@ -2772,6 +2842,26 @@ describe("SelectComponent", () => {
         expect(getTrigger().contains(tag)).toBe(true);
       });
     });
+
+    it.each([false, true])(
+      "puts the combobox before the tag remove buttons in focus order (searchable: %s)",
+      (searchable) => {
+        host.allowMultiple = true;
+        host.clearableTags = true;
+        host.searchable = searchable;
+        fixture.detectChanges();
+        host.control.setValue(["Option 1", "Option 2"]);
+        fixture.detectChanges();
+
+        const focusable = Array.from(
+          getTrigger().querySelectorAll<HTMLElement>(
+            "input, button, [tabindex]",
+          ),
+        ).filter((el) => el.tabIndex >= 0);
+        expect(focusable[0].getAttribute("role")).toBe("combobox");
+        expect(focusable.filter((el) => el.closest("tedi-tag")).length).toBe(2);
+      },
+    );
 
     it("lists the counted-out values too when tags collapse into +N", () => {
       host.allowMultiple = true;

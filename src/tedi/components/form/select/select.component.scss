@@ -349,6 +349,11 @@
     gap: var(--form-field-inner-spacing);
     min-width: 0;
 
+    // First in the DOM so it is focused before the tag remove buttons.
+    .tedi-select__search-input {
+      order: 1;
+    }
+
     // Single row: the tags sit in an inner wrapper with the "+N" counter and the
     // search input beside it. The counter never shrinks, so it stays visible as
     // the field narrows.

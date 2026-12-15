@@ -512,6 +512,20 @@ export class SelectComponent<T = unknown>
   /** Host and external `aria-describedby` ids, then the feedback text id. */
   readonly describedBy = controlDescribedBy(() => this.feedbackId());
 
+  readonly selectionId = computed(() =>
+    this.searchable() && this.selectedValues().length
+      ? `${this.inputId()}-selection`
+      : null,
+  );
+
+  /** The search input's value is the search term, so the selection goes in its description. */
+  readonly searchDescribedBy = computed(
+    () =>
+      [this.selectionId(), this.describedBy.attribute()]
+        .filter(Boolean)
+        .join(" ") || null,
+  );
+
   /**
    * Links elements rendered outside the select (for example an application's
    * own error message) to the combobox through `aria-describedby`.

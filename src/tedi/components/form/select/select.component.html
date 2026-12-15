@@ -76,10 +76,13 @@
           [attr.aria-label]="resolvedAriaLabel()"
           [attr.aria-invalid]="isInvalid() || null"
           [attr.aria-required]="required() || null"
-          [attr.aria-describedby]="describedBy.attribute()"
+          [attr.aria-describedby]="searchDescribedBy()"
         />
       }
     </div>
+    @if (selectionId(); as id) {
+      <span [id]="id" hidden>{{ selectedValuesText() }}</span>
+    }
   } @else {
     <div
       #combobox
@@ -194,6 +197,11 @@
                   "select.select-all" | tediTranslate
                 }}</tedi-option-content-label>
               </tedi-option-content>
+              @if (someOptionsSelected()) {
+                <span class="sr-only"
+                  >, {{ "select.partially-selected" | tediTranslate }}</span
+                >
+              }
             </div>
           }
           <cdk-virtual-scroll-viewport
@@ -283,6 +291,11 @@
                   "select.select-all" | tediTranslate
                 }}</tedi-option-content-label>
               </tedi-option-content>
+              @if (someOptionsSelected()) {
+                <span class="sr-only"
+                  >, {{ "select.partially-selected" | tediTranslate }}</span
+                >
+              }
             </li>
           }
 
@@ -300,7 +313,11 @@
                 class="tedi-select__group-options"
                 [attr.role]="group.label ? 'group' : 'presentation'"
                 [attr.aria-labelledby]="
-                  group.label ? groupHeadingId(groupIndex) : null
+                  !group.label
+                    ? null
+                    : allowMultiple() && selectableGroups()
+                      ? groupHeadingId(groupIndex) + '-label'
+                      : groupHeadingId(groupIndex)
                 "
               >
                 @if (group.label) {
@@ -317,10 +334,19 @@
                         [selected]="isGroupSelected(group.label)"
                         [indeterminate]="isGroupIndeterminate(group.label)"
                       >
-                        <tedi-option-content-label>{{
-                          group.label
-                        }}</tedi-option-content-label>
+                        <tedi-option-content-label
+                          [id]="groupHeadingId(groupIndex) + '-label'"
+                          >{{ group.label }}</tedi-option-content-label
+                        >
                       </tedi-option-content>
+                      @if (isGroupIndeterminate(group.label)) {
+                        <span class="sr-only"
+                          >,
+                          {{
+                            "select.partially-selected" | tediTranslate
+                          }}</span
+                        >
+                      }
                     </li>
                   } @else {
                     <li
@@ -422,6 +448,31 @@
     [class.tedi-select__multiselect-container--ellipsis]="tagEllipsis()"
     #multiselectContainer
   >
+    @if (searchable()) {
+      <input
+        #searchInput
+        [id]="inputId()"
+        type="text"
+        class="tedi-select__search-input"
+        [value]="searchTerm()"
+        [disabled]="disabled()"
+        (input)="onSearchInput($event)"
+        (focus)="onSearchFocus()"
+        (blur)="onSearchBlur()"
+        (keydown)="onSearchKeydown($event)"
+        autocomplete="off"
+        role="combobox"
+        aria-autocomplete="list"
+        [attr.aria-expanded]="isOpen()"
+        [attr.aria-controls]="isOpen() ? listboxId() : null"
+        [attr.aria-activedescendant]="searchActiveDescendantId()"
+        [attr.aria-labelledby]="resolvedAriaLabelledby()"
+        [attr.aria-label]="resolvedAriaLabel()"
+        [attr.aria-invalid]="isInvalid() || null"
+        [attr.aria-required]="required() || null"
+        [attr.aria-describedby]="searchDescribedBy()"
+      />
+    }
     @if (multiRow()) {
       @for (value of selectedValues(); track value) {
         <tedi-tag
@@ -452,31 +503,6 @@
           >+{{ hiddenTagsCount() }}</tedi-tag
         >
       }
-    }
-    @if (searchable()) {
-      <input
-        #searchInput
-        [id]="inputId()"
-        type="text"
-        class="tedi-select__search-input"
-        [value]="searchTerm()"
-        [disabled]="disabled()"
-        (input)="onSearchInput($event)"
-        (focus)="onSearchFocus()"
-        (blur)="onSearchBlur()"
-        (keydown)="onSearchKeydown($event)"
-        autocomplete="off"
-        role="combobox"
-        aria-autocomplete="list"
-        [attr.aria-expanded]="isOpen()"
-        [attr.aria-controls]="isOpen() ? listboxId() : null"
-        [attr.aria-activedescendant]="searchActiveDescendantId()"
-        [attr.aria-labelledby]="resolvedAriaLabelledby()"
-        [attr.aria-label]="resolvedAriaLabel()"
-        [attr.aria-invalid]="isInvalid() || null"
-        [attr.aria-required]="required() || null"
-        [attr.aria-describedby]="describedBy.attribute()"
-      />
     }
   </div>
 </ng-template>

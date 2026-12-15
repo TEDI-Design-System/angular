@@ -502,6 +502,14 @@ export const translationsMap = {
     en: "Select all",
     ru: "Выбрать все",
   },
+  "select.partially-selected": {
+    description:
+      "Screen reader text after 'select all' or a group heading when only some of its options are selected",
+    components: ["Select"],
+    et: "osaliselt valitud",
+    en: "partially selected",
+    ru: "выбрано частично",
+  },
   "select.search": {
     description: "Placeholder text for search input in searchable select",
     components: ["Select"],
