@@ -376,7 +376,7 @@ export const Loading: StoryObj<ButtonType> = {
   parameters: {
     controls: { exclude: ["size"] },
     pseudo: {
-      focusVisible: "#Focus",
+      focusVisible: '[data-state="Focus"]',
     },
   },
   args: {
@@ -401,18 +401,18 @@ export const Loading: StoryObj<ButtonType> = {
               <tedi-row [cols]="5" alignItems="center" [gapX]="2">
                 <p tedi-text>{{ state }}</p>
                 <tedi-col [width]="4" class="flex flex-wrap align-items-center gap-3">
-                  <button tedi-button ${argsToTemplate(args, { exclude: ["size"] })} [id]="state" [size]="size">Create</button>
-                  <button tedi-button ${argsToTemplate(args, { exclude: ["size"] })} [id]="state" [size]="size">
+                  <button tedi-button ${argsToTemplate(args, { exclude: ["size"] })} [attr.data-state]="state" [size]="size">Create</button>
+                  <button tedi-button ${argsToTemplate(args, { exclude: ["size"] })} [attr.data-state]="state" [size]="size">
                     Continue
                     <tedi-icon name="arrow_right_alt" />
                   </button>
-                  <button tedi-button ${argsToTemplate(args, { exclude: ["size"] })} [id]="state" [size]="size">
+                  <button tedi-button ${argsToTemplate(args, { exclude: ["size"] })} [attr.data-state]="state" [size]="size">
                     <tedi-icon name="edit" />
                     Edit
                   </button>
                   <tedi-tooltip>
                     <tedi-tooltip-trigger>
-                      <button tedi-button ${argsToTemplate(args, { exclude: ["size"] })} [id]="state" [size]="size" aria-label="Edasi">
+                      <button tedi-button ${argsToTemplate(args, { exclude: ["size"] })} [attr.data-state]="state" [size]="size" aria-label="Edasi">
                         <tedi-icon name="arrow_forward" />
                       </button>
                     </tedi-tooltip-trigger>

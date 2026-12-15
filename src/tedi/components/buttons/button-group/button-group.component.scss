@@ -21,7 +21,7 @@
       z-index: 1;
     }
 
-    &[aria-pressed="true"]:not(:disabled) {
+    &[aria-pressed="true"]:not(:disabled, [aria-disabled="true"]) {
       color: var(--_btn-active-text);
       background: var(--_btn-active-bg);
       border-color: var(--_btn-active-border);

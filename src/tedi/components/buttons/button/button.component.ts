@@ -87,8 +87,8 @@ export class ButtonComponent {
   size = input<ButtonSize>("default");
   /**
    * Shows a spinner in place of the icons and blocks activation: clicks don't reach `(click)`
-   * handlers, forms don't submit and links don't navigate. Unlike `disabled`, the button
-   * keeps focus. Screen readers hear "Loading" when the focused button switches into this
+   * handlers, forms don't submit and links don't navigate (a link has no `href` while
+   * loading). Unlike `disabled`, the button keeps focus. Screen readers hear "Loading" when the focused button switches into this
    * state, and as the button's description when it is focused while loading.
    * @default false
    */
@@ -116,7 +116,11 @@ export class ButtonComponent {
   protected readonly loadingDescriptionId = `tedi-button-loading-${++loadingDescriptionCounter}`;
   private wasLoading = false;
   private initialized = false;
+  private observer: MutationObserver | null = null;
+  // Latest values written by others while loading, restored when loading ends.
   private consumerAriaDisabled: string | null = null;
+  private consumerHref: string | null = null;
+  private readonly addedAnchorAttributes = new Set<string>();
 
   constructor() {
     // Capture phase: at the target it runs before the consumer's `(click)`,
@@ -128,6 +132,7 @@ export class ButtonComponent {
     inject(DestroyRef).onDestroy(() => {
       element.removeEventListener("click", this.handleClick, true);
       element.removeEventListener("auxclick", this.handleClick, true);
+      this.observer?.disconnect();
     });
 
     // Set imperatively rather than as host bindings, so a consumer's own
@@ -147,6 +152,11 @@ export class ButtonComponent {
     event.stopImmediatePropagation();
   };
 
+  private handleMutations = (records: MutationRecord[]): void => {
+    this.stashConsumerValues(records);
+    this.syncLoadingAttributes();
+  };
+
   private applyLoadingState(loading: boolean): void {
     // Only a switch into loading is announced, not a button that renders loading.
     const isSwitch = this.initialized;
@@ -157,37 +167,35 @@ export class ButtonComponent {
     }
 
     this.wasLoading = loading;
-    const element = this.elementRef.nativeElement;
 
-    // Other ids (e.g. a tooltip's) can share `aria-describedby`, so only this id is toggled.
-    const describedBy = (element.getAttribute("aria-describedby") ?? "")
-      .split(/\s+/)
-      .filter((id) => id && id !== this.loadingDescriptionId);
-
-    if (!loading) {
-      if (this.consumerAriaDisabled === null) {
-        this.renderer.removeAttribute(element, "aria-disabled");
-      } else {
-        this.renderer.setAttribute(
-          element,
-          "aria-disabled",
-          this.consumerAriaDisabled,
-        );
-      }
-      this.setDescribedBy(element, describedBy);
-      return;
+    if (loading) {
+      this.startLoading(isSwitch);
+    } else {
+      this.stopLoading();
     }
+  }
 
+  private startLoading(isSwitch: boolean): void {
+    const element = this.elementRef.nativeElement;
     this.consumerAriaDisabled = element.getAttribute("aria-disabled");
+    this.consumerHref = this.isAnchor() ? element.getAttribute("href") : null;
+    this.syncLoadingAttributes();
 
-    // No `aria-busy`: screen readers don't announce it on a button, and JAWS may
-    // suppress the busy element's own name and description (TEDI-Design-System/react#70).
-    this.renderer.setAttribute(element, "aria-disabled", "true");
-    this.setDescribedBy(element, [...describedBy, this.loadingDescriptionId]);
+    // Bindings like `[attr.aria-disabled]` or `routerLink` can write while loading.
+    if (typeof MutationObserver !== "undefined") {
+      this.observer = new MutationObserver(this.handleMutations);
+      this.observer.observe(element, {
+        attributeFilter: ["aria-disabled", "aria-describedby", "href"],
+      });
+    }
 
     // Assertive: a polite message is dropped while the screen reader reads the focused
     // button's own changes. Focus-only, so buttons loading elsewhere don't interrupt.
-    if (isSwitch && element.ownerDocument.activeElement === element) {
+    // The root node, as `document.activeElement` is the shadow host for focus inside a shadow root.
+    if (
+      isSwitch &&
+      (element.getRootNode() as Document | ShadowRoot).activeElement === element
+    ) {
       // Resolved lazily so buttons that never load don't require translation providers.
       this.injector
         .get(LiveAnnouncer)
@@ -199,11 +207,107 @@ export class ButtonComponent {
     }
   }
 
-  private setDescribedBy(element: HTMLElement, ids: string[]): void {
-    if (ids.length) {
-      this.renderer.setAttribute(element, "aria-describedby", ids.join(" "));
+  private stopLoading(): void {
+    if (this.observer) {
+      this.stashConsumerValues(this.observer.takeRecords());
+      this.observer.disconnect();
+      this.observer = null;
+    }
+
+    const element = this.elementRef.nativeElement;
+    this.setAttribute("aria-disabled", this.consumerAriaDisabled);
+    this.setDescribedBy(this.otherDescribedByIds());
+
+    if (this.consumerHref !== null) {
+      this.renderer.setAttribute(element, "href", this.consumerHref);
+      this.consumerHref = null;
+    }
+    this.addedAnchorAttributes.forEach((name) =>
+      this.renderer.removeAttribute(element, name),
+    );
+    this.addedAnchorAttributes.clear();
+  }
+
+  /** Re-applies the loading attributes, keeping the observer's records to outside writes only. */
+  private syncLoadingAttributes(): void {
+    if (this.observer) {
+      this.stashConsumerValues(this.observer.takeRecords());
+    }
+
+    const element = this.elementRef.nativeElement;
+
+    // No `aria-busy`: screen readers don't announce it on a button, and JAWS may
+    // suppress the busy element's own name and description (TEDI-Design-System/react#70).
+    if (element.getAttribute("aria-disabled") !== "true") {
+      this.renderer.setAttribute(element, "aria-disabled", "true");
+    }
+
+    // Other ids (e.g. a tooltip's) can share `aria-describedby`, so only this id is toggled.
+    const describedBy = this.otherDescribedByIds();
+    if (describedBy.length === this.describedByIds().length) {
+      this.setDescribedBy([...describedBy, this.loadingDescriptionId]);
+    }
+
+    // Without `href` a loading link can't be opened from the context menu ("Open link in
+    // new tab"), so the link role and the tab stop it loses with `href` are set explicitly.
+    if (this.consumerHref !== null) {
+      for (const [name, value] of [
+        ["role", "link"],
+        ["tabindex", "0"],
+      ]) {
+        if (!element.hasAttribute(name)) {
+          this.renderer.setAttribute(element, name, value);
+          this.addedAnchorAttributes.add(name);
+        }
+      }
+      if (element.hasAttribute("href")) {
+        this.renderer.removeAttribute(element, "href");
+      }
+    }
+
+    this.observer?.takeRecords();
+  }
+
+  private stashConsumerValues(records: MutationRecord[]): void {
+    const element = this.elementRef.nativeElement;
+
+    for (const { attributeName } of records) {
+      if (attributeName === "aria-disabled") {
+        this.consumerAriaDisabled = element.getAttribute("aria-disabled");
+      } else if (attributeName === "href" && this.isAnchor()) {
+        this.consumerHref = element.getAttribute("href");
+      }
+    }
+  }
+
+  private isAnchor(): boolean {
+    return this.elementRef.nativeElement.tagName === "A";
+  }
+
+  private describedByIds(): string[] {
+    return (
+      this.elementRef.nativeElement.getAttribute("aria-describedby") ?? ""
+    )
+      .split(/\s+/)
+      .filter(Boolean);
+  }
+
+  private otherDescribedByIds(): string[] {
+    return this.describedByIds().filter(
+      (id) => id !== this.loadingDescriptionId,
+    );
+  }
+
+  private setDescribedBy(ids: string[]): void {
+    this.setAttribute("aria-describedby", ids.length ? ids.join(" ") : null);
+  }
+
+  private setAttribute(name: string, value: string | null): void {
+    const element = this.elementRef.nativeElement;
+    if (value === null) {
+      this.renderer.removeAttribute(element, name);
     } else {
-      this.renderer.removeAttribute(element, "aria-describedby");
+      this.renderer.setAttribute(element, name, value);
     }
   }
 }

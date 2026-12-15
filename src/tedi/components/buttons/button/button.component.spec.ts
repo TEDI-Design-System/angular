@@ -338,3 +338,153 @@ describe("ButtonComponent loading", () => {
     expect(announce).not.toHaveBeenCalled();
   });
 });
+
+@Component({
+  standalone: true,
+  imports: [ButtonComponent],
+  template: `
+    <button
+      tedi-button
+      [attr.aria-disabled]="ariaDisabled()"
+      [attr.aria-describedby]="describedBy()"
+      [loading]="loading()"
+    >
+      Save
+    </button>
+    <a tedi-button [attr.href]="href()" [loading]="loading()">Open</a>
+    <a tedi-button href="/own" tabindex="-1" role="button" [loading]="loading()"
+      >Own</a
+    >
+  `,
+})
+class BoundLoadingHost {
+  loading = signal(false);
+  ariaDisabled = signal<string | null>(null);
+  describedBy = signal<string | null>("hint");
+  href = signal<string | null>("/first");
+}
+
+describe("ButtonComponent loading with bound attributes", () => {
+  let fixture: ComponentFixture<BoundLoadingHost>;
+  let host: BoundLoadingHost;
+  let button: HTMLButtonElement;
+  let link: HTMLAnchorElement;
+  let ownLink: HTMLAnchorElement;
+
+  const update = async (change: () => void) => {
+    change();
+    fixture.detectChanges();
+    // Mutation observer callbacks run as microtasks.
+    await Promise.resolve();
+  };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [BoundLoadingHost],
+      providers: [
+        { provide: LiveAnnouncer, useValue: { announce: jest.fn() } },
+        {
+          provide: TediTranslationService,
+          useValue: { translate: (key: string) => key },
+        },
+        { provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" },
+      ],
+    });
+
+    fixture = TestBed.createComponent(BoundLoadingHost);
+    host = fixture.componentInstance;
+    fixture.detectChanges();
+    [button] = fixture.nativeElement.querySelectorAll("button");
+    [link, ownLink] = fixture.nativeElement.querySelectorAll("a");
+  });
+
+  it("restores the latest bound aria-disabled after loading", async () => {
+    await update(() => host.loading.set(true));
+    await update(() => host.ariaDisabled.set("false"));
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+
+    await update(() => host.loading.set(false));
+    expect(button.getAttribute("aria-disabled")).toBe("false");
+  });
+
+  it("keeps the loading id when the bound aria-describedby changes", async () => {
+    await update(() => host.loading.set(true));
+    const loadingId = button.querySelector(
+      ".tedi-button__loading-description",
+    )!.id;
+
+    await update(() => host.describedBy.set("other"));
+    expect(button.getAttribute("aria-describedby")).toBe(`other ${loadingId}`);
+
+    await update(() => host.loading.set(false));
+    expect(button.getAttribute("aria-describedby")).toBe("other");
+  });
+
+  it("drops href from a loading link, keeping its role and tab stop", async () => {
+    await update(() => host.loading.set(true));
+    expect(link.hasAttribute("href")).toBe(false);
+    expect(link.getAttribute("role")).toBe("link");
+    expect(link.getAttribute("tabindex")).toBe("0");
+
+    await update(() => host.loading.set(false));
+    expect(link.getAttribute("href")).toBe("/first");
+    expect(link.hasAttribute("role")).toBe(false);
+    expect(link.hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("restores the latest bound href after loading", async () => {
+    await update(() => host.loading.set(true));
+    await update(() => host.href.set("/second"));
+    expect(link.hasAttribute("href")).toBe(false);
+
+    await update(() => host.loading.set(false));
+    expect(link.getAttribute("href")).toBe("/second");
+  });
+
+  it("keeps a link's own role and tabindex", async () => {
+    await update(() => host.loading.set(true));
+    expect(ownLink.hasAttribute("href")).toBe(false);
+    expect(ownLink.getAttribute("role")).toBe("button");
+    expect(ownLink.getAttribute("tabindex")).toBe("-1");
+
+    await update(() => host.loading.set(false));
+    expect(ownLink.getAttribute("href")).toBe("/own");
+    expect(ownLink.getAttribute("role")).toBe("button");
+    expect(ownLink.getAttribute("tabindex")).toBe("-1");
+  });
+});
+
+describe("ButtonComponent loading in a shadow root", () => {
+  it("announces when the focused button is inside a shadow root", () => {
+    const announce = jest.fn();
+    TestBed.configureTestingModule({
+      imports: [LoadingHost],
+      providers: [
+        { provide: LiveAnnouncer, useValue: { announce } },
+        {
+          provide: TediTranslationService,
+          useValue: { translate: (key: string) => key },
+        },
+        { provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(LoadingHost);
+    fixture.detectChanges();
+
+    const shadowHost = document.createElement("div");
+    document.body.appendChild(shadowHost);
+    const root = shadowHost.attachShadow({ mode: "open" });
+    root.appendChild(fixture.nativeElement);
+
+    const button = root.querySelector("#icon-only") as HTMLButtonElement;
+    button.focus();
+    expect(document.activeElement).toBe(shadowHost);
+
+    fixture.componentInstance.loading.set(true);
+    fixture.detectChanges();
+
+    expect(announce).toHaveBeenCalledWith("Saving", "assertive");
+    shadowHost.remove();
+  });
+});

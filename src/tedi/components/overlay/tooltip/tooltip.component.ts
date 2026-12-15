@@ -4,6 +4,7 @@ import {
   contentChild,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   model,
@@ -104,10 +105,18 @@ export class TooltipComponent {
   readonly tooltipTrigger = contentChild.required(TooltipTriggerComponent);
 
   /** Tooltip content component */
-  readonly tooltipContent = contentChild.required(TooltipContentComponent);
+  readonly tooltipContent = contentChild.required(TooltipContentComponent, {
+    read: ElementRef,
+  });
+
+  private readonly tooltipContentComponent = contentChild.required(
+    TooltipContentComponent,
+  );
 
   /** Whether the trigger skips `aria-describedby`, set by `tedi-tooltip-content`'s `ariaHidden`. */
-  readonly isVisualOnly = computed(() => this.tooltipContent().ariaHidden());
+  readonly isVisualOnly = computed(() =>
+    this.tooltipContentComponent().ariaHidden(),
+  );
 
   private readonly connectedOverlay = viewChild(CdkConnectedOverlay);
 
