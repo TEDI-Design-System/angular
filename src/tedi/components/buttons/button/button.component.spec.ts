@@ -441,6 +441,19 @@ describe("ButtonComponent loading with bound attributes", () => {
     expect(link.getAttribute("href")).toBe("/second");
   });
 
+  it("keeps a bound href cleared while loading cleared", async () => {
+    await update(() => host.loading.set(true));
+    await update(() => host.href.set(null));
+
+    await update(() => host.loading.set(false));
+    expect(link.hasAttribute("href")).toBe(false);
+    expect(link.hasAttribute("role")).toBe(false);
+    expect(link.hasAttribute("tabindex")).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(link, "removeAttribute")).toBe(
+      false,
+    );
+  });
+
   it("keeps a link's own role and tabindex", async () => {
     await update(() => host.loading.set(true));
     expect(ownLink.hasAttribute("href")).toBe(false);

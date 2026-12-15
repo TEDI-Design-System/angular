@@ -121,6 +121,7 @@ export class ButtonComponent {
   private consumerAriaDisabled: string | null = null;
   private consumerHref: string | null = null;
   private readonly addedAnchorAttributes = new Set<string>();
+  private removingOwnHref = false;
 
   constructor() {
     // Capture phase: at the target it runs before the consumer's `(click)`,
@@ -133,6 +134,7 @@ export class ButtonComponent {
       element.removeEventListener("click", this.handleClick, true);
       element.removeEventListener("auxclick", this.handleClick, true);
       this.observer?.disconnect();
+      this.unwatchHrefRemoval();
     });
 
     // Set imperatively rather than as host bindings, so a consumer's own
@@ -188,6 +190,9 @@ export class ButtonComponent {
         attributeFilter: ["aria-disabled", "aria-describedby", "href"],
       });
     }
+    if (this.isAnchor()) {
+      this.watchHrefRemoval();
+    }
 
     // Assertive: a polite message is dropped while the screen reader reads the focused
     // button's own changes. Focus-only, so buttons loading elsewhere don't interrupt.
@@ -213,6 +218,7 @@ export class ButtonComponent {
       this.observer.disconnect();
       this.observer = null;
     }
+    this.unwatchHrefRemoval();
 
     const element = this.elementRef.nativeElement;
     this.setAttribute("aria-disabled", this.consumerAriaDisabled);
@@ -261,7 +267,10 @@ export class ButtonComponent {
         }
       }
       if (element.hasAttribute("href")) {
+        // Not the consumer's removal, so `watchHrefRemoval` keeps their value.
+        this.removingOwnHref = true;
         this.renderer.removeAttribute(element, "href");
+        this.removingOwnHref = false;
       }
     }
 
@@ -278,6 +287,26 @@ export class ButtonComponent {
         this.consumerHref = element.getAttribute("href");
       }
     }
+  }
+
+  /**
+   * A bound `href` cleared while loading removes an attribute that is already gone, which a
+   * `MutationObserver` doesn't report. Angular's renderer calls `removeAttribute`, so it is
+   * wrapped on this element while loading.
+   */
+  private watchHrefRemoval(): void {
+    const element = this.elementRef.nativeElement;
+    const removeAttribute = element.removeAttribute;
+    element.removeAttribute = (name: string) => {
+      if (name.toLowerCase() === "href" && !this.removingOwnHref) {
+        this.consumerHref = null;
+      }
+      removeAttribute.call(element, name);
+    };
+  }
+
+  private unwatchHrefRemoval(): void {
+    Reflect.deleteProperty(this.elementRef.nativeElement, "removeAttribute");
   }
 
   private isAnchor(): boolean {
