@@ -55,8 +55,7 @@ export class ClosingButtonComponent {
   /** Accessible label overriding the default "close". */
   readonly ariaLabel = input<string | undefined>();
   /**
-   * Also render the label as a native `title` (browser tooltip on hover). Set to
-   * `false` when the button is wrapped in a `tedi-tooltip` so the two do not double.
+   * Also render the label as a native `title` (browser tooltip on hover).
    * @default true
    */
   showTitle = input(true, { transform: booleanAttribute });

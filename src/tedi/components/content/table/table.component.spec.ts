@@ -27,6 +27,7 @@ import type {
 import type { PopoverWidth } from "../../overlay/popover/popover-content/popover-content.component";
 import { TextFieldComponent } from "../../form/text-field/text-field.component";
 import { FormFieldComponent } from "../../form/form-field/form-field.component";
+import { SelectComponent } from "../../form/select/select.component";
 import { TediPaginationResultsDirective } from "../../navigation/pagination/pagination-results.directive";
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../tokens/translation.token";
 import { TediTranslationService } from "../../../services/translation/translation.service";
@@ -1745,7 +1746,7 @@ describe("TediTableComponent", () => {
   describe("interactive cell click guarding", () => {
     @Component({
       standalone: true,
-      imports: [TediTableComponent],
+      imports: [TediTableComponent, SelectComponent],
       template: `
         <tedi-table
           [data]="data"
@@ -1760,6 +1761,11 @@ describe("TediTableComponent", () => {
           <ul role="listbox">
             <li class="cell-option" role="option">option</li>
           </ul>
+          <tedi-select
+            inputId="cell-select"
+            ariaLabel="Role"
+            [items]="['Eng', 'Ops']"
+          />
         </ng-template>
       `,
     })
@@ -1833,6 +1839,16 @@ describe("TediTableComponent", () => {
 
     it.each([".cell-combobox", ".cell-option"])(
       "does not activate the row when a select's %s in a cell is clicked",
+      (selector) => {
+        const fixture = setupGuard();
+        fixture.nativeElement.querySelector(selector).click();
+        fixture.detectChanges();
+        expect(fixture.componentInstance.onRowClick).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([".tedi-select__arrow", ".tedi-select__trigger"])(
+      "does not activate the row when a real select's %s is clicked",
       (selector) => {
         const fixture = setupGuard();
         fixture.nativeElement.querySelector(selector).click();

@@ -178,6 +178,8 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   and the disabled state.
 - **`button[tedi-collapse-button]` goes on a native `<button>`.** The host *is* the button, so don't
   nest another one inside.
+- **Set `[showTitle]="false"` on a `tedi-closing-button` wrapped in a `tedi-tooltip`.** Otherwise
+  the native `title` tooltip shows on top of the custom one.
 - **`tedi-table-columns-menu` must be a descendant of `<tedi-table>`.** It finds the table through
   DI (`TEDI_TABLE_CONTEXT`), so rendering it outside the table gives you nothing useful.
 - **`tedi-card` does not clip its content.** Tooltips, popovers, select dropdowns and absolutely

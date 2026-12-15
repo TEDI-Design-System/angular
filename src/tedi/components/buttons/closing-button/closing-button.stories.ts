@@ -65,7 +65,7 @@ export default {
     ariaLabel: {
       control: "text",
       description:
-        'Accessible label of the button. Overrides the translated default label "close".',
+        'Accessible label of the button, overriding the translated default "close".',
       table: {
         defaultValue: { summary: "close" },
       },
@@ -81,7 +81,7 @@ export default {
     showTitle: {
       control: "boolean",
       description:
-        "Also render the label as a native `title` (browser tooltip on hover). Set to `false` when the button is wrapped in a `tedi-tooltip` so the two do not double.",
+        "Also render the label as a native `title` (browser tooltip on hover).",
       table: {
         defaultValue: { summary: "true" },
       },
