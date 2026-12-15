@@ -144,7 +144,15 @@ describe("CollapseComponent", () => {
       expect(button().parentElement.classList).toContain("tedi-collapse");
     });
 
-    it.each(["h1", "h2", "h3", "h4", "h5", "h6"] as const)(
+    it("keeps the toggle unwrapped if h1 is supplied at runtime", () => {
+      fixture.componentRef.setInput("headingLevel", "h1");
+      fixture.detectChanges();
+
+      expect(heading()).toBeNull();
+      expect(button().parentElement.classList).toContain("tedi-collapse");
+    });
+
+    it.each(["h2", "h3", "h4", "h5", "h6"] as const)(
       "wraps the toggle button in an %s",
       (level) => {
         fixture.componentRef.setInput("headingLevel", level);

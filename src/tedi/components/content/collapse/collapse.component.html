@@ -20,11 +20,6 @@
   </ng-template>
 
   @switch (headingLevel()) {
-    @case ("h1") {
-      <h1 class="tedi-collapse__heading">
-        <ng-container [ngTemplateOutlet]="toggle" />
-      </h1>
-    }
     @case ("h2") {
       <h2 class="tedi-collapse__heading">
         <ng-container [ngTemplateOutlet]="toggle" />

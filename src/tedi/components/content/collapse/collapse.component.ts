@@ -17,7 +17,7 @@ import { generateUUID } from "../../../helpers/generate-uuid";
 
 export type ArrowType = CollapseButtonArrowType;
 export type CollapseSize = CollapseButtonSize;
-export type CollapseHeadingLevel = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+export type CollapseHeadingLevel = "h2" | "h3" | "h4" | "h5" | "h6";
 
 @Component({
   standalone: true,
@@ -73,9 +73,9 @@ export class CollapseComponent implements AfterViewInit {
    */
   underline = input<boolean>(true);
   /**
-   * Renders the toggle button inside a heading of this level, following the WAI-ARIA accordion
-   * pattern: one control, named once by its visible text, that is also a heading. Set the label
-   * with `openText` / `closeText`. Leave unset to render the button on its own.
+   * Wraps the toggle button in a heading for the WAI-ARIA accordion pattern.
+   * Use `openText` and `closeText` for the label. Leave unset for a standalone button.
+   * `h1` is reserved for the page title.
    */
   headingLevel = input<CollapseHeadingLevel>();
 
