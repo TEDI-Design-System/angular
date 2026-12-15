@@ -124,24 +124,59 @@ describe("NumberFieldComponent", () => {
     });
   });
 
-  it("should disable decrement button when value === min", () => {
-    component.writeValue(3);
-    fixture.componentRef.setInput("min", 3);
-    fixture.detectChanges();
+  it.each([
+    ["decrement", 0, "min", 3],
+    ["increment", 1, "max", 3],
+  ] as const)(
+    "keeps the %s button focusable but aria-disabled at the limit",
+    (_action, index, limit, value) => {
+      component.writeValue(value);
+      fixture.componentRef.setInput(limit, value);
+      fixture.detectChanges();
 
-    const decrementBtn = el.querySelector("button") as HTMLButtonElement;
-    expect(decrementBtn.disabled).toBeTruthy();
-  });
+      const button = el.querySelectorAll("button")[index] as HTMLButtonElement;
+      expect(button.disabled).toBe(false);
+      expect(button.getAttribute("aria-disabled")).toBe("true");
+    },
+  );
 
-  it("should disable increment button when value === max", () => {
+  it.each([
+    ["decrement", 0, "min"],
+    ["increment", 1, "max"],
+  ] as const)("ignores %s clicks at the limit", (_action, index, limit) => {
+    const onChange = jest.fn();
+    component.registerOnChange(onChange);
     component.writeValue(2);
-    fixture.componentRef.setInput("max", 2);
+    fixture.componentRef.setInput(limit, 2);
     fixture.detectChanges();
 
-    const buttons = el.querySelectorAll("button");
-    const incrementBtn = buttons[1] as HTMLButtonElement;
-    expect(incrementBtn.disabled).toBeTruthy();
+    (el.querySelectorAll("button")[index] as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(component.value()).toBe(2);
+    expect(onChange).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["decrement", 0, "min", 1],
+    ["increment", 1, "max", 3],
+  ] as const)(
+    "keeps focus on the %s button when a step reaches the limit",
+    (_action, index, limit, limitValue) => {
+      component.writeValue(2);
+      fixture.componentRef.setInput(limit, limitValue);
+      fixture.detectChanges();
+
+      const button = el.querySelectorAll("button")[index] as HTMLButtonElement;
+      button.focus();
+      button.click();
+      fixture.detectChanges();
+
+      expect(component.value()).toBe(limitValue);
+      expect(button.getAttribute("aria-disabled")).toBe("true");
+      expect(document.activeElement).toBe(button);
+    },
+  );
 
   it("should set aria-invalid to true when value is below min", () => {
     component.writeValue(2);
@@ -426,6 +461,18 @@ describe("NumberFieldComponent", () => {
       expect(liveRegion().textContent).toBe("2");
     });
 
+    it("clears the announcement after five seconds", () => {
+      click(1);
+      jest.advanceTimersByTime(100);
+      expect(liveRegion().textContent).toBe("1");
+
+      jest.advanceTimersByTime(4999);
+      expect(liveRegion().textContent).toBe("1");
+
+      jest.advanceTimersByTime(1);
+      expect(liveRegion().textContent).toBe("");
+    });
+
     it("cancels a pending announcement on destroy", () => {
       const region = liveRegion();
       click(1);
@@ -451,11 +498,23 @@ describe("NumberFieldComponent", () => {
       expect(buttonDescriptions()).toEqual(["test-id-label", "test-id-label"]);
     });
 
-    it("are absent with only an aria-label", () => {
+    it("reference a hidden copy of the aria-label without a label", () => {
       fixture.componentRef.setInput("ariaLabel", "Väärtus");
       fixture.detectChanges();
 
-      expect(buttonDescriptions()).toEqual([null, null]);
+      expect(buttonDescriptions()).toEqual(["test-id-name", "test-id-name"]);
+      const text = el.querySelector("#test-id-name") as HTMLElement;
+      expect(text.hidden).toBe(true);
+      expect(text.textContent).toBe("Väärtus");
+    });
+
+    it("prefer the label over the aria-label", () => {
+      fixture.componentRef.setInput("ariaLabel", "Väärtus");
+      fixture.componentRef.setInput("label", "Kogus");
+      fixture.detectChanges();
+
+      expect(buttonDescriptions()).toEqual(["test-id-label", "test-id-label"]);
+      expect(el.querySelector("#test-id-name")).toBeNull();
     });
 
     it("are removed when the built-in label is removed", () => {
@@ -473,12 +532,15 @@ describe("NumberFieldComponent", () => {
   standalone: true,
   imports: [NumberFieldComponent, LabelComponent],
   template: `
-    <label tedi-label for="quantity" [attr.id]="labelId">Kogus</label>
+    @if (showLabel) {
+      <label tedi-label for="quantity" [attr.id]="labelId">Kogus</label>
+    }
     <tedi-number-field inputId="quantity" />
   `,
 })
 class ExternalLabelHostComponent {
   labelId: string | null = null;
+  showLabel = true;
 }
 
 describe("NumberFieldComponent with an external label", () => {
@@ -514,6 +576,48 @@ describe("NumberFieldComponent with an external label", () => {
 
     expect(el.querySelector("label")!.id).toBe("my-label");
     expect(buttonDescriptions(el)).toEqual(["my-label", "my-label"]);
+  });
+
+  it("picks up a label added later", async () => {
+    TestBed.configureTestingModule({
+      imports: [ExternalLabelHostComponent],
+      providers: [{ provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" }],
+    });
+    const fixture = TestBed.createComponent(ExternalLabelHostComponent);
+    fixture.componentInstance.showLabel = false;
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(buttonDescriptions(el)).toEqual([null, null]);
+
+    fixture.componentInstance.showLabel = true;
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+
+    expect(buttonDescriptions(el)).toEqual([
+      "quantity-label",
+      "quantity-label",
+    ]);
+  });
+
+  it("follows a change of the label's id", async () => {
+    TestBed.configureTestingModule({
+      imports: [ExternalLabelHostComponent],
+      providers: [{ provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" }],
+    });
+    const fixture = TestBed.createComponent(ExternalLabelHostComponent);
+    fixture.componentInstance.labelId = "my-label";
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+
+    fixture.componentInstance.labelId = "renamed-label";
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+
+    expect(buttonDescriptions(fixture.nativeElement)).toEqual([
+      "renamed-label",
+      "renamed-label",
+    ]);
   });
 });
 

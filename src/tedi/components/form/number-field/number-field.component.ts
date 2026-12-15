@@ -1,5 +1,5 @@
 import {
-  afterRenderEffect,
+  afterEveryRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -131,11 +131,21 @@ export class NumberFieldComponent implements ControlValueAccessor {
   private readonly liveRegion =
     viewChild.required<ElementRef<HTMLElement>>("liveRegion");
   private announceTimer?: ReturnType<typeof setTimeout>;
+  private clearTimer?: ReturnType<typeof setTimeout>;
 
   private readonly externalLabelId = signal<string | null>(null);
 
   protected readonly labelId = computed(() =>
     this.label() ? `${this.inputId()}-label` : this.externalLabelId(),
+  );
+
+  /** Without a label element the buttons are described by a hidden copy of `ariaLabel`. */
+  protected readonly ariaLabelTextId = computed(() =>
+    !this.labelId() && this.ariaLabel() ? `${this.inputId()}-name` : null,
+  );
+
+  protected readonly stepperDescriptionId = computed(
+    () => this.labelId() ?? this.ariaLabelTextId(),
   );
 
   readonly isInvalid = computed(() => {
@@ -171,16 +181,19 @@ export class NumberFieldComponent implements ControlValueAccessor {
   readonly describedBy = controlDescribedBy(() => this.feedbackId());
 
   constructor() {
-    afterRenderEffect(() => {
-      const id = this.inputId();
+    // Every render, not only on input changes: an external label can be added or re-identified later.
+    afterEveryRender(() => {
       const label = this.label()
         ? undefined
         : this.inputRef.nativeElement.labels?.[0];
-      if (label) label.id ||= `${id}-label`;
+      if (label) label.id ||= `${this.inputId()}-label`;
       this.externalLabelId.set(label?.id ?? null);
     });
 
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.announceTimer));
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.announceTimer);
+      clearTimeout(this.clearTimer);
+    });
   }
 
   /** Links external description ids, such as an app's own error message, to the input. */
@@ -214,6 +227,14 @@ export class NumberFieldComponent implements ControlValueAccessor {
   }
 
   handleButtonClick(action: "decrement" | "increment") {
+    // At the limit the button stays focusable (aria-disabled) so focus is not lost; ignore its clicks.
+    if (
+      action === "decrement"
+        ? this.decrementDisabled()
+        : this.incrementDisabled()
+    ) {
+      return;
+    }
     const delta = action === "decrement" ? -1 : 1;
     const nextValue = this.value() + this.step() * delta;
     this.value.set(nextValue);
@@ -232,11 +253,14 @@ export class NumberFieldComponent implements ControlValueAccessor {
 
     // JAWS + Firefox skips atomic regions and reads both values on a text change; a fresh node is a clean addition.
     clearTimeout(this.announceTimer);
+    clearTimeout(this.clearTimer);
     region.replaceChildren();
     this.announceTimer = setTimeout(() => {
       const message = region.ownerDocument.createElement("span");
       message.textContent = text;
       region.append(message);
+      // A stale value must not be found later when reading through the page.
+      this.clearTimer = setTimeout(() => region.replaceChildren(), 5000);
     }, 100);
   }
 
