@@ -1,3 +1,4 @@
+import { Component } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { RadioComponent } from "./radio.component";
 
@@ -47,5 +48,39 @@ describe("RadioComponent", () => {
     fixture.componentRef.setInput("invalid", true);
     fixture.detectChanges();
     expect(element.getAttribute("aria-invalid")).toBe("true");
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [RadioComponent],
+  template: `<input
+    type="radio"
+    tedi-radio
+    aria-invalid="true"
+    [invalid]="invalid"
+  />`,
+})
+class StaticAriaInvalidHostComponent {
+  invalid = false;
+}
+
+describe("RadioComponent with a static aria-invalid", () => {
+  it("keeps it while invalid is false", () => {
+    TestBed.configureTestingModule({
+      imports: [StaticAriaInvalidHostComponent],
+    });
+    const fixture = TestBed.createComponent(StaticAriaInvalidHostComponent);
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector(
+      "input",
+    ) as HTMLInputElement;
+
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+
+    fixture.componentInstance.invalid = true;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(input.getAttribute("aria-invalid")).toBe("true");
   });
 });

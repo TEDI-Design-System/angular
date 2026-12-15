@@ -1193,10 +1193,10 @@ const cardStatesTemplate = (variant: "primary" | "secondary") => {
       ? "Valitud väärtus ei sobi ajavahemikuga"
       : "Kohustuslik on valida vähemalt 1 väärtus";
     return `
-        <div class="flex flex-column gap-1 state-matrix__error">
-          <tedi-radio-card-group ${grouped} ${bordered}>${card(id, selected, isError ? "" : id, attrs)}${card(id, false, "", attrs)}
+        <div class="state-matrix__error">
+          <tedi-radio-card-group ariaLabel="Tooraine" ${grouped} ${bordered}>${card(id, selected, isError ? "" : id, attrs)}${card(id, false, "", attrs)}
+            ${isError ? `<tedi-feedback-text text="${message}" type="error" />` : ""}
           </tedi-radio-card-group>
-          ${isError ? `<tedi-feedback-text text="${message}" type="error" />` : ""}
         </div>`;
   };
 

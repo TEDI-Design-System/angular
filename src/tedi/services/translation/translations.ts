@@ -1694,7 +1694,7 @@ export const translationsMap = {
   },
   "time-picker.times": {
     description:
-      "Aria label for the dropdown listbox of time slots in the time picker.",
+      "Accessible name for the time slot list and the slot radio group in the time picker.",
     components: ["TimePicker"],
     et: "Kellaajad",
     en: "Times",

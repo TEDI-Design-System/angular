@@ -19,6 +19,7 @@ import {
   controlDescribedBy,
   TEDI_DESCRIBABLE_CONTROL,
 } from "../form-field/control-described-by";
+import { groupName } from "../form-field/group-name";
 import { RadioGroupComponent } from "../radio-group/radio-group.component";
 
 export type RadioCardGroupDirection = "horizontal" | "vertical";
@@ -44,8 +45,8 @@ let nextCardGroupId = 0;
     "[class.tedi-radio-card-group--grouped]": "grouped()",
     "[class.tedi-radio-card-group--vertical]": "isVertical()",
     "[attr.role]": "radioGroup ? null : 'radiogroup'",
-    "[attr.aria-labelledby]": "ariaLabelledbyAttribute()",
-    "[attr.aria-label]": "ariaLabelAttribute()",
+    "[attr.aria-labelledby]": "groupLabel.labelledby()",
+    "[attr.aria-label]": "groupLabel.label()",
     "[attr.aria-describedby]": "ariaDescribedby()",
   },
 })
@@ -116,15 +117,12 @@ export class RadioCardGroupComponent {
       "vertical",
   );
 
-  protected readonly ariaLabelledbyAttribute = computed<string | null>(() => {
-    if (this.radioGroup) return null;
-    if (this.label()) return this.labelId;
-    return this.ariaLabelledby() ?? null;
-  });
-
-  protected readonly ariaLabelAttribute = computed<string | null>(() => {
-    if (this.radioGroup || this.label() || this.ariaLabelledby()) return null;
-    return this.ariaLabel() ?? null;
+  protected readonly groupLabel = groupName({
+    label: this.label,
+    labelId: this.labelId,
+    ariaLabelledby: this.ariaLabelledby,
+    ariaLabel: this.ariaLabel,
+    unnamed: () => !!this.radioGroup,
   });
 
   /** External ids take precedence over the projected feedback text. */

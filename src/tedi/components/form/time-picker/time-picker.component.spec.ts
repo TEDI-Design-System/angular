@@ -603,12 +603,17 @@ describe("TimePickerComponent", () => {
       expect(grid.style.getPropertyValue("--tedi-time-picker-columns")).toBe(
         "2",
       );
+      expect(
+        grid.querySelectorAll(
+          ".tedi-radio-card-group__cards > .tedi-radio-card",
+        ).length,
+      ).toBeGreaterThan(0);
     });
 
     it("should be a named radiogroup", () => {
       const grid = el.querySelector(".tedi-time-picker__grid");
       expect(grid?.getAttribute("role")).toBe("radiogroup");
-      expect(grid?.getAttribute("aria-label")).toBeTruthy();
+      expect(grid?.getAttribute("aria-label")).toBe("Kellaajad");
     });
 
     it("should share a single radio group name across all slots", () => {

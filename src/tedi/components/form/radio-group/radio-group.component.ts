@@ -22,6 +22,7 @@ import {
   controlDescribedBy,
   TEDI_DESCRIBABLE_CONTROL,
 } from "../form-field/control-described-by";
+import { groupName } from "../form-field/group-name";
 import type { RadioComponent } from "../radio/radio.component";
 
 export type RadioGroupDirection = "horizontal" | "vertical";
@@ -50,8 +51,8 @@ let nextGroupId = 0;
   host: {
     class: "tedi-radio-group",
     role: "radiogroup",
-    "[attr.aria-labelledby]": "ariaLabelledbyAttribute()",
-    "[attr.aria-label]": "ariaLabelAttribute()",
+    "[attr.aria-labelledby]": "groupLabel.labelledby()",
+    "[attr.aria-label]": "groupLabel.label()",
     "[attr.aria-describedby]": "ariaDescribedby()",
     "[attr.aria-disabled]": "isManaged() && isDisabled() ? 'true' : null",
   },
@@ -127,13 +128,11 @@ export class RadioGroupComponent implements ControlValueAccessor, OnChanges {
   );
 
   readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
-  protected readonly ariaLabelledbyAttribute = computed<string | null>(() => {
-    if (this.label()) return this.labelId;
-    return this.ariaLabelledby() ?? null;
-  });
-  protected readonly ariaLabelAttribute = computed<string | null>(() => {
-    if (this.label() || this.ariaLabelledby()) return null;
-    return this.ariaLabel() ?? null;
+  protected readonly groupLabel = groupName({
+    label: this.label,
+    labelId: this.labelId,
+    ariaLabelledby: this.ariaLabelledby,
+    ariaLabel: this.ariaLabel,
   });
 
   constructor() {

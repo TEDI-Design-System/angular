@@ -20,6 +20,7 @@ import {
   controlDescribedBy,
   TEDI_DESCRIBABLE_CONTROL,
 } from "../form-field/control-described-by";
+import { groupName } from "../form-field/group-name";
 import type { CheckboxComponent } from "../checkbox/checkbox.component";
 
 export type CheckboxGroupDirection = "horizontal" | "vertical";
@@ -48,8 +49,8 @@ let nextGroupId = 0;
   host: {
     class: "tedi-checkbox-group",
     role: "group",
-    "[attr.aria-labelledby]": "ariaLabelledbyAttribute()",
-    "[attr.aria-label]": "ariaLabelAttribute()",
+    "[attr.aria-labelledby]": "groupLabel.labelledby()",
+    "[attr.aria-label]": "groupLabel.label()",
     "[attr.aria-describedby]": "ariaDescribedby()",
     "[attr.aria-disabled]": "isManaged() && isDisabled() ? 'true' : null",
   },
@@ -119,13 +120,11 @@ export class CheckboxGroupComponent implements ControlValueAccessor {
   );
 
   readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
-  protected readonly ariaLabelledbyAttribute = computed<string | null>(() => {
-    if (this.label()) return this.labelId;
-    return this.ariaLabelledby() ?? null;
-  });
-  protected readonly ariaLabelAttribute = computed<string | null>(() => {
-    if (this.label() || this.ariaLabelledby()) return null;
-    return this.ariaLabel() ?? null;
+  protected readonly groupLabel = groupName({
+    label: this.label,
+    labelId: this.labelId,
+    ariaLabelledby: this.ariaLabelledby,
+    ariaLabel: this.ariaLabel,
   });
 
   constructor() {

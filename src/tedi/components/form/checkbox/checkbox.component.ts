@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   ElementRef,
+  HostAttributeToken,
   inject,
   input,
   OnDestroy,
@@ -24,7 +25,7 @@ export type CheckboxSize = "default" | "large";
   host: {
     "[class.tedi-checkbox--large]": "size() === 'large'",
     "[class.tedi-checkbox--invalid]": "invalid()",
-    "[attr.aria-invalid]": "invalid() ? 'true' : null",
+    "[attr.aria-invalid]": "invalid() ? 'true' : hostAriaInvalid",
     "[disabled]": "effectiveDisabled()",
     "(change)": "handleChange()",
   },
@@ -53,6 +54,11 @@ export class CheckboxComponent implements OnInit, OnDestroy {
    */
   readonly disabled = input(false, { transform: booleanAttribute });
 
+  /** A static `aria-invalid` on the input, kept while `invalid` is false. */
+  protected readonly hostAriaInvalid = inject(
+    new HostAttributeToken("aria-invalid"),
+    { optional: true },
+  );
   private readonly elementRef =
     inject<ElementRef<HTMLInputElement>>(ElementRef);
   private readonly group = inject(CheckboxGroupComponent, { optional: true });
