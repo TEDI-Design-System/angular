@@ -1,3 +1,11 @@
+# [10.1.0-rc.8](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.7...angular-10.1.0-rc.8) (2026-12-15)
+
+
+### Bug Fixes
+
+* **feedback-text:** add print-grayscale mixin [#934](https://github.com/TEDI-Design-System/angular/issues/934) ([#983](https://github.com/TEDI-Design-System/angular/issues/983)) ([3283bff](https://github.com/TEDI-Design-System/angular/commit/3283bff74a796968d5c2d664ebf8b9adb729022a))
+* **sheet:** stay open when an external button is clicked again [#976](https://github.com/TEDI-Design-System/angular/issues/976) ([#979](https://github.com/TEDI-Design-System/angular/issues/979)) ([2e18235](https://github.com/TEDI-Design-System/angular/commit/2e18235daa5321ec444efd9b84c18a4ceee14a88))
+
 # [10.1.0-rc.7](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.6...angular-10.1.0-rc.7) (2026-12-15)
 
 
