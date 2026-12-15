@@ -185,8 +185,8 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   or scrolling. Corner rounding is carried by the first and last block, not the card.
 - **`tedi-card-row` stacks via its `direction` input**, not a flex-direction utility class, because
   the row uses `direction` to decide which corners it rounds.
-- **`tedi-card-icon` does not inherit the card's background.** Its `background` defaults to
-  `brand-primary` independently.
+- **`tedi-card-icon` does not inherit the card's background.** Its `backgroundColor` defaults to
+  `secondary`, or `brand-primary` with `type="brand"`, independently.
 - **`[tedi-label-row]` projects your own `<label tedi-label>`** plus trailing affixes as siblings, so
   native label attributes (`for`, `id`, `aria-*`, handlers) keep working.
 - **`tedi-inline-edit` needs an `<ng-template tediInlineEditControl>`.** The control goes in that
@@ -195,8 +195,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   the value: your control keeps its own binding, and `displayValue` has to be bound to the same
   source. `(editCancel)` only reports that Escape was pressed; restoring the previous value is
   yours to do. Give the editor its own accessible label. A projected `tedi-feedback-text` is linked to the
-  trigger, and to the control when it is a text field, textarea, select, date field, time field or
-  file upload; other controls are not linked automatically. Use `updateOn: "change"` or
+  trigger, and to the control when it is a text field, textarea, select, date field, time field,
+  file upload, number field, slider, toggle, search, radio group or checkbox group (or a
+  `tedi-form-field` around one); other controls, such as the time picker, are not linked
+  automatically. Use `updateOn: "change"` or
   `"blur"` when persisting the bound value in `editCommit`; `"submit"` remains the parent form's
   responsibility.
 - **`tedi-attachment` has no built-in action buttons.** Project neutral `tedi-button`s inside a single
@@ -442,6 +444,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   adds drag to close, snap points and a collapsed state, and with `showOverlay`, `trapFocus` and
   `lockScroll` off (plus `closeOnBackdropClick` off) it stays docked while the page behind remains
   usable.
+- **`scrollSpy()` over a hand-written `IntersectionObserver` for `tedi-table-of-contents`.** The TOC
+  is controlled via `activeId`; `scrollSpy({ ids, scrollContainer, offset })` returns that id as a
+  signal plus `scrollToSection(id)` for the item links' click handlers. Sections are looked up when
+  `ids` changes, so when they render later (`@if`, `@defer`) pass `ids` as a signal that updates then.
 
 ### Responsive behaviour that isn't an input
 

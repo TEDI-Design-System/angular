@@ -39,6 +39,8 @@ export interface PaginationBreakpointInputs {
   showArrowLabels?: boolean;
   arrowVariant?: ButtonVariant;
   dividerPosition?: PaginationDividerPosition;
+  backgroundColor?: PaginationBackground;
+  /** @deprecated Use `backgroundColor` instead. */
   background?: PaginationBackground;
 }
 

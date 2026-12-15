@@ -11,6 +11,7 @@ import { CheckboxCardComponent } from "../checkbox-card/checkbox-card.component"
 import { CheckboxCardGroupComponent } from "../checkbox-card-group/checkbox-card-group.component";
 import { LabelComponent } from "../../content/label/label.component";
 import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
+import { TEDI_DESCRIBABLE_CONTROL } from "../form-field/control-described-by";
 
 @Component({
   standalone: true,
@@ -565,5 +566,70 @@ describe("CheckboxGroupComponent — selection checks", () => {
     expect(group.isSelected("urgent")).toBe(true);
     expect(group.isSelected("review")).toBe(false);
     expect(group.isSelected(undefined)).toBe(false);
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [CheckboxGroupComponent, CheckboxComponent, LabelComponent],
+  template: `
+    <tedi-checkbox-group
+      label="Valik"
+      aria-describedby="own-hint"
+      [values]="['a']"
+    >
+      <label tedi-label>
+        <input tedi-checkbox type="checkbox" value="a" />
+        A
+      </label>
+    </tedi-checkbox-group>
+  `,
+})
+class DescribedByHostComponent {}
+
+describe("CheckboxGroupComponent — aria-describedby", () => {
+  let fixture: ComponentFixture<DescribedByHostComponent>;
+  let group: CheckboxGroupComponent;
+  let groupElement: HTMLElement;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [DescribedByHostComponent] });
+    fixture = TestBed.createComponent(DescribedByHostComponent);
+    fixture.detectChanges();
+    const debugGroup = fixture.debugElement.query(
+      By.directive(CheckboxGroupComponent),
+    );
+    group = debugGroup.componentInstance;
+    groupElement = debugGroup.nativeElement;
+  });
+
+  it("is provided as a describable control", () => {
+    const debugGroup = fixture.debugElement.query(
+      By.directive(CheckboxGroupComponent),
+    );
+    expect(debugGroup.injector.get(TEDI_DESCRIBABLE_CONTROL)).toBe(group);
+  });
+
+  it("keeps a static aria-describedby", () => {
+    expect(groupElement.getAttribute("aria-describedby")).toBe("own-hint");
+  });
+
+  it("puts ids passed to setDescribedBy on the labelled group", () => {
+    group.setDescribedBy(["external-error", "other"]);
+    fixture.detectChanges();
+
+    expect(groupElement.getAttribute("role")).toBe("group");
+    expect(groupElement.getAttribute("aria-describedby")).toBe(
+      "own-hint external-error other",
+    );
+  });
+
+  it("removes the ids when cleared", () => {
+    group.setDescribedBy(["external-error"]);
+    fixture.detectChanges();
+    group.setDescribedBy([]);
+    fixture.detectChanges();
+
+    expect(groupElement.getAttribute("aria-describedby")).toBe("own-hint");
   });
 });

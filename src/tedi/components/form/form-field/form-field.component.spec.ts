@@ -18,6 +18,7 @@ import { LabelComponent } from "../../content/label/label.component";
 import { LabelRowComponent } from "../label-row/label-row.component";
 import { FormFieldExtraDirective } from "./form-field-extra.directive";
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../tokens/translation.token";
+import { TEDI_DESCRIBABLE_CONTROL } from "./control-described-by";
 
 @Component({
   selector: "mock-control",
@@ -1229,5 +1230,72 @@ describe("FormFieldComponent with a read-only text field", () => {
   it("still clears on a programmatic reset", () => {
     host.textField.reset();
     expect(host.textField.value()).toBe("");
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [FormFieldComponent, TextFieldComponent, FeedbackTextComponent],
+  template: `
+    <tedi-form-field>
+      <input tedi-text-field />
+      <tedi-feedback-text id="own-feedback" text="Hint text" />
+    </tedi-form-field>
+  `,
+})
+class TextFieldExternalDescribedByHostComponent {}
+
+describe("FormFieldComponent setDescribedBy", () => {
+  let fixture: ComponentFixture<TextFieldExternalDescribedByHostComponent>;
+  let field: FormFieldComponent;
+
+  const describedBy = () =>
+    fixture.nativeElement
+      .querySelector("input")
+      .getAttribute("aria-describedby");
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [TextFieldExternalDescribedByHostComponent],
+      providers: [{ provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" }],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(
+      TextFieldExternalDescribedByHostComponent,
+    );
+    fixture.detectChanges();
+    field = fixture.debugElement.query(
+      By.directive(FormFieldComponent),
+    ).componentInstance;
+  });
+
+  it("is provided as a describable control", () => {
+    const debugField = fixture.debugElement.query(
+      By.directive(FormFieldComponent),
+    );
+    expect(debugField.injector.get(TEDI_DESCRIBABLE_CONTROL)).toBe(field);
+  });
+
+  it("links external ids to the control ahead of its own feedback text", () => {
+    field.setDescribedBy(["external-error"]);
+    fixture.detectChanges();
+
+    expect(describedBy()).toBe("external-error own-feedback");
+  });
+
+  it("keeps its own feedback text when the external ids are cleared", () => {
+    field.setDescribedBy(["external-error"]);
+    fixture.detectChanges();
+    field.setDescribedBy([]);
+    fixture.detectChanges();
+
+    expect(describedBy()).toBe("own-feedback");
+  });
+
+  it("does not repeat an id that is also its own", () => {
+    field.setDescribedBy(["own-feedback"]);
+    fixture.detectChanges();
+
+    expect(describedBy()).toBe("own-feedback");
   });
 });

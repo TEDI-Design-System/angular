@@ -22,7 +22,8 @@ class TranslationMock {
   template: `
     <tedi-horizontal-stepper
       [ariaLabel]="ariaLabel"
-      [background]="background"
+      [backgroundColor]="background"
+      [background]="deprecatedBackground"
       [compact]="compact"
     >
       <tedi-horizontal-stepper-item label="Request" completed />
@@ -34,7 +35,8 @@ class TranslationMock {
 })
 class TestHostComponent {
   ariaLabel = "Form progress";
-  background: "default" | "transparent" = "default";
+  background: "default" | "transparent" | undefined = "default";
+  deprecatedBackground: "default" | "transparent" | undefined = undefined;
   compact: BreakpointFlag = "sm";
 }
 
@@ -110,6 +112,16 @@ describe("HorizontalStepperComponent", () => {
 
   it("should not apply transparent class by default", () => {
     expect(getStepper().classList).not.toContain(
+      "tedi-horizontal-stepper--transparent",
+    );
+  });
+
+  it("should support the deprecated background input", () => {
+    host.background = undefined;
+    host.deprecatedBackground = "transparent";
+    fixture.detectChanges();
+
+    expect(getStepper().classList).toContain(
       "tedi-horizontal-stepper--transparent",
     );
   });

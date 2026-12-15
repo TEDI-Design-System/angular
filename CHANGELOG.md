@@ -1,9 +1,51 @@
+# [10.1.0-rc.7](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.6...angular-10.1.0-rc.7) (2026-12-15)
+
+
+### Bug Fixes
+
+* **tooltip:** stop marking router links in the trigger as buttons [#1001](https://github.com/TEDI-Design-System/angular/issues/1001) ([#1008](https://github.com/TEDI-Design-System/angular/issues/1008)) ([951cd7f](https://github.com/TEDI-Design-System/angular/commit/951cd7faf24db993632c0bd5d338536e1cd97177))
+
+# [10.1.0-rc.6](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.5...angular-10.1.0-rc.6) (2026-12-14)
+
+
+### Features
+
+* **form:** let form controls take external aria-describedby ids [#938](https://github.com/TEDI-Design-System/angular/issues/938) ([#984](https://github.com/TEDI-Design-System/angular/issues/984)) ([c23eb20](https://github.com/TEDI-Design-System/angular/commit/c23eb200c611b4df1908aa56f12d38f84adb6187))
+
+# [10.1.0-rc.5](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.4...angular-10.1.0-rc.5) (2026-12-14)
+
+
+### Features
+
+* **spinner:** support all figma sizes [#884](https://github.com/TEDI-Design-System/angular/issues/884) ([#989](https://github.com/TEDI-Design-System/angular/issues/989)) ([41439b1](https://github.com/TEDI-Design-System/angular/commit/41439b10d337666b248340205816f1ffcdecc5bd))
+
+# [10.1.0-rc.4](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.3...angular-10.1.0-rc.4) (2026-12-10)
+
+
+### Bug Fixes
+
+* **checkbox:** draw tick and dash with css mask instead of icon font [#992](https://github.com/TEDI-Design-System/angular/issues/992) ([#999](https://github.com/TEDI-Design-System/angular/issues/999)) ([f20d92f](https://github.com/TEDI-Design-System/angular/commit/f20d92f60e98473b2198634b5ea9f43e4b67930f))
+* **radio-group:** enter managed mode when [(value)] starts as null [#985](https://github.com/TEDI-Design-System/angular/issues/985) ([#987](https://github.com/TEDI-Design-System/angular/issues/987)) ([4fbdf57](https://github.com/TEDI-Design-System/angular/commit/4fbdf57fe19b912dcf477f4f37364eff21d0fa4c))
+
+# [10.1.0-rc.3](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.2...angular-10.1.0-rc.3) (2026-12-09)
+
+
+### Features
+
+* **card,icon,pagination,horizontal-stepper:** deprecate background for backgroundColor [#950](https://github.com/TEDI-Design-System/angular/issues/950) ([#951](https://github.com/TEDI-Design-System/angular/issues/951)) ([7e34da5](https://github.com/TEDI-Design-System/angular/commit/7e34da59d360af1f4a3400da20c89c2e8902d4a0))
+
+# [10.1.0-rc.2](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.1...angular-10.1.0-rc.2) (2026-12-09)
+
+
+### Features
+
+* **table-of-contents:** add scroll-spy helper for the active item [#963](https://github.com/TEDI-Design-System/angular/issues/963) ([#971](https://github.com/TEDI-Design-System/angular/issues/971)) ([9911a65](https://github.com/TEDI-Design-System/angular/commit/9911a6515fd0bba3a15661e59054174250c86dae))
+
 # [10.1.0-rc.1](https://github.com/TEDI-Design-System/angular/compare/angular-10.0.0...angular-10.1.0-rc.1) (2026-11-30)
 
 
 ### Features
 
-* **collapse-button:** add expandDirection input [#932](https://github.com/TEDI-Design-System/angular/issues/932) ([8dda507](https://github.com/TEDI-Design-System/angular/commit/8dda507be4244960c1f8a016dfb12c2db90c6850))
 * **collapse-button:** add expandDirection input [#932](https://github.com/TEDI-Design-System/angular/issues/932) ([d8f0fd9](https://github.com/TEDI-Design-System/angular/commit/d8f0fd9e74982924e4560cf4a805c1f420bbc550))
 
 # [10.0.0](https://github.com/TEDI-Design-System/angular/compare/angular-9.0.0...angular-10.0.0) (2026-11-26)

@@ -4,5 +4,6 @@ export * from "./deprecation.util";
 export * from "./elements.util";
 export * from "./file.util";
 export * from "./matchers.util";
+export * from "./scroll-spy.util";
 export * from "./tag-overflow.util";
 export * from "./time.util";
