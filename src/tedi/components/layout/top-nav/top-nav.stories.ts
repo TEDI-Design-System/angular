@@ -316,7 +316,7 @@ const table = (
 
 type TopNavStoryArgs = TopNavComponent & {
   itemSelected: boolean;
-  itemIcon: string;
+  itemIconLeft: string;
   itemIconRight: string;
   itemHref: string;
   itemRoute: string;
@@ -339,6 +339,8 @@ const navInputs: (keyof TopNavComponent)[] = [
   "showMobileOverlay",
   "submenuFit",
   "maxWidth",
+  "textSize",
+  "submenuTextSize",
 ];
 
 /**
@@ -436,6 +438,28 @@ const meta: Meta<TopNavStoryArgs> = {
         defaultValue: { summary: "xxl" },
       },
     },
+    textSize: {
+      description:
+        "Text size of the items in the bar: 16px or 14px. The mobile menu keeps its own size.",
+      control: "radio",
+      options: ["default", "small"],
+      table: {
+        category: "inputs",
+        type: { summary: "TopNavTextSize", detail: "'default' | 'small'" },
+        defaultValue: { summary: "default" },
+      },
+    },
+    submenuTextSize: {
+      description:
+        "Text size of the links in the submenu: 16px or 14px. The mobile menu keeps its own size.",
+      control: "radio",
+      options: ["default", "small"],
+      table: {
+        category: "inputs",
+        type: { summary: "TopNavTextSize", detail: "'default' | 'small'" },
+        defaultValue: { summary: "default" },
+      },
+    },
     itemSelected: {
       name: "selected",
       description:
@@ -448,8 +472,8 @@ const meta: Meta<TopNavStoryArgs> = {
         defaultValue: { summary: "false" },
       },
     },
-    itemIcon: {
-      name: "icon",
+    itemIconLeft: {
+      name: "iconLeft",
       description: "Icon name shown before the label.",
       control: "text",
       table: {
@@ -613,8 +637,10 @@ export const Default: Story = {
     showMobileOverlay: true,
     submenuFit: "full",
     maxWidth: "xxl",
+    textSize: "default",
+    submenuTextSize: "default",
     itemSelected: false,
-    itemIcon: "",
+    itemIconLeft: "",
     itemIconRight: "",
     itemHref: "#",
     itemRoute: "",
@@ -636,7 +662,7 @@ export const Default: Story = {
       <tedi-top-nav ${argsToTemplate(args, { include: navInputs })}>
         <tedi-top-nav-item
           [selected]="itemSelected"
-          [icon]="itemIcon || undefined"
+          [iconLeft]="itemIconLeft || undefined"
           [iconRight]="itemIconRight || undefined"
           [href]="itemHref || undefined"
           [route]="itemRoute || undefined"
@@ -688,14 +714,14 @@ export const Properties: Story = {
         label: "Show icon left",
         content: bar(
           "Töölaud",
-          `<tedi-top-nav-item href="#" icon="home">Töölaud</tedi-top-nav-item>`,
+          `<tedi-top-nav-item href="#" iconLeft="home">Töölaud</tedi-top-nav-item>`,
         ),
       },
       {
         label: "Show icon right",
         content: bar(
           "Haridus",
-          `<tedi-top-nav-item href="#" iconRight="arrow_outward">Haridus</tedi-top-nav-item>`,
+          `<tedi-top-nav-item href="https://www.tedi.ee" target="_blank" iconRight="arrow_outward">Haridus</tedi-top-nav-item>`,
         ),
       },
       {
@@ -730,6 +756,32 @@ export const Properties: Story = {
   }),
 };
 
+const TEXT_SIZES = ["Default", "Small"];
+
+export const ItemTextSize: Story = {
+  name: "Item text size",
+  parameters: { layout: "padded", controls: { disable: true } },
+  render: () => ({
+    styles: [tableStyles],
+    template: table(
+      "Text size",
+      TEXT_SIZES.map((size, index) => ({
+        label: size,
+        content: bar(
+          `Perekond ${index + 1}`,
+          `<tedi-top-nav-item>
+            Perekond
+            <tedi-top-nav-group>
+              <tedi-top-nav-subitem href="#">Abiellumine</tedi-top-nav-subitem>
+            </tedi-top-nav-group>
+          </tedi-top-nav-item>`,
+          `textSize="${size.toLowerCase()}"`,
+        ),
+      })),
+    ),
+  }),
+};
+
 export const Separator: Story = {
   parameters: { controls: { disable: true } },
   render: () => ({
@@ -740,7 +792,7 @@ export const Separator: Story = {
         <tedi-top-nav-item href="#">Minu dokumendid</tedi-top-nav-item>
         <tedi-top-nav-item href="#">Koolitused</tedi-top-nav-item>
         <tedi-top-nav-separator />
-        <tedi-top-nav-item href="#" icon="settings">Seaded</tedi-top-nav-item>
+        <tedi-top-nav-item href="#" iconLeft="settings">Seaded</tedi-top-nav-item>
       </tedi-top-nav>
     `),
   }),
@@ -763,46 +815,13 @@ const submenuRow = (
 });
 
 const desktopOnlyStyles = `
-  .story-top-nav-desktop-note,
-  .story-top-nav-mobile-only {
+  .story-top-nav-desktop-note {
     display: none;
-  }
-
-  .story-top-nav-mobile-only,
-  .story-top-nav-mobile-example {
-    flex-direction: column;
-    gap: var(--layout-grid-gutters-08);
-    align-items: flex-start;
-  }
-
-  .story-top-nav-mobile-only {
-    gap: var(--layout-grid-gutters-24);
-  }
-
-  .story-top-nav-mobile-example {
-    display: flex;
-    align-self: stretch;
-  }
-
-  .story-top-nav-mobile-nav {
-    align-self: stretch;
-  }
-
-  /* The mobile menu in place, not over the page. */
-  .story-top-nav-mobile-nav ::ng-deep .tedi-sidenav.tedi-sidenav--mobile {
-    position: static;
-    display: flex;
-    width: 100%;
-    min-height: auto;
   }
 
   @media (width < 48rem) {
     .story-top-nav-desktop-note {
       display: block;
-    }
-
-    .story-top-nav-mobile-only {
-      display: flex;
     }
 
     .story-top-nav-desktop-only {
@@ -811,22 +830,11 @@ const desktopOnlyStyles = `
   }
 `;
 
-/**
- * Below "md" the items are in the mobile menu, so the desktop examples give way to
- * `mobileContent`, or to a note when a story has none.
- */
-const desktopOnly = (
-  content: string,
-  subject = "submenu",
-  mobileContent = "",
-) => `
-  ${
-    mobileContent
-      ? `<div class="story-top-nav-mobile-only">${mobileContent}</div>`
-      : `<p tedi-text color="secondary" class="story-top-nav-desktop-note">
-          This story shows the desktop ${subject}. Open it on a screen at least 48rem wide (768px at a 16px base font size).
-        </p>`
-  }
+/** Below "md" the items are in the mobile menu, so the desktop examples give way to a note. */
+const desktopOnly = (content: string, subject = "submenu") => `
+  <p tedi-text color="secondary" class="story-top-nav-desktop-note">
+    This story shows the desktop ${subject}. Open it on a screen at least 48rem wide (768px at a 16px base font size).
+  </p>
   <div class="story-top-nav-desktop-only">${content}</div>
 `;
 
@@ -880,25 +888,40 @@ const openGroup = (ariaLabel: string, group: Group) =>
     ),
   );
 
-export const ShowIcon: Story = {
-  name: "Show icon",
+export const SubitemTextSize: Story = {
+  name: "Subitem text size",
   parameters: { layout: "padded", controls: { disable: true } },
   render: () => ({
     styles: [tableStyles],
-    template: openGroup("Abielu", { ...marriage, icon: "favorite" }),
+    template: table(
+      "Text size",
+      TEXT_SIZES.map((size, index) => ({
+        label: size,
+        content: panel(
+          bar(
+            `Abielu ${index + 1}`,
+            `<tedi-top-nav-item selected>Perekond${groups([{ ...marriage, icon: "favorite" }])}</tedi-top-nav-item>`,
+            `submenuTextSize="${size.toLowerCase()}"`,
+          ),
+        ),
+      })),
+    ),
   }),
 };
 
-export const HasTitle: Story = {
-  name: "Has title",
+export const Subgroup: Story = {
   parameters: { layout: "padded", controls: { disable: true } },
   render: () => ({
     styles: [tableStyles],
     template: table("Has title", [
-      { label: "True", content: openGroup("Abielu 1", marriage) },
       {
-        label: "False",
-        content: openGroup("Abielu 2", { links: marriage.links }),
+        label: "Has title: false",
+        content: openGroup("Abielu 1", { links: marriage.links }),
+      },
+      { label: "Has title: true", content: openGroup("Abielu 2", marriage) },
+      {
+        label: "Show icon: true",
+        content: openGroup("Abielu 3", { ...marriage, icon: "favorite" }),
       },
     ]),
   }),
@@ -939,10 +962,9 @@ const pageHeader = (profileLabel = "Minu profiil") => `
 const usageExample = (
   ariaLabel: string,
   items: string,
-  keepOpen = false,
   profileLabel?: string,
 ) => `
-  <div storyTopNavScope${keepOpen ? " storyTopNavKeepOpen" : ""}>
+  <div storyTopNavScope>
     ${pageHeader(profileLabel)}
     <tedi-top-nav ariaLabel="${ariaLabel}">
       ${items}
@@ -1038,7 +1060,7 @@ export const ResponsivenessFrame: Story = {
   tags: ["!dev", "!autodocs"],
   parameters: { controls: { disable: true } },
   render: () => ({
-    template: usageExample("Peamenüü", familyItems(), false, "Profiil"),
+    template: usageExample("Peamenüü", familyItems(), "Profiil"),
   }),
 };
 
@@ -1092,8 +1114,8 @@ export const States: Story = {
             content: `
               <div class="story-top-nav-items">
                 ${bar(`Avaleht ${nth}`, `<tedi-top-nav-item href="#"${selected}>Avaleht</tedi-top-nav-item>`)}
-                ${bar(`Töölaud ${nth}`, `<tedi-top-nav-item href="#" icon="home"${selected}>Töölaud</tedi-top-nav-item>`)}
-                ${bar(`Perekond ${nth}`, `<tedi-top-nav-item icon="home"${selected}>Perekond${groups([marriage])}</tedi-top-nav-item>`)}
+                ${bar(`Töölaud ${nth}`, `<tedi-top-nav-item href="#" iconLeft="home"${selected}>Töölaud</tedi-top-nav-item>`)}
+                ${bar(`Perekond ${nth}`, `<tedi-top-nav-item iconLeft="home"${selected}>Perekond${groups([marriage])}</tedi-top-nav-item>`)}
               </div>
             `,
           };
@@ -1132,74 +1154,65 @@ export const States: Story = {
   }),
 };
 
-const usageExampleStyles = `
-  .story-top-nav-examples {
-    display: flex;
-    flex-direction: column;
-    gap: var(--layout-grid-gutters-16);
-  }
+/**
+ * A page with a header above the navigation. Below "md" the header's toggle opens the items as
+ * the mobile menu.
+ */
+const usageStory = (items: string, height = "12rem"): Story => ({
+  parameters: {
+    controls: { disable: true },
+    docs: { story: { inline: false, height } },
+  },
+  render: () => ({ template: usageExample("Peamenüü", items) }),
+});
 
-  /* A frame around each example, to set it apart from the page in the dark theme too. */
-  .story-top-nav-example {
-    padding: var(--layout-grid-gutters-16);
-    border: var(--tedi-borders-01) solid var(--general-border-primary);
-    border-radius: var(--card-radius-rounded);
-  }
-`;
+export const UsageExampleDefault: Story = {
+  ...usageStory(familyItems()),
+  name: "Usage example: default",
+};
 
-const usageExamples: {
-  label: string;
-  ariaLabel: string;
-  items: string;
-  keepOpen?: boolean;
-}[] = [
-  {
-    label: "Default",
-    ariaLabel: "Peamenüü 1",
-    items: familyItems(),
-  },
-  {
-    label: "With submenu",
-    ariaLabel: "Peamenüü 2",
-    items: familyItems(groups(familyGroups, "Kooselu registreerimine")),
-    keepOpen: true,
-  },
-  {
-    label: "Icons left",
-    ariaLabel: "Peamenüü 3",
-    items: `
-      <tedi-top-nav-item href="#" icon="home">Töölaud</tedi-top-nav-item>
-      <tedi-top-nav-item href="#" icon="list_alt">Minu taotlused</tedi-top-nav-item>
-      <tedi-top-nav-item href="#" icon="insert_chart">Ülevaade</tedi-top-nav-item>
-    `,
-  },
-  {
-    label: "Icon right",
-    ariaLabel: "Peamenüü 4",
-    items: `
+export const UsageExampleWithSubmenu: Story = {
+  ...usageStory(
+    familyItems(groups(familyGroups, "Kooselu registreerimine")),
+    "44rem",
+  ),
+  name: "Usage example: with submenu",
+};
+
+export const UsageExampleIconsLeft: Story = {
+  ...usageStory(`
+      <tedi-top-nav-item href="#" iconLeft="home">Töölaud</tedi-top-nav-item>
+      <tedi-top-nav-item href="#" iconLeft="list_alt">Minu taotlused</tedi-top-nav-item>
+      <tedi-top-nav-item href="#" iconLeft="insert_chart">Ülevaade</tedi-top-nav-item>
+    `),
+  name: "Usage example: icons left",
+};
+
+export const UsageExampleIconRight: Story = {
+  ...usageStory(`
       <tedi-top-nav-item href="#">Töölaud</tedi-top-nav-item>
       <tedi-top-nav-item href="#">Taotlused</tedi-top-nav-item>
       <tedi-top-nav-item href="#">Dokumendid</tedi-top-nav-item>
-      <tedi-top-nav-item href="#" iconRight="arrow_outward">Haridus</tedi-top-nav-item>
-    `,
-  },
-  {
-    label: "Slot end with tag",
-    ariaLabel: "Peamenüü 5",
-    items: `
+      <tedi-top-nav-item href="https://www.tedi.ee" target="_blank" iconRight="arrow_outward">Haridus</tedi-top-nav-item>
+    `),
+  name: "Usage example: icon right",
+};
+
+export const UsageExampleSlotEndWithTag: Story = {
+  ...usageStory(`
       <tedi-top-nav-item href="#">
         Töölaud
         <tedi-tag tediTopNavItemEnd>Uus</tedi-tag>
       </tedi-top-nav-item>
       <tedi-top-nav-item href="#">Taotlused</tedi-top-nav-item>
       <tedi-top-nav-item href="#">Dokumendid</tedi-top-nav-item>
-      <tedi-top-nav-item href="#" iconRight="arrow_outward">Haridus</tedi-top-nav-item>
-    `,
-  },
-  {
-    label: "Slot end with tags and counter",
-    ariaLabel: "Peamenüü 6",
-    items: `
+      <tedi-top-nav-item href="https://www.tedi.ee" target="_blank" iconRight="arrow_outward">Haridus</tedi-top-nav-item>
+    `),
+  name: "Usage example: slot end with tag",
+};
+
+export const UsageExampleSlotEndWithTagsAndCounter: Story = {
+  ...usageStory(`
       <tedi-top-nav-item href="#">Töölaud</tedi-top-nav-item>
       <tedi-top-nav-item href="#">
         Isikuandmed
@@ -1210,47 +1223,8 @@ const usageExamples: {
         Sõnumid
         <tedi-tag tediTopNavItemEnd>3</tedi-tag>
       </tedi-top-nav-item>
-    `,
-  },
-];
-
-/** The mobile menu of an example, open in place under its name. */
-const mobileExample = (label: string, ariaLabel: string, items: string) => `
-  <div class="story-top-nav-mobile-example">
-    <tedi-tag type="secondary">${label}</tedi-tag>
-    <div storyTopNavScope class="story-top-nav-mobile-nav">
-      <tedi-top-nav ariaLabel="${ariaLabel}" [showMobileOverlay]="false">
-        ${items}
-      </tedi-top-nav>
-    </div>
-  </div>
-`;
-
-export const UsageExample: Story = {
-  name: "Usage example",
-  parameters: { layout: "padded", controls: { disable: true } },
-  render: () => ({
-    styles: [usageExampleStyles, desktopOnlyStyles],
-    template: desktopOnly(
-      `
-        <div class="story-top-nav-examples">
-          ${usageExamples
-            .map(
-              // A section, so that its header is not one more banner landmark of the page.
-              ({ ariaLabel, items, keepOpen }) =>
-                `<section class="story-top-nav-example">${usageExample(ariaLabel, items, keepOpen)}</section>`,
-            )
-            .join("")}
-        </div>
-      `,
-      "navigation",
-      usageExamples
-        .map(({ label, ariaLabel, items }) =>
-          mobileExample(label, ariaLabel, items),
-        )
-        .join(""),
-    ),
-  }),
+    `),
+  name: "Usage example: slot end with tags and counter",
 };
 
 const stickyStyles = `

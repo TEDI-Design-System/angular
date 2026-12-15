@@ -20,10 +20,11 @@ import {
   BREAKPOINTS,
 } from "../../../services/breakpoint/breakpoint.service";
 import { SideNavService } from "../../../services/sidenav/sidenav.service";
+import { TediTranslationPipe } from "../../../services/translation/translation.pipe";
 import { SideNavComponent } from "../sidenav/sidenav.component";
 import { SideNavDropdownComponent } from "../sidenav/sidenav-dropdown/sidenav-dropdown.component";
 import { SideNavDropdownItemComponent } from "../sidenav/sidenav-dropdown-item/sidenav-dropdown-item.component";
-import { SideNavGroupTitleComponent } from "../sidenav/sidenav-group-title/sidenav-group-title.component";
+import { SideNavDropdownListComponent } from "../sidenav/sidenav-dropdown-list/sidenav-dropdown-list.component";
 import { SideNavItemComponent } from "../sidenav/sidenav-item/sidenav-item.component";
 import { SideNavListComponent } from "../sidenav/sidenav-list/sidenav-list.component";
 import { SideNavOverlayComponent } from "../sidenav/sidenav-overlay/sidenav-overlay.component";
@@ -31,6 +32,7 @@ import { TOP_NAV_ENTRY } from "./top-nav-entry";
 import { TopNavItemComponent } from "./top-nav-item/top-nav-item.component";
 
 export type TopNavSubmenuFit = "full" | "content";
+export type TopNavTextSize = "default" | "small";
 export type TopNavMaxWidth =
   number | Exclude<Breakpoint, "xs"> | "none" | (string & Record<never, never>);
 
@@ -50,13 +52,16 @@ let nextId = 0;
     SideNavComponent,
     SideNavDropdownComponent,
     SideNavDropdownItemComponent,
-    SideNavGroupTitleComponent,
+    SideNavDropdownListComponent,
     SideNavItemComponent,
     SideNavListComponent,
     SideNavOverlayComponent,
+    TediTranslationPipe,
   ],
   host: {
     class: "tedi-top-nav",
+    "[class.tedi-top-nav--text-small]": "textSize() === 'small'",
+    "[class.tedi-top-nav--submenu-text-small]": "submenuTextSize() === 'small'",
   },
 })
 export class TopNavComponent {
@@ -88,6 +93,18 @@ export class TopNavComponent {
    * @default xxl
    */
   maxWidth = input<TopNavMaxWidth>("xxl");
+  /**
+   * Text size of the items in the bar: `default` (16px) or `small` (14px). The mobile menu keeps
+   * its own size.
+   * @default default
+   */
+  textSize = input<TopNavTextSize>("default");
+  /**
+   * Text size of the links in the submenu: `default` (16px) or `small` (14px). The mobile menu
+   * keeps its own size.
+   * @default default
+   */
+  submenuTextSize = input<TopNavTextSize>("default");
 
   protected readonly entries = contentChildren(TOP_NAV_ENTRY);
   protected readonly items = computed(() =>
@@ -175,6 +192,15 @@ export class TopNavComponent {
     return (
       link.rel() ?? (link.target() === "_blank" ? "noopener noreferrer" : null)
     );
+  }
+
+  /** A link that opens in a new tab says so to screen readers. */
+  protected opensNewTab(link: {
+    target: () => string | undefined;
+    href: () => string | undefined;
+    route: () => string | undefined;
+  }) {
+    return link.target() === "_blank" && !!(link.href() || link.route());
   }
 
   protected toggleSubmenu(item: TopNavItemComponent, event: MouseEvent) {

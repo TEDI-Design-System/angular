@@ -16,6 +16,7 @@ import {
   TopNavSeparatorComponent,
   TopNavSubitemComponent,
   TopNavSubmenuFit,
+  TopNavTextSize,
 } from "./index";
 
 class TranslationMock {
@@ -43,11 +44,13 @@ class TranslationMock {
       ariaLabel="Peamenüü"
       [submenuFit]="submenuFit()"
       [maxWidth]="maxWidth()"
+      [textSize]="textSize()"
+      [submenuTextSize]="submenuTextSize()"
       [showMobileOverlay]="showMobileOverlay()"
     >
       <tedi-top-nav-item
         href="/avaleht"
-        icon="home"
+        iconLeft="home"
         [selected]="homeSelected()"
         (clicked)="clicks.push('home')"
       >
@@ -82,6 +85,7 @@ class TranslationMock {
         <tedi-top-nav-group title="Töösuhted">
           <tedi-top-nav-subitem href="/leping">Tööleping</tedi-top-nav-subitem>
         </tedi-top-nav-group>
+        <tedi-top-nav-group title="Tühi" />
       </tedi-top-nav-item>
       <tedi-top-nav-separator />
       <tedi-top-nav-item route="/seaded">Seaded</tedi-top-nav-item>
@@ -99,6 +103,8 @@ class TranslationMock {
 class TestHostComponent {
   submenuFit = signal<TopNavSubmenuFit>("full");
   maxWidth = signal<TopNavMaxWidth>("xxl");
+  textSize = signal<TopNavTextSize>("default");
+  submenuTextSize = signal<TopNavTextSize>("default");
   showMobileOverlay = signal(true);
   homeSelected = signal(true);
   familySelected = signal(false);
@@ -168,13 +174,28 @@ describe("TopNavComponent", () => {
         "Töö",
         "|",
         "Seaded",
-        "Haridus",
+        "Haridus anchor.new-tab",
       ]);
       expect(
-        query('.tedi-top-nav__separator [role="separator"]')?.getAttribute(
-          "aria-orientation",
-        ),
-      ).toBe("vertical");
+        query(".tedi-top-nav__separator")?.getAttribute("aria-hidden"),
+      ).toBe("true");
+      expect(query('[role="separator"]')).toBeNull();
+    });
+
+    it("tells screen readers that a link opens in a new tab", () => {
+      const links = queryAll(".tedi-top-nav__list a.tedi-top-nav__link");
+      const hint = (link: Element) =>
+        link.querySelector(".sr-only")?.textContent?.trim();
+
+      expect(hint(links[0])).toBeUndefined();
+      expect(hint(links[links.length - 1])).toBe("anchor.new-tab");
+
+      click(familyButton());
+
+      const sublinks = queryAll(".tedi-top-nav__subitem-link");
+
+      expect(hint(sublinks[0])).toBeUndefined();
+      expect(hint(sublinks[sublinks.length - 1])).toBe("anchor.new-tab");
     });
 
     it("renders a link for an item without groups", () => {
@@ -226,6 +247,22 @@ describe("TopNavComponent", () => {
       click(links()[0]);
 
       expect(host.clicks).toEqual(["home"]);
+    });
+
+    it("marks the small text sizes on the host", () => {
+      const nav = query<HTMLElement>("tedi-top-nav")!;
+
+      expect(nav.classList).not.toContain("tedi-top-nav--text-small");
+      expect(nav.classList).not.toContain("tedi-top-nav--submenu-text-small");
+
+      host.textSize.set("small");
+      fixture.detectChanges();
+      expect(nav.classList).toContain("tedi-top-nav--text-small");
+      expect(nav.classList).not.toContain("tedi-top-nav--submenu-text-small");
+
+      host.submenuTextSize.set("small");
+      fixture.detectChanges();
+      expect(nav.classList).toContain("tedi-top-nav--submenu-text-small");
     });
 
     it("applies maxWidth to the list", () => {
@@ -649,23 +686,45 @@ describe("TopNavComponent", () => {
       ).toContain("arrow_outward");
     });
 
-    it("renders groups as a dropdown with group titles", () => {
+    it("renders a titled group as a parent of its subitems", () => {
       const family = queryAll(".tedi-sidenav-list > .tedi-sidenav-item")[1];
       const dropdown = family.querySelector(".tedi-sidenav-dropdown")!;
+      const text = (items: ArrayLike<Element>) =>
+        Array.from(items).map((item) => item.textContent?.trim());
 
       expect(
         family.querySelector("button.tedi-sidenav-item__title"),
       ).not.toBeNull();
+
+      const parent = dropdown.querySelector(
+        ":scope > .tedi-sidenav-dropdown-parent",
+      )!;
+
       expect(
-        Array.from(dropdown.querySelectorAll(".tedi-sidenav-group-title")).map(
-          (title) => title.textContent?.trim(),
+        parent
+          .querySelector("button.tedi-sidenav-dropdown-parent__row")
+          ?.textContent?.trim(),
+      ).toContain("Abielu");
+      expect(
+        text(
+          parent.querySelectorAll(
+            ".tedi-sidenav-dropdown-list .tedi-sidenav-dropdown-item",
+          ),
         ),
-      ).toEqual(["favorite Abielu"]);
+      ).toEqual(["Abiellumine", "Abielu lahutamine"]);
       expect(
-        Array.from(
-          dropdown.querySelectorAll(".tedi-sidenav-dropdown-item"),
-        ).map((item) => item.textContent?.trim()),
-      ).toEqual(["Abiellumine", "Abielu lahutamine", "Muu"]);
+        text(dropdown.querySelectorAll(":scope > .tedi-sidenav-dropdown-item")),
+      ).toEqual(["Muu anchor.new-tab"]);
+    });
+
+    it("leaves out a titled group without subitems", () => {
+      const work = queryAll(".tedi-sidenav-list > .tedi-sidenav-item")[2];
+
+      expect(
+        work.querySelectorAll(".tedi-sidenav-dropdown-parent").length,
+      ).toBe(1);
+      expect(work.textContent).toContain("Töösuhted");
+      expect(work.textContent).not.toContain("Tühi");
     });
 
     it("renders the overlay unless turned off", () => {

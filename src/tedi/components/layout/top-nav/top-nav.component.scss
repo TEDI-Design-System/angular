@@ -1,15 +1,38 @@
+// TODO(core#189): --general-effect-colors-focus-inset-outer-shadow and -inner-shadow, once core
+// has them.
 @mixin inset-focus-ring {
   outline: none;
   box-shadow:
     inset 0 0 0 var(--tedi-borders-02)
-      var(--general-effect-colors-focus-inset-inner-shadow-1),
+      var(--general-effect-colors-focus-outset-outer-shadow),
     inset 0 0 0 var(--tedi-borders-04)
-      var(--general-effect-colors-focus-inset-inner-shadow-2);
+      var(--general-effect-colors-focus-outset-inner-shadow);
 }
 
 .tedi-top-nav {
+  --_top-nav-font-size: var(--body-regular-size);
+  --_top-nav-line-height: var(--body-regular-line-height);
+  --_top-nav-submenu-font-size: var(--body-regular-size);
+  --_top-nav-submenu-line-height: var(--body-regular-line-height);
+
   display: block;
   width: 100%;
+
+  &--text-small {
+    --_top-nav-font-size: var(--navigation-horizontal-submenu-item-font-size);
+    --_top-nav-line-height: var(
+      --navigation-horizontal-submenu-item-line-height
+    );
+  }
+
+  &--submenu-text-small {
+    --_top-nav-submenu-font-size: var(
+      --navigation-horizontal-submenu-item-font-size
+    );
+    --_top-nav-submenu-line-height: var(
+      --navigation-horizontal-submenu-item-line-height
+    );
+  }
 
   &__nav {
     display: flex;
@@ -50,9 +73,9 @@
     padding: var(--navigation-horizontal-item-padding-y)
       var(--navigation-horizontal-item-padding-x);
     font-family: inherit;
-    font-size: var(--navigation-horizontal-submenu-item-font-size);
+    font-size: var(--_top-nav-font-size);
     font-weight: var(--navigation-horizontal-submenu-item-font-weight);
-    line-height: var(--navigation-horizontal-submenu-item-line-height);
+    line-height: var(--_top-nav-line-height);
     color: var(--navigation-horizontal-item-text-default);
     white-space: nowrap;
     text-decoration: none;
@@ -148,8 +171,7 @@
   &__separator-line {
     display: block;
     width: var(--tedi-borders-01);
-    background-color: var(--navigation-horizontal-item-text-default);
-    opacity: 0.4;
+    background-color: var(--general-border-transparent-white);
   }
 
   &__submenu {
@@ -175,7 +197,8 @@
     width: 100%;
     padding: var(--navigation-horizontal-submenu-padding);
     background-color: var(--navigation-horizontal-submenu-background);
-    box-shadow: 0 4px 5px var(--tedi-alpha-14);
+    box-shadow: 0 4px 10px
+      var(--general-effect-colors-elevation-general-secondary);
   }
 
   &__submenu--inline &__submenu-inner {
@@ -228,12 +251,12 @@
     padding: var(--navigation-horizontal-submenu-item-padding-y)
       var(--navigation-horizontal-submenu-item-padding-x);
     font-family: inherit;
-    font-size: var(--navigation-horizontal-submenu-item-font-size);
+    font-size: var(--_top-nav-submenu-font-size);
     font-weight: var(--navigation-horizontal-submenu-item-font-weight);
-    line-height: var(--navigation-horizontal-submenu-item-line-height);
+    line-height: var(--_top-nav-submenu-line-height);
     color: var(--navigation-horizontal-submenu-item-text-default);
     text-align: left;
-    text-decoration: underline;
+    text-decoration: none;
     text-decoration-skip-ink: none;
     text-underline-offset: from-font;
     cursor: pointer;
@@ -245,6 +268,7 @@
 
     &:hover {
       color: var(--navigation-horizontal-submenu-item-text-hover);
+      text-decoration: underline;
       border-left-color: var(--navigation-horizontal-submenu-item-border-hover);
     }
 

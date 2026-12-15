@@ -46,7 +46,7 @@ export class TopNavItemComponent {
    */
   selected = input(false, { transform: booleanAttribute });
   /** Name of the icon before the label. */
-  icon = input<string>();
+  iconLeft = input<string>();
   /** Name of the icon after the label, e.g. `arrow_outward` for an external link. */
   iconRight = input<string>();
   /** URL of a plain `<a href>` link. Not used when the item has a submenu. */
