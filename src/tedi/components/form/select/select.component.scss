@@ -18,7 +18,7 @@
     --_field-border-color: var(--form-input-border-hover);
   }
 
-  &:focus,
+  &:has(> .tedi-select__label:focus),
   &:active,
   &.tedi-select__trigger--search-focused {
     border-color: var(--form-input-border-hover);
@@ -36,7 +36,7 @@
   &--error:not(.tedi-input--disabled) {
     --_field-border-color: var(--form-general-feedback-error-border);
 
-    &:focus,
+    &:has(> .tedi-select__label:focus),
     &:active,
     &.tedi-select__trigger--search-focused {
       border-color: var(--form-general-feedback-error-border);
@@ -47,7 +47,7 @@
   &--valid:not(.tedi-input--disabled) {
     --_field-border-color: var(--form-general-feedback-success-border);
 
-    &:focus,
+    &:has(> .tedi-select__label:focus),
     &:active,
     &.tedi-select__trigger--search-focused {
       border-color: var(--form-general-feedback-success-border);
@@ -89,13 +89,11 @@
   }
 
   &__trigger {
+    position: relative;
     display: flex;
     justify-content: space-between;
     width: 100%;
     cursor: pointer;
-
-    // The trigger draws its own focus ring; core's global one would double it.
-    outline: none;
   }
 
   &__label {
@@ -104,6 +102,16 @@
     text-align: left;
     cursor: default;
 
+    // The trigger draws the focus ring around the whole field.
+    outline: none;
+
+    // Multiselect: the tags are siblings of the combobox, so it sits under them
+    // and fills the field to keep the whole box its touch and focus target.
+    &--behind-tags {
+      position: absolute;
+      inset: 0;
+    }
+
     &--placeholder {
       color: var(--_placeholder-color);
       pointer-events: none;
@@ -111,6 +119,7 @@
   }
 
   &__clear {
+    position: relative;
     flex-grow: 0;
     padding: 0;
     margin: 0;
@@ -125,6 +134,7 @@
   }
 
   &__arrow {
+    position: relative;
     display: inline-flex;
     flex-grow: 0;
     flex-shrink: 0;
@@ -135,12 +145,42 @@
     cursor: default;
   }
 
+  &__popover[popover] {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    color: inherit;
+    white-space: normal;
+    text-decoration: none;
+    pointer-events: none;
+    outline: 0;
+    background: none;
+    border: none;
+
+    &::backdrop {
+      display: none;
+    }
+  }
+
   &__dropdown {
     display: flex;
     flex-direction: column;
     max-height: 100%;
     margin-top: var(--form-field-outer-spacing);
     margin-bottom: var(--form-field-outer-spacing);
+    font-family: var(--family-default);
+    font-size: var(--body-regular-size);
+    font-weight: var(--body-regular-weight);
+    line-height: var(--body-regular-line-height);
+    color: var(--general-text-primary);
+    text-align: start;
+    text-transform: none;
+    letter-spacing: normal;
+    white-space: normal;
     background: var(--card-background-primary);
     border-radius: var(--card-radius-rounded);
     box-shadow: 0 1px 5px 0 var(--tedi-alpha-20);
@@ -302,11 +342,17 @@
   }
 
   &__multiselect-container {
+    position: relative;
     display: flex;
     flex: 1;
     flex-wrap: wrap;
     gap: var(--form-field-inner-spacing);
     min-width: 0;
+
+    // First in the DOM so it is focused before the tag remove buttons.
+    .tedi-select__search-input {
+      order: 1;
+    }
 
     // Single row: the tags sit in an inner wrapper with the "+N" counter and the
     // search input beside it. The counter never shrinks, so it stays visible as

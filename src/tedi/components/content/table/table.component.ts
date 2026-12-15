@@ -122,7 +122,7 @@ const CONTROL_COLUMN_WIDTH = 40;
 
 /** Interactive controls inside a cell that should not trigger row activation. */
 const INTERACTIVE_CELL_SELECTOR =
-  "a, button, input, select, textarea, [role='button'], [role='checkbox'], [role='link'], [contenteditable='true']";
+  "a, button, input, select, textarea, [role='button'], [role='checkbox'], [role='link'], [role='combobox'], [role='listbox'], [role='option'], .tedi-select__trigger, [contenteditable='true']";
 
 const passthroughFilter: FilterFn<unknown> = () => true;
 const DEFAULT_FILTER_FNS = {

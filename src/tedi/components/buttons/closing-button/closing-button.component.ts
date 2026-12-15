@@ -22,7 +22,7 @@ export type ClosingButtonIconSize = 18 | 24;
   styleUrl: "./closing-button.component.scss",
   host: {
     "[attr.title]": "showTitle() ? _label() : null",
-    "[attr.aria-label]": "showTitle() ? null : _label()",
+    "[attr.aria-label]": "_label()",
     class: "no-print",
     "[class.tedi-closing-button]": "true",
     "[class.tedi-closing-button--small]": "size() === 'small'",
@@ -52,16 +52,10 @@ export class ClosingButtonComponent {
    */
   icon = input("close");
 
-  /**
-   * Accessible label overriding the default "close". Rendered as `title`
-   * or `aria-label` depending on `showTitle`.
-   */
+  /** Accessible label overriding the default "close". */
   readonly ariaLabel = input<string | undefined>();
   /**
-   * Render the label as a native `title` attribute (browser tooltip on
-   * hover), which also names the button. When `false`, the label is set as
-   * `aria-label` instead. Set to `false` when the button is wrapped in a
-   * `tedi-tooltip` so the native tooltip does not double the custom one.
+   * Also render the label as a native `title` (browser tooltip on hover).
    * @default true
    */
   showTitle = input(true, { transform: booleanAttribute });
