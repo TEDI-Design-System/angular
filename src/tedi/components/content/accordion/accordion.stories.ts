@@ -1200,6 +1200,12 @@ export const BackgroundColors: StoryObj = {
             <tedi-accordion-item-content [backgroundColor]="example.color">${contentExample}</tedi-accordion-item-content>
           </tedi-accordion-item>
         }
+        <tedi-accordion-item>
+          <tedi-accordion-item-header backgroundColor="brand-primary">
+            <span tedi-accordion-title>Brand primary header, primary content</span>
+          </tedi-accordion-item-header>
+          <tedi-accordion-item-content backgroundColor="primary">${contentExample}</tedi-accordion-item-content>
+        </tedi-accordion-item>
       </tedi-accordion>
     `,
   }),
