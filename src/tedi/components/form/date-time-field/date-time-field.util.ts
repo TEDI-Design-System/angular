@@ -6,6 +6,10 @@ export type DateTimeFieldAvailableTimes =
   string[] | ((date: Date) => string[]) | undefined;
 
 export type RangeParts = { from?: Date; to?: Date };
+/** A range value: `to` stays `null` until the end has both a date and a time. */
+export type DateTimeRange = { from: Date; to: Date | null };
+/** What the picker holds; an end may still be waiting for its time (see `PendingTimes`). */
+export type DateTimeDraft = Date | RangeParts | null;
 export type RangeEnd = "from" | "to";
 export type {
   DayAvailabilityInput,
@@ -13,13 +17,19 @@ export type {
   YearPredicate,
 } from "../../content/calendar/types";
 
-export const toSingle = (
-  value: Date | RangeParts | null | undefined,
-): Date | null => (value instanceof Date ? value : null);
+export const toSingle = (value: unknown): Date | null =>
+  value instanceof Date ? value : null;
 
 export const toRangeParts = (
   value: Date | RangeParts | null | undefined,
 ): RangeParts => (!value || value instanceof Date ? {} : value);
+
+export const toDraft = (
+  value: Date | DateTimeRange | null | undefined,
+): DateTimeDraft =>
+  !value || value instanceof Date
+    ? (value ?? null)
+    : { from: value.from, to: value.to ?? undefined };
 
 /** Shown in place of a time that is still to be picked. */
 export const EMPTY_TIME = "--:--";
@@ -87,21 +97,37 @@ export const timeOf = (
   pending?: boolean,
 ): string | null => (date && !pending ? getTimeOf(date) : null);
 
-/** Whether every picked end has a date and a time, and the range doesn't end before it starts. */
-export const isComplete = (
-  value: Date | RangeParts | null,
+const endsBeforeStart = (range: RangeParts): boolean =>
+  !!range.from && !!range.to && range.to < range.from;
+
+/**
+ * The value to emit for `draft`, or `undefined` while there is nothing to emit: a single date or
+ * a range start still missing its time. A range emits once its start is set; `to` stays `null`
+ * until the end has a time and doesn't fall before the start.
+ */
+export const emittableValue = (
+  draft: DateTimeDraft,
   pending: PendingTimes,
-): boolean => {
-  if (value instanceof Date) return !pending.single;
-  const range = toRangeParts(value);
-  return (
-    !!range.from &&
-    !!range.to &&
-    !pending.from &&
-    !pending.to &&
-    range.to >= range.from
-  );
+): Date | DateTimeRange | null | undefined => {
+  if (!draft) return null;
+  if (draft instanceof Date) return pending.single ? undefined : draft;
+  if (!draft.from || pending.from) return undefined;
+  const to =
+    draft.to && !pending.to && !endsBeforeStart(draft) ? draft.to : null;
+  return { from: draft.from, to };
 };
+
+// An end time left before the start is shown as still to be picked instead of being kept.
+const withEndCheck = (
+  range: RangeParts,
+  pending: PendingTimes,
+): { value: RangeParts; pending: PendingTimes } => ({
+  value: range,
+  pending:
+    !pending.from && !pending.to && endsBeforeStart(range)
+      ? { ...pending, to: true }
+      : pending,
+});
 
 /**
  * Moves `previous`'s time onto `date`. With no previous time, or one the day doesn't offer, the
@@ -150,7 +176,7 @@ export function combineCalendarSelection(
       value[end] = carried.date;
       if (carried.pending) pending[end] = true;
     }
-    return { value, pending };
+    return withEndCheck(value, pending);
   }
   if (selected instanceof Date) {
     const carried = carryTime(
@@ -181,13 +207,16 @@ export function applyRangeTime(
   kind: RangeEnd,
   time: string,
   current: RangeParts,
+  currentPending: PendingTimes,
   fallbackDate: Date,
-): RangeParts {
+): { value: RangeParts; pending: PendingTimes } {
   const base = current[kind] ?? current.from ?? fallbackDate;
   const combined = combineDateTime(base, time);
-  return kind === "from"
-    ? { from: combined, to: current.to }
-    : { from: current.from ?? combined, to: combined };
+  const value =
+    kind === "from"
+      ? { from: combined, to: current.to }
+      : { from: current.from ?? combined, to: combined };
+  return withEndCheck(value, { ...currentPending, [kind]: false });
 }
 
 /**

@@ -256,8 +256,11 @@ export class TimeFieldComponent
   readonly customPickerVariant = computed(
     () => this.pickerVariant() as TimePickerVariant,
   );
+  // Native `step` counts from midnight, so a step that doesn't divide the hour would offer other minutes than the wheel.
   readonly nativeStep = computed(() =>
-    this.useNativePickerResolved() && this.minuteStep() > 1
+    this.useNativePickerResolved() &&
+    this.minuteStep() > 1 &&
+    60 % this.minuteStep() === 0
       ? this.minuteStep() * 60
       : null,
   );

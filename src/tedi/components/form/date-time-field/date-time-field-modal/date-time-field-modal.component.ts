@@ -30,7 +30,7 @@ import { FormFieldComponent } from "../../form-field/form-field.component";
 import { LabelComponent } from "../../../content/label/label.component";
 import { EmptyStateComponent } from "../../../content/empty-state/empty-state.component";
 import { InputSize } from "../../form-field/field-context.token";
-import { CalendarView, DateRange } from "../../../content/calendar/types";
+import { CalendarView } from "../../../content/calendar/types";
 import { Matcher } from "../../../../utils/matchers.util";
 import {
   DateTimeFieldLayout,
@@ -44,11 +44,12 @@ import {
   applyRangeTime,
   combineCalendarSelection,
   combineDateTime,
+  DateTimeDraft,
   DateTimeFieldAvailableTimes,
   DayAvailabilityInput,
   endMinTime,
   formatRangeEnd,
-  isComplete,
+  emittableValue,
   isDaySelectable,
   MonthPredicate,
   PendingTimes,
@@ -65,7 +66,7 @@ import {
 import { DateTimeFieldRangeSwitchComponent } from "../date-time-field-range-switch/date-time-field-range-switch.component";
 
 export interface DateTimeFieldModalData {
-  value: DateTimeFieldValue;
+  value: DateTimeDraft;
   pendingTimes: PendingTimes;
   currentMonth: Date;
   mode: DateTimeFieldMode;
@@ -132,7 +133,7 @@ export class DateTimeFieldModalComponent {
   private readonly injector = inject(Injector);
   readonly content = viewChild("content", { read: ElementRef<HTMLElement> });
 
-  readonly draft = signal<DateTimeFieldValue>(this.data.value);
+  readonly draft = signal<DateTimeDraft>(this.data.value);
   readonly pendingTimes = signal<PendingTimes>(this.data.pendingTimes);
   readonly month = signal<Date>(this.data.currentMonth);
 
@@ -166,7 +167,7 @@ export class DateTimeFieldModalComponent {
   readonly canConfirm = computed(
     () =>
       !this.draft() ||
-      (isComplete(this.draft(), this.pendingTimes()) &&
+      (emittableValue(this.draft(), this.pendingTimes()) !== undefined &&
         !this.onDisallowedToday()),
   );
 
@@ -228,7 +229,7 @@ export class DateTimeFieldModalComponent {
 
   confirm(): void {
     if (!this.canConfirm()) return;
-    this.ref.close(this.draft());
+    this.ref.close(emittableValue(this.draft(), this.pendingTimes()));
   }
 
   goToTimeStep(): void {
@@ -258,7 +259,7 @@ export class DateTimeFieldModalComponent {
       this.data.availableTimes,
     );
     this.onDisallowedToday.set(false);
-    this.draft.set(value as DateTimeFieldValue);
+    this.draft.set(value);
     this.pendingTimes.set(pending);
     if (!this.rangeValue().to) this.activeRangeEnd.set("from");
     if (this.multiStep && this.data.autoAdvanceToTime && this.canAdvance()) {
@@ -295,10 +296,15 @@ export class DateTimeFieldModalComponent {
   handleRangeTimeSelect(kind: RangeEnd, time: string | null): void {
     if (!time) return;
     if (!this.rangeValue().from) this.flagDisallowedToday();
-    this.draft.set(
-      applyRangeTime(kind, time, this.rangeValue(), new Date()) as DateRange,
+    const next = applyRangeTime(
+      kind,
+      time,
+      this.rangeValue(),
+      this.pendingTimes(),
+      new Date(),
     );
-    this.pendingTimes.update((pending) => ({ ...pending, [kind]: false }));
+    this.draft.set(next.value);
+    this.pendingTimes.set(next.pending);
   }
 
   private flagDisallowedToday(): void {

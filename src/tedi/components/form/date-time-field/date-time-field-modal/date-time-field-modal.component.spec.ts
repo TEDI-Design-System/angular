@@ -538,7 +538,7 @@ describe("DateTimeFieldModalComponent", () => {
       expect((component.draft() as Date).getHours()).toBe(10);
     });
 
-    it("does not confirm a range that ends before it starts", () => {
+    it("confirms a range that ends before it starts without its end", () => {
       setup(
         makeData({
           mode: "range",
@@ -548,7 +548,30 @@ describe("DateTimeFieldModalComponent", () => {
           } as DateRange,
         }),
       );
-      expect(component.canConfirm()).toBe(false);
+      component.confirm();
+      expect(close).toHaveBeenCalledWith({
+        from: new Date(2026, 4, 14, 14, 0),
+        to: null,
+      });
+    });
+
+    it("asks for the end time again when the start moves past it", () => {
+      setup(
+        makeData({
+          mode: "range",
+          value: {
+            from: new Date(2026, 4, 14, 10, 0),
+            to: new Date(2026, 4, 14, 11, 30),
+          } as DateRange,
+        }),
+      );
+      component.handleRangeTimeSelect("from", "15:30");
+      expect(component.toTime()).toBeNull();
+      component.confirm();
+      expect(close).toHaveBeenCalledWith({
+        from: new Date(2026, 4, 14, 15, 30),
+        to: null,
+      });
     });
 
     it("labels the native time inputs with generated ids", () => {

@@ -438,6 +438,9 @@ describe("TimeFieldComponent", () => {
       fixture.componentRef.setInput("minuteStep", 15);
       fixture.detectChanges();
       expect(input.getAttribute("step")).toBe("900");
+      fixture.componentRef.setInput("minuteStep", 7);
+      fixture.detectChanges();
+      expect(input.hasAttribute("step")).toBe(false);
     });
 
     it("should render trigger button without popover", () => {

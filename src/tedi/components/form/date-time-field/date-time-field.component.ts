@@ -28,7 +28,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
 import { DateInputComponent } from "../date-field/date-input/date-input.component";
 import { CalendarComponent } from "../../content/calendar/calendar.component";
-import { CalendarView, DateRange } from "../../content/calendar/types";
+import { CalendarView } from "../../content/calendar/types";
 import { TimePickerComponent } from "../time-picker/time-picker.component";
 import { TimeFieldComponent } from "../time-field/time-field.component";
 import { FormFieldComponent } from "../form-field/form-field.component";
@@ -75,13 +75,15 @@ import {
   applyRangeTime,
   combineCalendarSelection,
   combineDateTime,
+  DateTimeDraft,
   DateTimeFieldAvailableTimes,
+  DateTimeRange,
   DayAvailabilityInput,
   DayConstraints,
   endMinTime,
   formatRangeEnd,
   getTimeOf,
-  isComplete,
+  emittableValue,
   isDaySelectable,
   isTimeOffered,
   MonthPredicate,
@@ -93,6 +95,7 @@ import {
   shortDateFormatter,
   SlotPickSource,
   timeOf,
+  toDraft,
   toRangeParts,
   toSingle,
   YearPredicate,
@@ -105,11 +108,12 @@ import { DateTimeFieldRangeSwitchComponent } from "./date-time-field-range-switc
 
 export type {
   DateTimeFieldAvailableTimes,
+  DateTimeRange,
   DayAvailabilityInput,
   MonthPredicate,
   YearPredicate,
 } from "./date-time-field.util";
-export type DateTimeFieldValue = Date | DateRange | null;
+export type DateTimeFieldValue = Date | DateTimeRange | null;
 export type DateTimeFieldMode = "single" | "range";
 export type DateTimeFieldLayout = "side-by-side" | "multi-step";
 export type DateTimeFieldStep = "date" | "time";
@@ -187,14 +191,18 @@ export class DateTimeFieldComponent
    * `<label tedi-label [for]>` to the same value.
    */
   readonly inputId = input.required<string>();
-  /** The selected value: a `Date` in `single` mode, `{ from, to }` in `range`, set once complete. */
+  /** A `Date` in `single` mode; in `range`, `{ from, to }` with `to` `null` until the end has a time. */
   readonly value = model<DateTimeFieldValue>(null);
-  /** Selection mode. `single` picks one date+time, `range` builds a `{ from, to }` pair. */
+  /**
+   * Selection mode. `single` picks one date+time, `range` builds a `{ from, to }` pair.
+   * @default single
+   */
   readonly mode = input<DateTimeFieldMode>("single");
   /**
    * Picker layout. `side-by-side` shows the calendar and time picker together; `multi-step`
    * picks the date first, then advances to a separate time step. Accepts a
    * `BreakpointInput<DateTimeFieldLayout>`, e.g. `{ xs: "multi-step", md: "side-by-side" }`.
+   * @default { xs: "side-by-side" }
    */
   readonly layout = input(
     { xs: "side-by-side" as DateTimeFieldLayout },
@@ -217,16 +225,14 @@ export class DateTimeFieldComponent
   readonly timeGridVariant = input<DateTimeFieldTimeGridVariant | undefined>(
     undefined,
   );
-  /**
-   * Render a native `type="time"` input instead of the scroll-wheel. Ignored when
-   * `availableTimes` is set. Accepts a `BreakpointInput<boolean>`. When unset, `side-by-side`
-   * uses the native input below `md` (the wheel doesn't fit beside or under the calendar
-   * there) and `multi-step` always uses the wheel.
-   */
+  /** Native `type="time"` input instead of the wheel; ignored with `availableTimes`. Unset: native below `md` in `side-by-side`, wheel otherwise. */
   readonly useNativeTimePicker = input<BreakpointInput<boolean> | undefined>(
     undefined,
   );
-  /** Minute interval for the scroll-wheel and the native inputs' `step`. Ignored when `availableTimes` is set. */
+  /**
+   * Minute interval for the scroll-wheel and the native inputs' `step`. Ignored when `availableTimes` is set.
+   * @default 1
+   */
   readonly minuteStep = input<number>(1);
   /**
    * Maximum number of columns in the slot grid; fewer fit when the panel is narrower. Defaults to
@@ -282,10 +288,7 @@ export class DateTimeFieldComponent
   readonly clearable = input<boolean | undefined, unknown>(undefined, {
     transform: (v: unknown) => (v == null ? undefined : booleanAttribute(v)),
   });
-  /**
-   * Forces the error state on, or off, regardless of the reactive-forms state.
-   * Leave unset to let the control derive it.
-   */
+  /** Forces the error state on. Leave unset to let the control derive it. */
   // eslint-disable-next-line @angular-eslint/no-input-rename
   readonly invalidInput = input<boolean>(false, { alias: "invalid" });
   /** Disables all dates before this date (inclusive boundary stays enabled). */
@@ -304,7 +307,10 @@ export class DateTimeFieldComponent
   readonly availableDays = input<DayAvailabilityInput>(undefined);
   /** Blacklist of unavailable days — a `Date[]` or `(date) => boolean`. Takes precedence over `availableDays`. */
   readonly unavailableDays = input<DayAvailabilityInput>(undefined);
-  /** Lowest level the user can commit to in the calendar. */
+  /**
+   * Lowest level the user can commit to in the calendar.
+   * @default days
+   */
   readonly selectionLevel = input<CalendarView>("days");
   /**
    * Earliest year offered in the calendar's year grid and dropdown.
@@ -316,13 +322,22 @@ export class DateTimeFieldComponent
    * @default 20 years after the current year
    */
   readonly maxYear = input<number | null>(null);
-  /** How the calendar header exposes month/year picking. */
+  /**
+   * How the calendar header exposes month/year picking.
+   * @default dropdown
+   */
   readonly monthYearSelectType = input<"dropdown" | "grid">("dropdown");
   /** Month the calendar opens on when there is no value. */
   readonly initialMonth = input<Date | undefined>(undefined);
-  /** BCP-47 locale for the calendar and the default date/time formatting. */
+  /**
+   * BCP-47 locale for the calendar and the default date/time formatting.
+   * @default et-EE
+   */
   readonly localeCode = input<string>("et-EE");
-  /** Render the trailing/leading days from the adjacent month in the calendar grid. */
+  /**
+   * Render the trailing/leading days from the adjacent month in the calendar grid.
+   * @default true
+   */
   readonly showOutsideDays = input<boolean>(true);
   /** Render an ISO week-number column in the day grid. */
   readonly showWeekNumbers = input<boolean>(false);
@@ -338,11 +353,18 @@ export class DateTimeFieldComponent
   /**
    * Use the OS native picker (`<input type="datetime-local">`) instead of the custom popover
    * (single mode only). `true` always, `false` never, breakpoint name → native below it.
+   * @default false
    */
   readonly useNativePicker = input<DateTimeFieldUseNativePicker>(false);
-  /** Open the picker in a modal: `true` always, `false` never, breakpoint name → modal below it. */
+  /**
+   * Open the picker in a modal: `true` always, `false` never, breakpoint name → modal below it.
+   * @default false
+   */
   readonly modal = input<DateTimeFieldModalInput>(false);
-  /** Make the modal fullscreen: `true` always, `false` never, breakpoint name → fullscreen below it. */
+  /**
+   * Make the modal fullscreen: `true` always, `false` never, breakpoint name → fullscreen below it.
+   * @default false
+   */
   readonly fullscreen = input<ModalFullscreen>(false);
   /** Custom formatter for the input's display string. Overrides the locale-aware default. */
   readonly formatDate = input<DateTimeFieldFormatter | undefined>(undefined);
@@ -373,8 +395,8 @@ export class DateTimeFieldComponent
    * What the picker shows: `value`, plus any pick that is still missing its time. It is emitted
    * only once complete, and falls back to `value` whenever `value` changes or the picker closes.
    */
-  protected readonly draft = linkedSignal<DateTimeFieldValue>(() =>
-    this.value(),
+  protected readonly draft = linkedSignal<DateTimeDraft>(() =>
+    toDraft(this.value()),
   );
   protected readonly pendingTimes = linkedSignal<
     DateTimeFieldValue,
@@ -627,7 +649,9 @@ export class DateTimeFieldComponent
   });
 
   readonly nativeStep = computed(() =>
-    this.minuteStep() > 1 ? this.minuteStep() * 60 : undefined,
+    this.minuteStep() > 1 && 60 % this.minuteStep() === 0
+      ? this.minuteStep() * 60
+      : undefined,
   );
 
   readonly effectivePlaceholder = computed(() => {
@@ -705,7 +729,7 @@ export class DateTimeFieldComponent
   constructor() {
     effect(() => {
       const anchor =
-        this.deriveAnchor(this.value()) ?? this.initialMonth() ?? null;
+        this.deriveAnchor(toDraft(this.value())) ?? this.initialMonth() ?? null;
       if (anchor) this.currentMonth.set(startOfMonth(anchor));
     });
 
@@ -839,7 +863,7 @@ export class DateTimeFieldComponent
       this.pendingTimes(),
       this.availableTimes(),
     );
-    this.updateDraft(value as DateTimeFieldValue, pending);
+    this.updateDraft(value, pending);
     if (!this.rangeValue().to) this.activeRangeEnd.set("from");
     const picked =
       this.mode() === "range" ? !!this.rangeValue().to : !!this.singleValue();
@@ -897,13 +921,18 @@ export class DateTimeFieldComponent
 
   handleRangeTimeSelect(kind: RangeEnd, time: string | null): void {
     if (!time) return;
-    const next = applyRangeTime(kind, time, this.rangeValue(), new Date());
-    const pending = { ...this.pendingTimes(), [kind]: false };
+    const { value: next, pending } = applyRangeTime(
+      kind,
+      time,
+      this.rangeValue(),
+      this.pendingTimes(),
+      new Date(),
+    );
     if (!this.rangeValue().from && !this.isSelectable(next.from!)) {
-      this.holdDraft(next as DateRange, pending);
+      this.holdDraft(next, pending);
       return;
     }
-    this.updateDraft(next as DateRange, pending);
+    this.updateDraft(next, pending);
   }
 
   // A time picked before any date lands on today; if today can't be picked, it
@@ -1087,11 +1116,7 @@ export class DateTimeFieldComponent
     >(DateTimeFieldModalComponent, {
       data,
       size: "small",
-      // Non-preset width makes the overlay shrink-wrap its content, so the modal
-      // is exactly as wide as the calendar + time picker sit side-by-side on wide
-      // screens and collapses to the calendar's width once they stack (see the
-      // modal's responsive `__content` layout). `maxWidth` keeps it within the
-      // viewport on narrow screens.
+      // Shrink-wraps the calendar and time picker; `maxWidth` keeps it inside narrow viewports.
       width: "fit-content",
       position: "center",
       fullscreen: this.fullscreen(),
@@ -1131,7 +1156,12 @@ export class DateTimeFieldComponent
     ) {
       return;
     }
-    if (!this.isSelectable(parsed)) return;
+    if (
+      !this.isSelectable(parsed) ||
+      !isTimeOffered(this.availableTimes(), parsed, timePart ?? "00:00")
+    ) {
+      return;
+    }
     this.commitValue(parsed);
   }
 
@@ -1167,16 +1197,14 @@ export class DateTimeFieldComponent
     };
   }
 
-  /** Shows `next` in the picker, and emits it once nothing in it is missing a time. */
-  private updateDraft(next: DateTimeFieldValue, pending: PendingTimes): void {
-    if (!next || isComplete(next, pending)) {
-      this.commitValue(next);
-      return;
-    }
+  /** Shows `next` in the picker, and emits what of it has both a date and a time. */
+  private updateDraft(next: DateTimeDraft, pending: PendingTimes): void {
+    const emitted = emittableValue(next, pending);
+    if (emitted !== undefined) this.emitValue(emitted);
     this.holdDraft(next, pending);
   }
 
-  private holdDraft(next: DateTimeFieldValue, pending: PendingTimes): void {
+  private holdDraft(next: DateTimeDraft, pending: PendingTimes): void {
     this.draft.set(next);
     this.pendingTimes.set(pending);
     const anchor = this.deriveAnchor(next);
@@ -1192,22 +1220,23 @@ export class DateTimeFieldComponent
   }
 
   private discardDraft(): void {
-    this.draft.set(this.value());
+    this.draft.set(toDraft(this.value()));
     this.pendingTimes.set({});
   }
 
   private commitValue(next: DateTimeFieldValue): void {
+    this.emitValue(next);
+    this.holdDraft(toDraft(next), {});
+  }
+
+  private emitValue(next: DateTimeFieldValue): void {
     this.typedText.set(null);
-    this.draft.set(next);
-    this.pendingTimes.set({});
     this.value.set(next);
     this.onChange(next);
     this.onTouched();
-    const anchor = this.deriveAnchor(next);
-    if (anchor) this.currentMonth.set(startOfMonth(anchor));
   }
 
-  private defaultFormat(value: Date | DateRange): string {
+  private defaultFormat(value: Date | DateTimeRange): string {
     if (value instanceof Date) return this.formatSingle(value);
     const from = this.formatSingle(value.from);
     const to = value.to ? this.formatSingle(value.to) : "";
@@ -1223,7 +1252,7 @@ export class DateTimeFieldComponent
     return date ? this.shortDateFormatter().format(date) : "";
   }
 
-  private deriveAnchor(value: DateTimeFieldValue): Date | null {
+  private deriveAnchor(value: DateTimeDraft): Date | null {
     if (!value) return null;
     if (value instanceof Date) return value;
     return value.from ?? null;

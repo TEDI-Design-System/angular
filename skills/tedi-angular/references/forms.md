@@ -25,7 +25,7 @@ component's `ɵɵComponentDeclaration` carries its real selector; see
 | RadioGroupComponent    | `tedi-radio-group`       | `string \| null`                                             |
 | ToggleComponent        | `tedi-toggle`            | `boolean`                                                    |
 | DateFieldComponent     | `tedi-date-field`        | `Date \| Date[] \| DateRange \| null`                        |
-| DateTimeFieldComponent | `tedi-date-time-field`   | `Date \| DateRange \| null` (each end carries a time)        |
+| DateTimeFieldComponent | `tedi-date-time-field`   | `Date \| DateTimeRange \| null` (`{ from, to: Date \| null }`) |
 | FileUploadComponent    | `tedi-file-upload`       | `FileUploadFile[]` — also registers on `NG_VALIDATORS`       |
 | DatePickerComponent    | `tedi-date-picker`       | `Date \| null` — **deprecated**, use `DateFieldComponent`    |
 | TimeFieldComponent     | `tedi-time-field`        | `string \| null` (HH:mm)                                     |
@@ -190,32 +190,18 @@ on each end).
 </tedi-form-field>
 ```
 
-`layout` picks how the two halves are arranged: `"side-by-side"` (default) shows the calendar and
-the time picker together, `"multi-step"` asks for the date first and then advances to a separate
-time step.
-
-The form control only receives complete values. A date picked without its time, a range whose
-end or times are still missing, a range that ends before it starts, or a time picked before a date
-the calendar disallows is held in the picker (a missing time reads `--:--`) and dropped if the
-picker closes first, so don't expect partial ranges or a midnight default. With `availableTimes`
-set, a typed time that isn't one of the day's slots is ignored.
-
-Set `availableTimes` — a `string[]` of `HH:mm` values, or a `(date: Date) => string[]` for
-per-date slots — to replace the scroll wheel with a grid of predefined slots; `timeGridVariant`
-(`"button" | "radio"`) and `slotColumns` shape that grid. Without it, `minuteStep` sets the wheel's
-granularity.
+Only dates with a time reach the form control. A range emits `{ from, to: null }` once its start
+has a date and a time, and fills `to` once the end has both and doesn't fall before the start, so
+validate `to` yourself if the end is required. A date without its time (a missing time reads
+`--:--`), or a time picked before a date the calendar disallows, is held in the picker and dropped
+if the picker closes first; there is no midnight default. With `availableTimes` set, a typed time
+that isn't one of the day's slots is ignored.
 
 ```html
 <tedi-date-time-field inputId="dt-slots" [formControl]="dateTimeControl" layout="multi-step" [availableTimes]="slotsForDate" />
 ```
 
-It takes the same calendar inputs as DateField (`minDate`/`maxDate`, `disablePast`/`disableFuture`,
-`disabledMatchers`, `availableDays`/`unavailableDays`, `selectionLevel`, `monthYearSelectType`,
-`showWeekNumbers`, `numberOfMonths`). `useNativePicker` falls back to the OS
-`<input type="datetime-local">` (single mode only) and `modal`/`fullscreen` open the picker in a
-modal instead of the popover; both accept a breakpoint name (`"sm"`, `"md"`, ...) to switch below
-that breakpoint. Like DateField it owns no label — compose it with `tedi-form-field` and
-`tedi-label`.
+Like DateField it owns no label: compose it with `tedi-form-field` and `tedi-label`.
 
 ## Value and event conventions
 

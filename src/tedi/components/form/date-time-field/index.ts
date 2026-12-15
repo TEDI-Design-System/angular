@@ -1,6 +1,7 @@
 export { DateTimeFieldComponent } from "./date-time-field.component";
 export type {
   DateTimeFieldValue,
+  DateTimeRange,
   DateTimeFieldMode,
   DateTimeFieldLayout,
   DateTimeFieldRangeTimeLayout,

@@ -7,6 +7,7 @@ import { LiveAnnouncer } from "@angular/cdk/a11y";
 import {
   DateTimeFieldComponent,
   DateTimeFieldValue,
+  DateTimeRange,
 } from "./date-time-field.component";
 import type { DateTimeFieldModalData } from "./date-time-field-modal/date-time-field-modal.component";
 import { DateRange } from "../../content/calendar/types";
@@ -117,7 +118,7 @@ const pad2 = (n: number): string => String(n).padStart(2, "0");
 /** Replace the calendar viewChild with a stub returning `value`. */
 function stubCalendar(
   component: DateTimeFieldComponent,
-  value: DateTimeFieldValue,
+  value: Date | DateRange | null,
 ): void {
   (component as unknown as { calendar: () => unknown }).calendar = () => ({
     value: () => value,
@@ -189,6 +190,21 @@ describe("DateTimeFieldComponent", () => {
       expect(component.step()).toBe("time");
       component.closeOverlay();
       expect(component.step()).toBe("date");
+    });
+
+    it("keeps the picked date in the calendar after going back from the time step", () => {
+      const { component, fixture } = createField({ layout: "multi-step" });
+      component.handleIconClick();
+      fixture.detectChanges();
+      component.calendar()!.value.set(new Date(2025, 8, 14));
+      component.handleCalendarSelect();
+      component.goToTimeStep();
+      fixture.detectChanges();
+      component.goToDateStep();
+      fixture.detectChanges();
+      expect((component.calendar()!.value() as Date).getDate()).toBe(14);
+      component.closeOverlay();
+      fixture.detectChanges();
     });
   });
 
@@ -436,6 +452,8 @@ describe("DateTimeFieldComponent", () => {
       expect(component.nativeStep()).toBeUndefined();
       fixture.componentRef.setInput("minuteStep", 5);
       expect(component.nativeStep()).toBe(300);
+      fixture.componentRef.setInput("minuteStep", 7);
+      expect(component.nativeStep()).toBeUndefined();
     });
 
     it("passes an explicit minuteStep to the native time inputs only", () => {
@@ -478,6 +496,17 @@ describe("DateTimeFieldComponent", () => {
       const v = component.value() as Date;
       expect(v.getHours()).toBe(11);
       expect(v.getMinutes()).toBe(30);
+    });
+
+    it("ignores a native time the day doesn't offer", () => {
+      const { component } = createField({
+        useNativePicker: true,
+        availableTimes: ["09:00"],
+      });
+      component.handleInputChange("2025-09-01T13:37");
+      expect(component.value()).toBeNull();
+      component.handleInputChange("2025-09-01T09:00");
+      expect((component.value() as Date).getHours()).toBe(9);
     });
 
     it("never uses the native picker in range mode", () => {
@@ -530,7 +559,7 @@ describe("DateTimeFieldComponent", () => {
     describe("auto-advance to the time step", () => {
       const pick = (
         inputs: Record<string, unknown>,
-        value: DateTimeFieldValue,
+        value: Date | DateRange | null,
       ) => {
         const { component, fixture } = createField({
           layout: "multi-step",
@@ -1615,7 +1644,7 @@ describe("DateTimeFieldComponent", () => {
       expect(component["pendingTimes"]()).toEqual({});
     });
 
-    it("holds a range until both ends have a time", () => {
+    it("emits the start once it has a time, and the end once it has one", () => {
       const onChange = jest.fn();
       const { component } = createField({ mode: "range" });
       component.registerOnChange(onChange);
@@ -1628,13 +1657,39 @@ describe("DateTimeFieldComponent", () => {
       expect(component.toDateLabel()).toBe("28.10.25 --:--");
 
       component.handleRangeTimeSelect("from", "09:30");
-      expect(onChange).not.toHaveBeenCalled();
+      expect(onChange).toHaveBeenLastCalledWith({
+        from: new Date(2025, 9, 12, 9, 30),
+        to: null,
+      });
       expect(component.fromDateLabel()).toBe("12.10.25 09:30");
+      expect(component.toDateLabel()).toBe("28.10.25 --:--");
 
       component.handleRangeTimeSelect("to", "11:30");
-      expect(onChange).toHaveBeenCalledTimes(1);
-      const v = component.value() as DateRange;
-      expect([v.from.getHours(), v.to?.getHours()]).toEqual([9, 11]);
+      expect(onChange).toHaveBeenLastCalledWith({
+        from: new Date(2025, 9, 12, 9, 30),
+        to: new Date(2025, 9, 28, 11, 30),
+      });
+    });
+
+    it("drops an end date without a time when the picker closes", () => {
+      const { component } = createField({ mode: "range" });
+      component.handleIconClick();
+      stubCalendar(component, {
+        from: new Date(2025, 9, 12),
+        to: new Date(2025, 9, 28),
+      } as DateRange);
+      component.handleCalendarSelect();
+      component.handleRangeTimeSelect("from", "09:30");
+      component.closeOverlay();
+      expect(component.rangeValue().to).toBeUndefined();
+      expect(component.inputText()).not.toContain("28.10");
+    });
+
+    it("accepts a range value without an end", () => {
+      const { component } = createField({ mode: "range" });
+      component.writeValue({ from: new Date(2025, 9, 12, 9, 30), to: null });
+      expect(component.toDateLabel()).toBe("");
+      expect(component.toMinTime()).toBe("09:30");
     });
 
     it("holds a typed date without a time", () => {
@@ -1870,7 +1925,7 @@ describe("DateTimeFieldComponent", () => {
   });
 
   describe("range end before start", () => {
-    it("keeps a same-day range that ends before it starts out of the value", () => {
+    it("leaves an end before the start out of the value", () => {
       const { component } = createField({ mode: "range" });
       stubCalendar(component, {
         from: new Date(2025, 8, 1),
@@ -1879,11 +1934,30 @@ describe("DateTimeFieldComponent", () => {
       component.handleCalendarSelect();
       component.handleRangeTimeSelect("from", "14:00");
       component.handleRangeTimeSelect("to", "10:00");
-      expect(component.value()).toBeNull();
+      expect((component.value() as DateTimeRange).to).toBeNull();
 
       component.handleRangeTimeSelect("to", "16:00");
-      const v = component.value() as DateRange;
-      expect(v.to!.getHours()).toBe(16);
+      expect((component.value() as DateTimeRange).to!.getHours()).toBe(16);
+    });
+
+    it("asks for the end time again when the start moves past it", () => {
+      const value = {
+        from: new Date(2025, 8, 1, 10, 0),
+        to: new Date(2025, 8, 1, 11, 30),
+      };
+      const { component } = createField({ mode: "range", value });
+      component.handleRangeTimeSelect("from", "15:30");
+      expect(component.toTime()).toBeNull();
+      expect(component.value()).toEqual({
+        from: new Date(2025, 8, 1, 15, 30),
+        to: null,
+      });
+
+      component.handleRangeTimeSelect("to", "16:00");
+      expect(component.value()).toEqual({
+        from: new Date(2025, 8, 1, 15, 30),
+        to: new Date(2025, 8, 1, 16, 0),
+      });
     });
   });
 

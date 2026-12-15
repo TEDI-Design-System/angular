@@ -1,6 +1,8 @@
 import {
+  applyRangeTime,
+  combineCalendarSelection,
   formatRangeEnd,
-  isComplete,
+  emittableValue,
   isDaySelectable,
   isTimeOffered,
   shortDateFormatter,
@@ -71,19 +73,62 @@ describe("date-time-field util", () => {
     });
   });
 
-  describe("isComplete", () => {
-    it("rejects a range that ends before it starts", () => {
-      expect(
-        isComplete(
-          { from: new Date(2026, 4, 14, 14), to: new Date(2026, 4, 14, 10) },
-          {},
-        ),
-      ).toBe(false);
+  describe("emittableValue", () => {
+    const from = new Date(2026, 4, 14, 14);
+
+    it("emits nothing while the start is missing its time", () => {
+      expect(emittableValue({ from }, { from: true })).toBeUndefined();
+      expect(emittableValue(from, { single: true })).toBeUndefined();
     });
 
-    it("accepts a range that starts and ends at the same moment", () => {
-      const at = new Date(2026, 4, 14, 10);
-      expect(isComplete({ from: at, to: new Date(at) }, {})).toBe(true);
+    it("emits the start with no end until the end has a time", () => {
+      expect(emittableValue({ from }, {})).toEqual({ from, to: null });
+      expect(
+        emittableValue({ from, to: new Date(2026, 4, 15) }, { to: true }),
+      ).toEqual({ from, to: null });
+    });
+
+    it("leaves out an end before the start", () => {
+      expect(
+        emittableValue({ from, to: new Date(2026, 4, 14, 10) }, {}),
+      ).toEqual({ from, to: null });
+    });
+
+    it("emits a range that starts and ends at the same moment", () => {
+      expect(emittableValue({ from, to: new Date(from) }, {})).toEqual({
+        from,
+        to: from,
+      });
+    });
+  });
+
+  describe("end time before the start", () => {
+    const day = new Date(2026, 4, 14);
+    const range = {
+      from: new Date(2026, 4, 14, 10),
+      to: new Date(2026, 4, 14, 11, 30),
+    };
+
+    it("leaves the end time to be picked when the start moves past it", () => {
+      const next = applyRangeTime("from", "15:30", range, {}, day);
+      expect(next.value.from!.getHours()).toBe(15);
+      expect(next.pending).toEqual({ from: false, to: true });
+    });
+
+    it("keeps the end time when the start stays before it", () => {
+      const next = applyRangeTime("from", "11:00", range, {}, day);
+      expect(next.pending).toEqual({ from: false });
+    });
+
+    it("leaves a carried end time before the start to be picked", () => {
+      const next = combineCalendarSelection(
+        { from: day, to: day },
+        true,
+        { from: new Date(2026, 4, 1, 14), to: new Date(2026, 4, 3, 10) },
+        {},
+        undefined,
+      );
+      expect(next.pending).toEqual({ to: true });
     });
   });
 

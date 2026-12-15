@@ -83,6 +83,9 @@
           [class.tedi-time-picker__dropdown-item--selected]="
             isSlotSelected(slot)
           "
+          [class.tedi-time-picker__dropdown-item--disabled]="
+            isTimeDisabled(slot)
+          "
           [attr.aria-selected]="isSlotSelected(slot)"
           [attr.aria-disabled]="isDisabled() || isTimeDisabled(slot) || null"
           [attr.tabindex]="isDisabled() ? -1 : getDropdownTabIndex(i)"

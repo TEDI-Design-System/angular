@@ -209,6 +209,12 @@
     }
   }
 
+  &--disabled,
+  &--disabled:hover {
+    color: var(--dropdown-item-disabled-text);
+    background: var(--dropdown-item-disabled-background);
+  }
+
   &--selected {
     color: var(--dropdown-item-active-text);
     background: var(--dropdown-item-active-background);
