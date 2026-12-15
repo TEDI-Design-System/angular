@@ -576,20 +576,21 @@ export const CardsWithLabel: StoryObj<RadioComponent> = {
 
 const CARDS_HAS_BORDER_TEMPLATE = `
       <tedi-radio-card-group
+        [grouped]="grouped"
         [direction]="cardGroupDirection"
         [label]="cardGroupLabel"
         [ariaLabel]="cardGroupAriaLabel"
         [ariaLabelledby]="cardGroupAriaLabelledby"
       >
-        <label tedi-radio-card [variant]="variant" [grouped]="grouped" [bordered]="bordered" [showIndicator]="showIndicator">
+        <label tedi-radio-card [variant]="variant" [bordered]="bordered" [showIndicator]="showIndicator">
           <input tedi-radio type="radio" name="card-bordered" />
           Kartul
         </label>
-        <label tedi-radio-card [variant]="variant" [grouped]="grouped" [bordered]="bordered" [showIndicator]="showIndicator">
+        <label tedi-radio-card [variant]="variant" [bordered]="bordered" [showIndicator]="showIndicator">
           <input tedi-radio type="radio" name="card-bordered" />
           Kapsas
         </label>
-        <label tedi-radio-card [variant]="variant" [grouped]="grouped" [bordered]="bordered" [showIndicator]="showIndicator">
+        <label tedi-radio-card [variant]="variant" [bordered]="bordered" [showIndicator]="showIndicator">
           <input tedi-radio type="radio" name="card-bordered" checked />
           Peet
         </label>
