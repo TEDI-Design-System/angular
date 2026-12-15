@@ -1304,25 +1304,52 @@ describe("TediTableComponent", () => {
         expect(indices).toEqual(["22", "23"]);
       });
 
-      it("clamps the page index once a smaller total is known", () => {
-        const fixture = setupHost((host) =>
-          restoreThirdPage(host, { rowCount: 0 }),
-        );
-        fixture.componentInstance.data.set(data);
-        fixture.componentInstance.rowCount.set(15);
-        fixture.detectChanges();
+      it.each([
+        ["pageCount is 3 without a rowCount", { pageCount: 3 }, "-1"],
+        [
+          "pageCount is -1 with rowCount 25",
+          { pageCount: -1, rowCount: 25 },
+          "26",
+        ],
+      ])(
+        "takes aria-rowcount from rowCount alone when %s",
+        (_, counts: { rowCount?: number; pageCount?: number }, expected) => {
+          const fixture = setupHost((host) =>
+            restoreThirdPage(host, counts, data.slice(0, 2)),
+          );
+          fixture.detectChanges();
 
-        expect(fixture.componentInstance.onStateChange).toHaveBeenCalledTimes(
-          1,
-        );
-        expect(
-          fixture.componentInstance.onStateChange,
-        ).toHaveBeenLastCalledWith(
-          expect.objectContaining({
-            pagination: { pageIndex: 1, pageSize: 10 },
-          }),
-        );
-      });
+          const table = fixture.nativeElement.querySelector("table");
+          expect(table.getAttribute("aria-rowcount")).toBe(expected);
+        },
+      );
+
+      it.each([
+        ["one paginator", false],
+        ["two paginators", true],
+      ])(
+        "clamps the page index once a smaller total is known, with %s",
+        (_, paginationTop) => {
+          const fixture = setupHost((host) => {
+            restoreThirdPage(host, { rowCount: 0 });
+            host.paginationTop.set(paginationTop);
+          });
+          fixture.componentInstance.data.set(data);
+          fixture.componentInstance.rowCount.set(15);
+          fixture.detectChanges();
+
+          expect(fixture.componentInstance.onStateChange).toHaveBeenCalledTimes(
+            1,
+          );
+          expect(
+            fixture.componentInstance.onStateChange,
+          ).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+              pagination: { pageIndex: 1, pageSize: 10 },
+            }),
+          );
+        },
+      );
     });
   });
 
