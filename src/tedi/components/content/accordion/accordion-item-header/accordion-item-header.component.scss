@@ -79,6 +79,16 @@
   color: var(--general-text-disabled);
 }
 
+// Secondary text is below AA contrast on the dark-mode warning background.
+.tedi-theme--dark
+  .tedi-accordion-item-header--background--warning-primary:not(
+    .tedi-accordion-item-header--disabled
+  )
+  .tedi-accordion-item-header__title-main
+  [tedi-text] {
+  color: var(--general-text-primary);
+}
+
 .tedi-accordion-item-header__heading-wrapper {
   display: contents;
 }
