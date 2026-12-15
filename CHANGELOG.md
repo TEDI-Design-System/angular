@@ -1,3 +1,10 @@
+# [10.1.0-rc.10](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.9...angular-10.1.0-rc.10) (2026-12-15)
+
+
+### Features
+
+* **footer:** add tedi-footer-list and tedi-footer-list-item to expose link groups as lists [#940](https://github.com/TEDI-Design-System/angular/issues/940) ([#959](https://github.com/TEDI-Design-System/angular/issues/959)) ([4b59f00](https://github.com/TEDI-Design-System/angular/commit/4b59f0087a304c2ff91e75967fcf5cff25b9ce89))
+
 # [10.1.0-rc.9](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.8...angular-10.1.0-rc.9) (2026-12-15)
 
 
