@@ -40,19 +40,22 @@ const CARD_BACKGROUNDS: CardBackground[] = [
   "neutral-secondary",
 ];
 
-const BACKGROUND_COLOR_EXAMPLES: { color: CardBackground; label: string }[] = [
-  { color: "primary", label: "Primary" },
-  { color: "secondary", label: "Secondary" },
-  { color: "tertiary", label: "Tertiary" },
-  { color: "brand-primary", label: "Brand primary" },
-  { color: "brand-secondary", label: "Brand secondary" },
-  { color: "brand-tertiary", label: "Brand tertiary" },
-  { color: "brand-quaternary", label: "Brand quaternary" },
-  { color: "accent", label: "Accent" },
-  { color: "success-primary", label: "Success" },
-  { color: "warning-primary", label: "Warning" },
-  { color: "danger-primary", label: "Danger" },
+const BACKGROUND_COLORS: CardBackground[] = [
+  "primary",
+  "secondary",
+  "tertiary",
+  "brand-primary",
+  "brand-secondary",
+  "brand-tertiary",
+  "brand-quaternary",
+  "accent",
+  "success-primary",
+  "warning-primary",
+  "danger-primary",
 ];
+
+const BACKGROUND_COLORS_CONTENT =
+  "Hooldajatoetust saab taotleda inimene, kes hooldab puudega pereliiget. Taotluse menetlemine võtab kuni 30 päeva ja otsuse saadame sinu e-posti aadressile.";
 
 /**
  * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.30.43?node-id=8048-69789&t=aqojgjkZcOYAN35p-0" target="_blank">Figma ↗</a><br />
@@ -1189,22 +1192,22 @@ export const AccordionBehavior: StoryObj = {
 export const BackgroundColors: StoryObj = {
   parameters: { controls: { disable: true } },
   render: () => ({
-    props: { backgroundColors: BACKGROUND_COLOR_EXAMPLES },
+    props: { backgroundColors: BACKGROUND_COLORS },
     template: `
       <tedi-accordion [allowMultiple]="true" [defaultExpanded]="true">
-        @for (example of backgroundColors; track example.color) {
+        @for (color of backgroundColors; track color) {
           <tedi-accordion-item>
-            <tedi-accordion-item-header [backgroundColor]="example.color">
-              <span tedi-accordion-title>{{ example.label }}</span>
+            <tedi-accordion-item-header [backgroundColor]="color">
+              <span tedi-accordion-title>Hooldajatoetus</span>
             </tedi-accordion-item-header>
-            <tedi-accordion-item-content [backgroundColor]="example.color">${contentExample}</tedi-accordion-item-content>
+            <tedi-accordion-item-content [backgroundColor]="color">${BACKGROUND_COLORS_CONTENT}</tedi-accordion-item-content>
           </tedi-accordion-item>
         }
         <tedi-accordion-item>
           <tedi-accordion-item-header backgroundColor="brand-primary">
-            <span tedi-accordion-title>Brand primary header, primary content</span>
+            <span tedi-accordion-title>Hooldajatoetus</span>
           </tedi-accordion-item-header>
-          <tedi-accordion-item-content backgroundColor="primary">${contentExample}</tedi-accordion-item-content>
+          <tedi-accordion-item-content backgroundColor="primary">${BACKGROUND_COLORS_CONTENT}</tedi-accordion-item-content>
         </tedi-accordion-item>
       </tedi-accordion>
     `,
