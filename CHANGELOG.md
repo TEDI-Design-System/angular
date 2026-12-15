@@ -1,3 +1,10 @@
+# [10.1.0-rc.9](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.8...angular-10.1.0-rc.9) (2026-12-15)
+
+
+### Features
+
+* **footer:** add responsive layout options, collapsible sections and configurable heading levels [#21](https://github.com/TEDI-Design-System/angular/issues/21) ([#841](https://github.com/TEDI-Design-System/angular/issues/841)) ([cb53c7a](https://github.com/TEDI-Design-System/angular/commit/cb53c7ae4377cf9ae56812d534eed93a1aa4ea9c))
+
 # [10.1.0-rc.8](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.7...angular-10.1.0-rc.8) (2026-12-15)
 
 
