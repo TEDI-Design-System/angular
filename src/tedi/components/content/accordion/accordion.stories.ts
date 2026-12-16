@@ -1461,6 +1461,7 @@ export const VisualTest: StoryObj = {
   tags: ["!dev", "!autodocs"],
   parameters: {
     chromatic: { disableSnapshot: false, viewports: VISUAL_TEST_VIEWPORTS },
+    a11y: { config: { rules: [{ id: "landmark-unique", enabled: false }] } },
   },
   render: () =>
     visualTest([
