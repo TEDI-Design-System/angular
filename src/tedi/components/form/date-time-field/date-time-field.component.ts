@@ -301,11 +301,12 @@ export class DateTimeFieldComponent
    * Forces the error state on.
    * @default false
    */
-  // eslint-disable-next-line @angular-eslint/no-input-rename
+  /* eslint-disable @angular-eslint/no-input-rename */
   readonly invalidInput = input(false, {
     alias: "invalid",
     transform: booleanAttribute,
   });
+  /* eslint-enable @angular-eslint/no-input-rename */
   /** Disables all dates before this date (inclusive boundary stays enabled). */
   readonly minDate = input<Date | undefined>(undefined);
   /** Disables all dates after this date (inclusive boundary stays enabled). */
