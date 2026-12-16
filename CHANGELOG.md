@@ -1,3 +1,10 @@
+# [10.1.0-rc.15](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.14...angular-10.1.0-rc.15) (2026-12-16)
+
+
+### Features
+
+* **table-card:** add table-card-stack for joined cards [#946](https://github.com/TEDI-Design-System/angular/issues/946) ([#980](https://github.com/TEDI-Design-System/angular/issues/980)) ([f5b8a91](https://github.com/TEDI-Design-System/angular/commit/f5b8a9154f2db487a6be29f78d6f5a9163141e93))
+
 # [10.1.0-rc.14](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.13...angular-10.1.0-rc.14) (2026-12-16)
 
 
