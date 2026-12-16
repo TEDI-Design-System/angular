@@ -1066,7 +1066,9 @@ describe("SheetComponent", () => {
       header().dispatchEvent(pointer("pointermove", { y: 50 }));
       fixture.detectChanges();
 
-      expect(panel()!.style.transform).toBe("translateY(50px)");
+      expect(panel()!.style.getPropertyValue("--tedi-sheet-drag-offset")).toBe(
+        "50px",
+      );
       flush();
     }));
 
@@ -1101,7 +1103,9 @@ describe("SheetComponent", () => {
       drag(header(), [{ y: 20 }, { y: 60 }]);
 
       expect(host.open()).toBe(true);
-      expect(panel()!.style.transform).toBe("");
+      expect(panel()!.style.getPropertyValue("--tedi-sheet-drag-offset")).toBe(
+        "",
+      );
       flush();
     }));
 
@@ -1178,7 +1182,9 @@ describe("SheetComponent", () => {
       );
       fixture.detectChanges();
 
-      expect(panel()!.style.transform).toBe("");
+      expect(panel()!.style.getPropertyValue("--tedi-sheet-drag-offset")).toBe(
+        "",
+      );
       flush();
     }));
 
@@ -1195,17 +1201,23 @@ describe("SheetComponent", () => {
         pointer("pointermove", { y: 50, pointerType: "mouse" }),
       );
       fixture.detectChanges();
-      expect(panel()!.style.transform).toBe("translateY(50px)");
+      expect(panel()!.style.getPropertyValue("--tedi-sheet-drag-offset")).toBe(
+        "50px",
+      );
 
       handle.dispatchEvent(pointer("pointercancel", { y: 50 }));
       fixture.detectChanges();
-      expect(panel()!.style.transform).toBe("");
+      expect(panel()!.style.getPropertyValue("--tedi-sheet-drag-offset")).toBe(
+        "",
+      );
 
       handle.dispatchEvent(
         pointer("pointermove", { y: 90, pointerType: "mouse" }),
       );
       fixture.detectChanges();
-      expect(panel()!.style.transform).toBe("");
+      expect(panel()!.style.getPropertyValue("--tedi-sheet-drag-offset")).toBe(
+        "",
+      );
       flush();
     }));
 

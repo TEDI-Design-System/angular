@@ -258,7 +258,7 @@ export class SheetComponent implements OnDestroy {
       }
 
       if (this.dragOffset() > 0) {
-        style["transform"] = `translateY(${this.dragOffset()}px)`;
+        style["--tedi-sheet-drag-offset"] = `${this.dragOffset()}px`;
         style["transition"] = "none";
       }
     }
