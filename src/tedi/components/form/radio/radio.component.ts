@@ -25,6 +25,7 @@ export type RadioSize = "default" | "large";
     "[class.tedi-radio--large]": "size() === 'large'",
     "[class.tedi-radio--invalid]": "invalid()",
     "[disabled]": "effectiveDisabled()",
+    "[attr.value]": "value()",
     "(change)": "handleChange()",
   },
 })
@@ -39,11 +40,7 @@ export class RadioComponent implements OnInit, OnDestroy {
    * @default false
    */
   readonly invalid = input(false);
-  /**
-   * Identity of this radio inside a managed `<tedi-radio-group>`. Required
-   * when the parent group is managed (has a FormControl or `[(value)]`
-   * binding). Ignored otherwise.
-   */
+  /** Value of the radio, also set as its `value` attribute; required inside a managed `<tedi-radio-group>`. */
   readonly value = input<string>();
   /**
    * Disable this radio. An enclosing disabled `<tedi-radio-group>` forces

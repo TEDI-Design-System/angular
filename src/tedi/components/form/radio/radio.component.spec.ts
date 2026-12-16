@@ -38,4 +38,11 @@ describe("RadioComponent", () => {
     fixture.detectChanges();
     expect(element.classList).toContain("tedi-radio--invalid");
   });
+
+  it("should reflect value to the DOM so native form submission sends it", () => {
+    expect(element.hasAttribute("value")).toBe(false);
+    fixture.componentRef.setInput("value", "11:00");
+    fixture.detectChanges();
+    expect(element.getAttribute("value")).toBe("11:00");
+  });
 });
