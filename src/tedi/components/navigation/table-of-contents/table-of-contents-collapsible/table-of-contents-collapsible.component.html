@@ -1,33 +1,36 @@
-<div
-  class="tedi-table-of-contents__bar"
-  [class.tedi-table-of-contents__bar--static]="!sticky()"
-  [class.tedi-table-of-contents__bar--hidden]="open()"
-  [class.tedi-table-of-contents__bar--tucked]="barHidden()"
->
-  <span tedi-text modifiers="bold" class="tedi-table-of-contents__bar-title">
-    {{ title() }}
-  </span>
-  <button
-    #barButton
-    tedi-collapse-button
-    aria-haspopup="dialog"
-    expandDirection="up"
-    [open]="open()"
-    [openText]="openLabel()"
-    [closeText]="closeLabel()"
-    [underline]="false"
-    (openChange)="toggle($event)"
-  ></button>
-</div>
-
 <tedi-sheet [(open)]="open">
-  <ng-template tediSheetContent>
+  <div
+    #bar
+    (pointerdown)="onSwipeStart($event)"
+    class="tedi-table-of-contents__bar"
+    [class.tedi-table-of-contents__bar--static]="!sticky()"
+    [class.tedi-table-of-contents__bar--hidden]="open()"
+    [class.tedi-table-of-contents__bar--covered]="!!sheetNav()"
+    [class.tedi-table-of-contents__bar--tucked]="
+      sticky() && hideOnScroll() && barHidden()
+    "
+  >
+    <span tedi-text modifiers="h6" class="tedi-table-of-contents__bar-title">
+      {{ title() }}
+    </span>
+    <button
+      tedi-collapse-button
+      tediSheetTrigger
+      expandDirection="up"
+      [open]="open()"
+      [openText]="openLabel()"
+      [closeText]="closeLabel()"
+      [underline]="false"
+    ></button>
+  </div>
+
+  <ng-template tediSheetContent panelClass="tedi-table-of-contents__panel">
     <tedi-sheet-header [title]="title()">
       <button
         tedi-collapse-button
         tedi-sheet-header-actions
         expandDirection="up"
-        [open]="true"
+        [open]="open()"
         [openText]="openLabel()"
         [closeText]="closeLabel()"
         [underline]="false"

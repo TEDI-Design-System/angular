@@ -8,7 +8,6 @@ import {
   ElementRef,
   forwardRef,
   inject,
-  Injector,
   input,
   NgZone,
   OnDestroy,
@@ -17,17 +16,21 @@ import {
   viewChild,
   ViewEncapsulation,
 } from "@angular/core";
-import { DOCUMENT, isPlatformBrowser } from "@angular/common";
+import { isPlatformBrowser } from "@angular/common";
 
 import { TextComponent } from "../../../base/text/text.component";
 import { CollapseButtonComponent } from "../../../buttons/collapse-button/collapse-button.component";
 import { TediTranslationService } from "../../../../services/translation/translation.service";
 import { SheetComponent } from "../../../overlay/sheet/sheet.component";
+import { SheetTriggerDirective } from "../../../overlay/sheet/sheet-trigger.directive";
 import { SheetContentDirective } from "../../../overlay/sheet/sheet-content.directive";
 import { SheetHeaderComponent } from "../../../overlay/sheet/sheet-header/sheet-header.component";
 import { SheetBodyComponent } from "../../../overlay/sheet/sheet-body/sheet-body.component";
 import { TableOfContentsComponent } from "../table-of-contents.component";
 import { TableOfContentsItemComponent } from "../table-of-contents-item/table-of-contents-item.component";
+
+const SWIPE_START_THRESHOLD = 8;
+const SWIPE_EXPAND_THRESHOLD = 40;
 
 /**
  * Mobile variant of `tedi-table-of-contents`: a bottom bar that opens the list
@@ -45,6 +48,7 @@ import { TableOfContentsItemComponent } from "../table-of-contents-item/table-of
     TextComponent,
     CollapseButtonComponent,
     SheetComponent,
+    SheetTriggerDirective,
     SheetContentDirective,
     SheetHeaderComponent,
     SheetBodyComponent,
@@ -118,15 +122,21 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
   private readonly translations = inject(TediTranslationService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly zone = inject(NgZone);
-  private readonly document = inject(DOCUMENT);
-  private readonly injector = inject(Injector);
 
-  private readonly barButton = viewChild("barButton", { read: ElementRef });
-  private readonly sheetNav = viewChild("sheetNav", { read: ElementRef });
+  private readonly bar = viewChild.required<ElementRef<HTMLElement>>("bar");
+  protected readonly sheetNav = viewChild<ElementRef<HTMLElement>>("sheetNav");
 
   readonly open = signal(false);
   /** True while the sticky bar is hidden by a scroll-down gesture. */
   readonly barHidden = signal(false);
+
+  private swipe?: {
+    start: PointerEvent;
+    listeners: AbortController;
+    distance: number;
+    travel: number;
+    panel?: HTMLElement;
+  };
 
   private lastScrollY = 0;
   private ticking = false;
@@ -134,14 +144,36 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
   private readonly onScroll = () => this.handleScroll();
 
   constructor() {
-    // The bar button sits outside the sheet, so the sheet can't fall back to it
-    // when nothing was focused on open (e.g. a tap in Safari). Return focus to
-    // it here once it is visible again.
-    let wasOpen = false;
-    effect(() => {
+    effect((onCleanup) => {
       const open = this.open();
-      if (wasOpen && !open) this.returnFocusToBar();
-      wasOpen = open;
+      if (!open) this.resetSwipe();
+
+      const nav = this.sheetNav()?.nativeElement;
+      const panel = nav?.closest<HTMLElement>(".tedi-table-of-contents__panel");
+      const overlay = panel?.parentElement;
+      if (!nav || !panel || !overlay) return;
+
+      // The inline bar can move between opening and closing. Refresh the
+      // clamp on press too, in case the viewport or list resized while open.
+      const measure = () => this.updatePanelGeometry(panel, nav, overlay);
+      const travel = measure();
+
+      if (!open) return;
+
+      panel.addEventListener("pointerdown", measure);
+      onCleanup(() => panel.removeEventListener("pointerdown", measure));
+
+      const swipe = this.swipe;
+      if (!swipe || swipe.panel) return;
+
+      swipe.travel = travel;
+      swipe.panel = panel;
+      this.updateSwipe();
+
+      // The release click must land inside the overlay to avoid outside dismissal.
+      if (this.bar().nativeElement.hasPointerCapture(swipe.start.pointerId)) {
+        this.captureSwipe(panel);
+      }
     });
 
     // Runs client-side only; drives the scroll-away behaviour for `hideOnScroll`.
@@ -159,6 +191,23 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
     });
   }
 
+  private updatePanelGeometry(
+    panel: HTMLElement,
+    nav: HTMLElement,
+    overlay: HTMLElement,
+  ): number {
+    const bar = this.bar().nativeElement.getBoundingClientRect();
+    const bounds = overlay.getBoundingClientRect();
+    const bottom = bounds.bottom - bar.bottom;
+    const travel = Math.max(0, nav.getBoundingClientRect().height - bottom);
+
+    panel.style.setProperty("--toc-left", bar.left - bounds.left + "px");
+    panel.style.setProperty("--toc-right", bounds.right - bar.right + "px");
+    panel.style.setProperty("--toc-bottom", bottom + "px");
+    panel.style.setProperty("--toc-travel", travel + "px");
+    return travel;
+  }
+
   private currentScrollY(): number {
     const el = this.scrollContainer();
     return el ? el.scrollTop : window.scrollY;
@@ -174,6 +223,112 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
   /** Accessible name for the nav — the `ariaLabel` override or the title. */
   readonly navLabel = computed(() => this.ariaLabel() || this.title());
 
+  protected onSwipeStart(event: PointerEvent): void {
+    if (
+      this.swipe ||
+      !event.isPrimary ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      (event.target instanceof Element && event.target.closest("button"))
+    ) {
+      return;
+    }
+
+    this.swipe = {
+      start: event,
+      listeners: new AbortController(),
+      distance: 0,
+      travel: 0,
+    };
+    this.captureSwipe(this.bar().nativeElement);
+  }
+
+  private captureSwipe(target: HTMLElement): void {
+    if (!this.swipe) return;
+
+    const { start, listeners } = this.swipe;
+    const options = { signal: listeners.signal };
+
+    target.setPointerCapture(start.pointerId);
+    this.zone.runOutsideAngular(() => {
+      target.addEventListener("pointermove", this.onSwipeMove, options);
+      target.addEventListener("pointerup", this.onSwipeEnd, options);
+      target.addEventListener("pointercancel", this.onSwipeEnd, options);
+      target.addEventListener("lostpointercapture", this.onSwipeEnd, options);
+    });
+  }
+
+  private readonly onSwipeMove = (event: PointerEvent): void => {
+    const swipe = this.swipe;
+    if (swipe?.start.pointerId !== event.pointerId) return;
+
+    const up = swipe.start.clientY - event.clientY;
+
+    if (!this.open()) {
+      const sideways = Math.abs(event.clientX - swipe.start.clientX);
+      if (Math.max(Math.abs(up), sideways) < SWIPE_START_THRESHOLD) return;
+      if (up <= sideways) return this.resetSwipe();
+      this.open.set(true);
+    }
+
+    swipe.distance = Math.max(0, up);
+    this.updateSwipe();
+  };
+
+  private updateSwipe(): void {
+    const swipe = this.swipe;
+    if (!swipe?.panel) return;
+
+    // A high inline bar may already be above the expanded header. Open on release.
+    const progress =
+      swipe.travel > 0 ? Math.min(1, swipe.distance / swipe.travel) : 0;
+
+    swipe.panel.style.setProperty("--toc-row", progress + "fr");
+    swipe.panel.style.setProperty("--toc-remaining", String(1 - progress));
+    swipe.panel.setAttribute("data-swiping", "");
+  }
+
+  private readonly onSwipeEnd = (event: PointerEvent): void => {
+    const swipe = this.swipe;
+    if (swipe?.start.pointerId !== event.pointerId) return;
+
+    if (
+      event.type === "lostpointercapture" &&
+      swipe.panel &&
+      event.currentTarget !== swipe.panel
+    ) {
+      return;
+    }
+
+    const up = swipe.start.clientY - event.clientY;
+    this.resetSwipe();
+
+    if (
+      event.type !== "pointerup" ||
+      up <= SWIPE_EXPAND_THRESHOLD ||
+      up <= Math.abs(event.clientX - swipe.start.clientX)
+    ) {
+      this.close();
+    }
+  };
+
+  private resetSwipe(): void {
+    if (!this.swipe) return;
+    const { panel, listeners, start } = this.swipe;
+
+    this.swipe = undefined;
+    listeners.abort();
+
+    panel?.style.removeProperty("--toc-row");
+    panel?.style.removeProperty("--toc-remaining");
+    panel?.removeAttribute("data-swiping");
+
+    const target = panel ?? this.bar().nativeElement;
+    if (target.hasPointerCapture(start.pointerId)) {
+      target.releasePointerCapture(start.pointerId);
+    }
+  }
+
   toggle(open: boolean): void {
     this.open.set(open);
   }
@@ -182,26 +337,8 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
     this.open.set(false);
   }
 
-  private returnFocusToBar(): void {
-    const panel = (
-      this.sheetNav()?.nativeElement as HTMLElement | undefined
-    )?.closest(".tedi-sheet__panel");
-
-    afterNextRender(
-      () => {
-        const active = this.document.activeElement;
-        const lost = !active || active === this.document.body;
-        if (lost || panel?.contains(active)) {
-          (this.barButton()?.nativeElement as HTMLElement | undefined)?.focus({
-            preventScroll: true,
-          });
-        }
-      },
-      { injector: this.injector },
-    );
-  }
-
   ngOnDestroy(): void {
+    this.resetSwipe();
     if (isPlatformBrowser(this.platformId)) {
       this.scrollTarget?.removeEventListener("scroll", this.onScroll);
     }
