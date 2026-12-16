@@ -11,6 +11,7 @@ import { IconComponent } from "../../base/icon/icon.component";
 import { StatusIndicatorComponent } from "../../tags/status-indicator/status-indicator.component";
 import { AlertComponent } from "../../notifications/alert/alert.component";
 import { TextComponent } from "../../base/text/text.component";
+import { RowComponent } from "../../helpers/grid/row/row.component";
 import type { DateRange } from "../../../utils/date.util";
 import type { Matcher } from "../../../utils/matchers.util";
 
@@ -65,6 +66,7 @@ export default {
         ReactiveFormsModule,
         AlertComponent,
         TextComponent,
+        RowComponent,
       ],
     }),
   ],
@@ -512,18 +514,9 @@ export const DayStatuses: Story = {
     const dateOffset = (offset: number): Date =>
       new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
     const statusByDate = new Map<string, Status>([
-      [
-        dateOffset(-2).toDateString(),
-        { type: "success", label: "Confirmed appointment" },
-      ],
-      [
-        dateOffset(4).toDateString(),
-        { type: "success", label: "Confirmed appointment" },
-      ],
-      [
-        dateOffset(10).toDateString(),
-        { type: "success", label: "Confirmed appointment" },
-      ],
+      [dateOffset(-2).toDateString(), { type: "success", label: "Koosolek" }],
+      [dateOffset(4).toDateString(), { type: "success", label: "Koosolek" }],
+      [dateOffset(10).toDateString(), { type: "success", label: "Koosolek" }],
     ]);
     const dayStatus = (date: Date): Status | undefined =>
       statusByDate.get(date.toDateString());
@@ -540,7 +533,7 @@ export const DayStatuses: Story = {
           >
             <span style="display: inline-flex; align-items: center; gap: 0.375rem;">
               <tedi-status-indicator type="success" size="sm" [hasBorder]="true" />
-              Confirmed
+              Koosolek
             </span>
           </div>
         </tedi-calendar>
@@ -684,17 +677,24 @@ export const NoControls: Story = {
   render: () => ({
     props: { currentMonth: startOfThisMonth },
     template: `
-      <tedi-calendar
-        [currentMonth]="currentMonth"
-        [showNavigation]="false"
-      />
+      <div class="flex flex-wrap gap-3 align-items-start">
+        <tedi-calendar
+          [currentMonth]="currentMonth"
+          [showNavigation]="false"
+        />
+        <tedi-calendar
+          [currentMonth]="currentMonth"
+          [showNavigation]="false"
+          monthYearSelectType="static"
+        />
+      </div>
     `,
   }),
   parameters: {
     docs: {
       description: {
         story:
-          "`showNavigation=false` hides the previous/next chevron buttons in the header — useful when the surrounding UI provides its own navigation, or when the calendar is shown in a read-only context.",
+          '`showNavigation=false` hides the previous/next chevron buttons in the header — useful when the surrounding UI provides its own navigation. Add `monthYearSelectType="static"` for a read-only header that shows the month and year as plain text.',
       },
     },
   },
@@ -721,7 +721,7 @@ export const WithLegend: Story = {
                 border-radius: 4px;
                 background: var(--form-datepicker-date-selected);
               "></span>
-              Selected
+              Valitud
             </span>
             <span style="display: inline-flex; align-items: center; gap: 0.5rem;">
               <span style="
@@ -731,7 +731,7 @@ export const WithLegend: Story = {
                 background: var(--form-datepicker-date-available);
                 border: 1px solid var(--form-datepicker-date-text-available);
               "></span>
-              Available
+              Saadaval
             </span>
           </div>
         </tedi-calendar>
@@ -752,63 +752,53 @@ export const WithFooter: Story = {
   render: () => ({
     props: { currentMonth: startOfThisMonth },
     template: `
-      <div style="display: flex; flex-direction: column; gap: 1rem;">
-        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+      <div class="flex flex-column gap-3">
+        <div class="flex flex-wrap gap-3 align-items-start">
           <tedi-calendar [currentMonth]="currentMonth">
-            <div
-              tediCalendarFooter
-              style="display: flex; justify-content: center; width: 100%;"
-            >
+            <div tediCalendarFooter class="flex justify-content-center flex-fill">
               <button tedi-button variant="neutral" size="small" type="button">
                 <tedi-icon name="schedule" [size]="18" />
-                Select time
+                Vali aeg
               </button>
             </div>
           </tedi-calendar>
           <tedi-calendar [currentMonth]="currentMonth">
-            <div
-              tediCalendarFooter
-              style="display: flex; justify-content: center; width: 100%;"
-            >
+            <div tediCalendarFooter class="flex justify-content-center flex-fill">
               <button tedi-button type="button">
-                Search times
+                Vali aeg
                 <tedi-icon name="arrow_forward" [size]="18" />
               </button>
             </div>
           </tedi-calendar>
         </div>
-        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+        <div class="flex flex-wrap gap-3 align-items-start">
           <tedi-calendar [currentMonth]="currentMonth">
-            <div
-              tediCalendarFooter
-              style="display: flex; justify-content: center; width: 100%;"
-            >
-              <button
-                tedi-button
-                variant="secondary"
-                size="small"
-                type="button"
-              >
-                Cancel selection
+            <div tediCalendarFooter class="flex flex-fill">
+              <button tedi-button variant="secondary" type="button" class="flex-fill">
+                Tühista valik
               </button>
             </div>
           </tedi-calendar>
           <tedi-calendar [currentMonth]="currentMonth">
-            <div
-              tediCalendarFooter
-              style="display: flex; gap: 0.5rem; width: 100%;"
-            >
-              <button
-                tedi-button
-                variant="secondary"
-                size="small"
-                type="button"
-                style="flex: 1;"
-              >
-                Cancel
+            <tedi-row tediCalendarFooter cols="2" gap="2" class="flex-fill">
+              <button tedi-button variant="secondary" type="button">Tühista</button>
+              <button tedi-button type="button">Salvesta</button>
+            </tedi-row>
+          </tedi-calendar>
+        </div>
+        <div class="flex flex-column gap-3">
+          <tedi-calendar [currentMonth]="currentMonth" [numberOfMonths]="2">
+            <div tediCalendarFooter class="flex justify-content-center flex-fill">
+              <button tedi-button variant="neutral" size="small" type="button">
+                <tedi-icon name="schedule" [size]="18" />
+                Vali aeg
               </button>
-              <button tedi-button size="small" type="button" style="flex: 1;">
-                Save
+            </div>
+          </tedi-calendar>
+          <tedi-calendar [currentMonth]="currentMonth" [numberOfMonths]="2">
+            <div tediCalendarFooter class="flex justify-content-center flex-fill">
+              <button tedi-button variant="secondary" size="small" type="button">
+                Tühista valik
               </button>
             </div>
           </tedi-calendar>
@@ -820,7 +810,7 @@ export const WithFooter: Story = {
     docs: {
       description: {
         story:
-          'Anything projected with the `tediCalendarFooter` attribute renders below the calendar body, above the built-in separator. Four common patterns: a centered link to a sibling picker (e.g. "Select time", icon on the left per Figma), a centered primary action, a single secondary action, and a full-width Cancel + Save button pair.',
+          "Anything projected with the `tediCalendarFooter` attribute renders below the calendar body, above the built-in separator: a link to a sibling picker, a primary action, a full-width secondary action, or a Cancel + Save pair. With `numberOfMonths` above 1 the footer spans all months.",
       },
     },
   },

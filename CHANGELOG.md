@@ -1,3 +1,24 @@
+# [10.1.0-rc.16](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.15...angular-10.1.0-rc.16) (2026-12-16)
+
+
+### Features
+
+* **date-time-field:** new tedi-ready component [#507](https://github.com/TEDI-Design-System/angular/issues/507) ([#522](https://github.com/TEDI-Design-System/angular/issues/522)) ([59af44c](https://github.com/TEDI-Design-System/angular/commit/59af44c5a8be7302bb7699e62c8543ddc70933c5))
+
+# [10.1.0-rc.15](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.14...angular-10.1.0-rc.15) (2026-12-16)
+
+
+### Features
+
+* **table-card:** add table-card-stack for joined cards [#946](https://github.com/TEDI-Design-System/angular/issues/946) ([#980](https://github.com/TEDI-Design-System/angular/issues/980)) ([f5b8a91](https://github.com/TEDI-Design-System/angular/commit/f5b8a9154f2db487a6be29f78d6f5a9163141e93))
+
+# [10.1.0-rc.14](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.13...angular-10.1.0-rc.14) (2026-12-16)
+
+
+### Features
+
+* **accordion:** add backgroundColor input to accordion item header and content [#813](https://github.com/TEDI-Design-System/angular/issues/813) ([#952](https://github.com/TEDI-Design-System/angular/issues/952)) ([5a0d8ec](https://github.com/TEDI-Design-System/angular/commit/5a0d8ec70aacf12e649a9e2e328a84b8e5a8e4e8))
+
 # [10.1.0-rc.13](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.12...angular-10.1.0-rc.13) (2026-12-16)
 
 
