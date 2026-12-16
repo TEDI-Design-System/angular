@@ -33,27 +33,38 @@ type StateExample = {
   selected?: boolean;
   disabled?: boolean;
   informative?: boolean;
-  hover: boolean;
+  interactive: boolean;
 };
 
 const ITEM_STATES: StateExample[] = [
-  { label: "Completed", completed: true, hover: true },
-  { label: "Has error", error: true, hover: true },
-  { label: "Default", hover: true },
-  { label: "Selected", selected: true, hover: true },
+  { label: "Completed", completed: true, interactive: true },
+  { label: "Has error", error: true, interactive: true },
+  { label: "Default", interactive: true },
+  { label: "Selected", selected: true, interactive: true },
   {
     label: "Selected + completed",
     completed: true,
     selected: true,
-    hover: true,
+    interactive: true,
   },
-  { label: "Selected + has error", error: true, selected: true, hover: true },
-  { label: "Disabled", disabled: true, hover: false },
+  {
+    label: "Selected + has error",
+    error: true,
+    selected: true,
+    interactive: true,
+  },
+  { label: "Disabled", disabled: true, interactive: false },
+  {
+    label: "Disabled + completed",
+    completed: true,
+    disabled: true,
+    interactive: false,
+  },
 ];
 
 const SUB_ITEM_STATES: StateExample[] = [
   ...ITEM_STATES,
-  { label: "Informative", informative: true, hover: false },
+  { label: "Informative", informative: true, interactive: false },
 ];
 
 const FRAME = "display: block; max-width: 300px;";
@@ -339,6 +350,7 @@ export const States: Story = {
     controls: { disable: true },
     pseudo: {
       hover: [".stepper-hover .tedi-vertical-stepper-item__link"],
+      focusVisible: [".stepper-focus .tedi-vertical-stepper-item__link"],
     },
     a11y: {
       config: {
@@ -414,12 +426,18 @@ export const States: Story = {
           <tedi-vertical-stepper-item title="Text" [completed]="state.completed" [error]="state.error" [disabled]="state.disabled" [selected]="state.selected" />
           <tedi-vertical-stepper-item title="Text" [completed]="state.completed" [error]="state.error" [disabled]="state.disabled" />
         </tedi-vertical-stepper>
-        @if (state.hover) {
+        @if (state.interactive) {
           <p tedi-text modifiers="small" color="tertiary" class="stepper-state-label stepper-state-hover-label">Hover</p>
           <div class="stepper-hover">
             <tedi-vertical-stepper class="stepper-state-example" ariaLabel="Sammu näide" [compact]="compact">
               <tedi-vertical-stepper-item title="Text" [completed]="state.completed" [error]="state.error" [disabled]="state.disabled" [selected]="state.selected" />
               <tedi-vertical-stepper-item title="Text" [completed]="state.completed" [error]="state.error" [disabled]="state.disabled" />
+            </tedi-vertical-stepper>
+          </div>
+          <p tedi-text modifiers="small" color="tertiary" class="stepper-state-label stepper-state-hover-label">Focus</p>
+          <div class="stepper-focus">
+            <tedi-vertical-stepper class="stepper-state-example" ariaLabel="Sammu näide" [compact]="compact">
+              <tedi-vertical-stepper-item title="Text" [completed]="state.completed" [error]="state.error" [disabled]="state.disabled" [selected]="state.selected" />
             </tedi-vertical-stepper>
           </div>
         }
@@ -433,13 +451,21 @@ export const States: Story = {
             <tedi-vertical-stepper-item title="Text" [completed]="state.completed" [error]="state.error" [disabled]="state.disabled" [informative]="state.informative" />
           </tedi-vertical-stepper-item>
         </tedi-vertical-stepper>
-        @if (state.hover) {
+        @if (state.interactive) {
           <p tedi-text modifiers="small" color="tertiary" class="stepper-state-label stepper-state-hover-label">Hover</p>
           <div class="stepper-hover">
             <tedi-vertical-stepper class="stepper-state-example stepper-state-example--fit" ariaLabel="Alamsammu näide">
               <tedi-vertical-stepper-item title="Text" [opened]="true">
                 <tedi-vertical-stepper-item title="Text" [completed]="state.completed" [error]="state.error" [disabled]="state.disabled" [informative]="state.informative" [selected]="state.selected" />
                 <tedi-vertical-stepper-item title="Text" [completed]="state.completed" [error]="state.error" [disabled]="state.disabled" [informative]="state.informative" />
+              </tedi-vertical-stepper-item>
+            </tedi-vertical-stepper>
+          </div>
+          <p tedi-text modifiers="small" color="tertiary" class="stepper-state-label stepper-state-hover-label">Focus</p>
+          <div class="stepper-focus">
+            <tedi-vertical-stepper class="stepper-state-example stepper-state-example--fit" ariaLabel="Alamsammu näide">
+              <tedi-vertical-stepper-item title="Text" [opened]="true">
+                <tedi-vertical-stepper-item title="Text" [completed]="state.completed" [error]="state.error" [disabled]="state.disabled" [informative]="state.informative" [selected]="state.selected" />
               </tedi-vertical-stepper-item>
             </tedi-vertical-stepper>
           </div>
