@@ -8,6 +8,7 @@ import {
   CardStepperComponent,
   CardStepperCounterPosition,
   CardStepperDescriptionPosition,
+  CardStepperHeadingLevel,
 } from "./card-stepper.component";
 import { CardStepperStepComponent } from "./card-stepper-step/card-stepper-step.component";
 import { CardStepperStepContentDirective } from "./card-stepper-step/card-stepper-step-content.directive";
@@ -51,6 +52,7 @@ class TranslationMock {
       [descriptionPosition]="descriptionPosition()"
       [counterPosition]="counterPosition()"
       [allowJump]="allowJump()"
+      [headingLevel]="headingLevel()"
     >
       <tedi-card-stepper-step title="Isikuandmed" completed />
       <tedi-card-stepper-step
@@ -79,6 +81,7 @@ class TranslationMock {
 })
 class TestHostComponent {
   activeStep = signal(1);
+  headingLevel = signal<CardStepperHeadingLevel>("h4");
   showStepNumber = signal(true);
   showStatusIcon = signal(false);
   showNavigation = signal(false);
@@ -176,6 +179,15 @@ describe("CardStepperComponent", () => {
     fixture.detectChanges();
 
     expect(query(".tedi-card-stepper__progress")).toBeNull();
+  });
+
+  it("should render the label as an h4 by default and switch the heading element", () => {
+    expect(query(".tedi-card-stepper__title")?.tagName).toBe("H4");
+
+    host.headingLevel.set("h2");
+    fixture.detectChanges();
+
+    expect(query(".tedi-card-stepper__title")?.tagName).toBe("H2");
   });
 
   it("should drop the step number when asked", () => {

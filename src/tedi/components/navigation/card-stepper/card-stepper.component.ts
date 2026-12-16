@@ -12,7 +12,10 @@ import {
 } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
 import { IconComponent } from "../../base/icon/icon.component";
-import { TextComponent } from "../../base/text/text.component";
+import {
+  HeadingModifiers,
+  TextComponent,
+} from "../../base/text/text.component";
 import { ButtonComponent } from "../../buttons/button/button.component";
 import { SheetComponent } from "../../overlay/sheet/sheet.component";
 import { SheetContentDirective } from "../../overlay/sheet/sheet-content.directive";
@@ -29,7 +32,7 @@ import { VerticalStepperItemComponent } from "../vertical-stepper/vertical-stepp
 export type CardStepperDescriptionPosition = "top" | "bottom";
 export type CardStepperCounterPosition = "inline" | "top" | "bottom";
 export type CardStepperAllowJump = boolean | "completed" | "completed-or-next";
-export type CardStepperHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
+export type CardStepperHeadingLevel = Exclude<HeadingModifiers, "h1">;
 
 interface CardStepperListSubStep {
   subStep: CardStepperSubStepComponent;
@@ -131,10 +134,10 @@ export class CardStepperComponent {
    */
   allowJump = input<CardStepperAllowJump>(true);
   /**
-   * Heading level for the active label. Does not change its visual size.
-   * @default 4
+   * Heading element for the active label. Does not change its visual size.
+   * @default "h4"
    */
-  headingLevel = input<CardStepperHeadingLevel>(4);
+  headingLevel = input<CardStepperHeadingLevel>("h4");
 
   /**
    * Active step index (0-based). Supports `[(activeStep)]`. Clamped into range,

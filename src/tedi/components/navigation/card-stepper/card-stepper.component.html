@@ -45,27 +45,22 @@
       }
 
       @switch (headingLevel()) {
-        @case (1) {
-          <h1 class="tedi-card-stepper__title">
-            <ng-container [ngTemplateOutlet]="titleTemplate" />
-          </h1>
-        }
-        @case (2) {
+        @case ("h2") {
           <h2 class="tedi-card-stepper__title">
             <ng-container [ngTemplateOutlet]="titleTemplate" />
           </h2>
         }
-        @case (3) {
+        @case ("h3") {
           <h3 class="tedi-card-stepper__title">
             <ng-container [ngTemplateOutlet]="titleTemplate" />
           </h3>
         }
-        @case (5) {
+        @case ("h5") {
           <h5 class="tedi-card-stepper__title">
             <ng-container [ngTemplateOutlet]="titleTemplate" />
           </h5>
         }
-        @case (6) {
+        @case ("h6") {
           <h6 class="tedi-card-stepper__title">
             <ng-container [ngTemplateOutlet]="titleTemplate" />
           </h6>

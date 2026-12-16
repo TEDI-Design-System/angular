@@ -233,11 +233,12 @@ export default {
     },
     headingLevel: {
       control: "select",
-      options: [1, 2, 3, 4, 5, 6],
-      description: "Heading level for the label. The visual size is unchanged.",
+      options: ["h2", "h3", "h4", "h5", "h6"],
+      description:
+        "Heading element for the label. The visual size is unchanged.",
       table: {
-        type: { summary: "1 | 2 | 3 | 4 | 5 | 6" },
-        defaultValue: { summary: "4" },
+        type: { summary: '"h2" | "h3" | "h4" | "h5" | "h6"' },
+        defaultValue: { summary: '"h4"' },
         category: "inputs",
       },
     },
