@@ -613,15 +613,26 @@ export class FileUploadComponent
     });
   }
 
+  // A single-file field swaps its file for the one picked, the same file
+  // included, so a failed upload can be retried. Only a list skips repeats.
+  private resolveDuplicates(selected: File[]): {
+    duplicates: File[];
+    fresh: File[];
+  } {
+    if (!this.multiple()) return { duplicates: [], fresh: selected };
+
+    const listed = new Set(this.files().map(fileIdentity));
+
+    return {
+      duplicates: selected.filter((file) => listed.has(fileIdentity(file))),
+      fresh: selected.filter((file) => !listed.has(fileIdentity(file))),
+    };
+  }
+
   private addFiles(selected: File[]): void {
     if (!selected.length) return;
 
-    const listed = new Set(this.files().map(fileIdentity));
-    const duplicates: File[] = [];
-    const fresh: File[] = [];
-    for (const file of selected) {
-      (listed.has(fileIdentity(file)) ? duplicates : fresh).push(file);
-    }
+    const { duplicates, fresh } = this.resolveDuplicates(selected);
 
     // Every rule a file breaks is reported, not just the first: fixing one
     // reason only to be rejected for the next sends the user round twice.

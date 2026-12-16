@@ -357,6 +357,24 @@ describe("FileDropzoneComponent", () => {
       expect(removed).toEqual([["first.pdf", ["second.pdf"]]]);
     });
 
+    it("replaces the file of a single-file zone with the same file picked again under duplicates=replace", () => {
+      fixture.componentRef.setInput("duplicates", "replace");
+      fixture.detectChanges();
+      const removed: FileDropzoneFile[] = [];
+      component.fileRemove.subscribe((file) => removed.push(file));
+
+      selectFiles(fixture, [makeFile("report.pdf")]);
+      const [listed] = component.files();
+
+      selectFiles(fixture, [makeFile("report.pdf")]);
+
+      expect(component.files().map((file) => file.name)).toEqual([
+        "report.pdf",
+      ]);
+      expect(component.files()[0]).not.toBe(listed);
+      expect(removed).toEqual([listed]);
+    });
+
     it("emits nothing when the newcomer of a single-file zone is rejected", () => {
       const removed: string[] = [];
       component.fileRemove.subscribe((file) => removed.push(file.name));
@@ -474,7 +492,7 @@ describe("FileDropzoneComponent", () => {
       },
     );
 
-    it.each(["rename", "replace"] as const)(
+    it.each(["skip", "rename"] as const)(
       "skips an identical repeat with duplicates=%s",
       async (duplicates) => {
         const removed: string[] = [];

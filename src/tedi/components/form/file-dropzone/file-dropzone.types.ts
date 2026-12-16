@@ -55,6 +55,6 @@ export interface FileDropzoneFile extends Partial<File> {
  *
  * `rename` and `replace` match on the file name alone, since the collision
  * they resolve is the one the user sees in the list. A single-file zone has no
- * such list, so it always skips.
+ * second row to rename into, so it treats `rename` as `skip`.
  */
 export type FileDropzoneDuplicates = "skip" | "rename" | "replace";

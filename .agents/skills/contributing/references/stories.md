@@ -69,7 +69,9 @@ Rules:
   - Include all relevant states for the component (e.g., `Selected`, `Error`, `Success` where applicable).
   - Reference `file-upload.stories.ts` as the canonical example.
 
-- **Property tables** — a story that shows the values of one property (`Size`, `Structure`, a hint or value type) uses the same `story-property-table`, with the property's name in `property`. Give a form field example its 400px width with `class="story-property-table__field"` inside a table, and with `<story-field-width>` (same file) outside one.
+- **Property tables** — a story that shows the values of one property (`Size`, `Structure`, a hint or value type) uses the same `story-property-table`, with the property's name in `property`. Give a form field example its 400px width with `class="story-property-table__field"` inside a table, and with the `fieldWidth` decorator (same file) outside one.
+
+- **Framing goes in decorators.** The width or card a story is framed in is not markup a consumer writes, so it must not reach "Show code". Add `decorators: [fieldWidth]` or `[fieldWidth, exampleCard]` (`.storybook/story-property-table`) to the story, import `FieldWidthComponent` / `ExampleCardComponent` in `moduleMetadata`, and set `parameters: { docs: { source: { excludeDecorators: true } } }` on the meta. A story with a property table or steps writes its snippet by hand in `docs.source.code`. Don't style a story with `styles` or `::ng-deep`. The one exception is a story that demonstrates a class input such as `zoneClass`: the class is the consumer's to define, so the story defines it and its hand-written snippet shows the same rule.
 
 - **Variant comparison layout** — when a component has multiple variants (e.g., primary/secondary), always show them **side by side** in a `tedi-row` grid, not stacked vertically. Use a header row with bold labels for each variant column:
   ```html
@@ -249,6 +251,7 @@ render: (args) => ({
 - [ ] Every `argTypes` description is one sentence; every story docblock either says something invisible in the rendered story or does not exist (see section 8)
 - [ ] No public input is missing an `argTypes` entry — aliased inputs are keyed by their alias (`invalid`, not `invalidInput`)
 - [ ] If the component has a `VisualTest` story, a new visual story also adds its variant to `VisualTest`, unless it keeps its own snapshot (`play` function, open overlay, scrolling, sticky / fixed positioning; see section 9)
+- [ ] "Show code" holds only markup a consumer can paste: no `story-*` elements or classes, and no class whose rule the snippet doesn't show
 - [ ] No inline `style` in story markup, and no hand-written ARIA, keyboard or overlay code in the stories file (see section 2)
 - [ ] Disabled, loading, error and empty states the component supports have a story, even if Figma omits them; place these after the Figma-ordered stories
 

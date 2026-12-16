@@ -251,8 +251,8 @@ export class FileDropzoneComponent
   readonly keepRejectedFiles = input(false, { transform: booleanAttribute });
   /**
    * What happens when a listed file is picked again: `skip` leaves the list
-   * alone, `rename` keeps both, `replace` swaps them. A single-file zone always
-   * skips.
+   * alone, `rename` keeps both, `replace` swaps them. A single-file zone treats
+   * `rename` as `skip`.
    * @default "skip"
    */
   readonly duplicates = input<FileDropzoneDuplicates>("skip");
@@ -325,11 +325,13 @@ export class FileDropzoneComponent
     () => this.multiple() ?? this.uploadFolder(),
   );
 
-  // A single-file zone replaces its file, so it has no list to rename or
-  // replace in: a repeat is skipped and any other file lands under its own
-  // name.
+  // A single-file zone holds one file, so it has no second row to rename
+  // into. `replace` stays: it lets the user pick the same file again, to
+  // retry a failed upload.
   private readonly duplicateStrategy = computed<FileDropzoneDuplicates>(() =>
-    this.isMultiple() ? this.duplicates() : "skip",
+    !this.isMultiple() && this.duplicates() === "rename"
+      ? "skip"
+      : this.duplicates(),
   );
 
   protected readonly isInvalid = computed(

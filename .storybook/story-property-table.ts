@@ -7,6 +7,7 @@ import {
   viewChild,
   ViewEncapsulation,
 } from "@angular/core";
+import { componentWrapperDecorator } from "@storybook/angular";
 
 /**
  * The variants of one property as a two-column table. Each row is two
@@ -121,7 +122,11 @@ export class PropertyTableComponent {
   readonly property = input.required<string>();
 }
 
-/** Gives an example outside a table the width of a form field. */
+/**
+ * Gives an example outside a table the width of a form field. Apply it with the
+ * `fieldWidth` decorator: a story's template is what "Show code" hands the
+ * consumer. Only a story with a hand-written snippet uses the element itself.
+ */
 @Component({
   selector: "story-field-width",
   standalone: true,
@@ -137,6 +142,15 @@ export class PropertyTableComponent {
   encapsulation: ViewEncapsulation.None,
 })
 export class FieldWidthComponent {}
+
+/**
+ * Frames a story at the width of a form field without adding to its snippet.
+ * The story's meta imports `FieldWidthComponent` and sets
+ * `docs.source.excludeDecorators`.
+ */
+export const fieldWidth = componentWrapperDecorator(
+  (story) => `<story-field-width>${story}</story-field-width>`,
+);
 
 /**
  * The steps of a flow, each a titled card, in the format of Figma's behaviour
@@ -180,7 +194,10 @@ export class FieldWidthComponent {}
 })
 export class ExampleStepsComponent {}
 
-/** One example in a card, as in Figma's behaviour examples. */
+/**
+ * One example in a card, as in Figma's behaviour examples. Apply it with the
+ * `exampleCard` decorator, which keeps it out of the story's snippet.
+ */
 @Component({
   selector: "story-example-card",
   standalone: true,
@@ -198,6 +215,15 @@ export class ExampleStepsComponent {}
   encapsulation: ViewEncapsulation.None,
 })
 export class ExampleCardComponent {}
+
+/**
+ * Frames a story in a card without adding to its snippet. The story's meta
+ * imports `ExampleCardComponent` and sets `docs.source.excludeDecorators`.
+ * Listed after `fieldWidth`, it goes around it.
+ */
+export const exampleCard = componentWrapperDecorator(
+  (story) => `<story-example-card>${story}</story-example-card>`,
+);
 
 /**
  * Shows a story in a phone-wide frame. The field picks its mobile layout from

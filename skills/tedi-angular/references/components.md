@@ -263,8 +263,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   — so two different files sharing a name still both land. `duplicates` changes that: `rename` keeps
   both with the newcomer as `scan (1).pdf`, `replace` swaps the listed file for it. Those two match on
   the name alone, since that is the collision the user sees, and only a file that passes displaces its
-  namesake. A single-file zone always skips: the same file picked again is left alone, and any other
-  file replaces the one held under its own name. Project an `*tediFileDropzoneFile` template to replace the built-in `tedi-attachment` row
+  namesake. A single-file zone has no second row to rename into, so it treats `rename` as `skip`:
+  the same file picked again is left alone, and any other file replaces the one held under its own
+  name. Under `replace` it swaps in the same file too and emits `fileRemove` for the old one, so a
+  failed upload can be retried. A single-file `tedi-file-upload` always replaces this way. Project an `*tediFileDropzoneFile` template to replace the built-in `tedi-attachment` row
   when a file needs a progress bar, an icon or its own feedback.
 - **`accept`, `maxSize` and `validator` apply to what is picked next.** Files already listed keep the
   verdict they were given, so clear them yourself if you tighten a restriction while they are listed.

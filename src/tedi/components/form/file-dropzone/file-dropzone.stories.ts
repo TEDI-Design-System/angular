@@ -18,8 +18,10 @@ import { FileDropzoneFileDirective } from "./file-dropzone-file.directive";
 import { FileDropzoneFile } from "./file-dropzone.types";
 import { formatFileSize } from "../../../utils/file.util";
 import {
+  exampleCard,
   ExampleCardComponent,
   ExampleStepsComponent,
+  fieldWidth,
   FieldWidthComponent,
   PropertyTableComponent,
 } from "../../../../../.storybook/story-property-table";
@@ -242,7 +244,7 @@ export default {
     },
     duplicates: {
       description:
-        "What happens when a listed file is picked again: `skip` leaves the list alone, `rename` keeps both, `replace` swaps them. A single-file zone always skips.",
+        "What happens when a listed file is picked again: `skip` leaves the list alone, `rename` keeps both, `replace` swaps them. A single-file zone treats `rename` as `skip`.",
       control: "inline-radio",
       options: ["skip", "rename", "replace"],
       table: {
@@ -347,20 +349,22 @@ export default {
   args: {
     name: "file-dropzone",
   },
-  parameters: { controls: { disable: true } },
+  parameters: {
+    controls: { disable: true },
+    // The width and card a story is framed in are decorators, not markup a
+    // consumer writes, so they stay out of "Show code".
+    docs: { source: { excludeDecorators: true } },
+  },
   render: (args) => ({
     props: { ...args },
-    template: `
-      <story-field-width>
-        <tedi-file-dropzone ${argsToTemplate(args)} />
-      </story-field-width>
-    `,
+    template: `<tedi-file-dropzone ${argsToTemplate(args)} />`,
   }),
 } as Meta<FileDropzoneComponent>;
 
 type Story = StoryObj<FileDropzoneComponent>;
 
 export const Default: Story = {
+  decorators: [fieldWidth],
   args: { maxSize: MAX_SIZE },
   parameters: { controls: { disable: false } },
 };
@@ -649,19 +653,72 @@ const USAGE_FILES: FileDropzoneFile[] = [
   { id: "5", name: "Kodukülastusakt_21.08.2024.pdf" },
 ];
 
+/**
+ * `zoneClass` puts a class of your own on the drop zone alone, so the zone can
+ * be narrower than the file list. The class is yours to define: the snippet
+ * shows the rule this example uses.
+ */
 export const UsageExample: Story = {
   name: "Usage example",
+  parameters: {
+    docs: {
+      source: {
+        language: "html",
+        code: `<div [tediVerticalSpacing]="1">
+  <p tedi-text modifiers="italic" color="secondary">
+    <span tedi-text color="danger">*</span>Tärniga märgitud väljad on kohustuslikud
+  </p>
+  <tedi-select
+    inputId="usage-example-service"
+    label="Teenus"
+    [required]="true"
+    [options]="services"
+    bindLabel="label"
+    bindValue="value"
+  />
+  <tedi-form-field>
+    <label tedi-label for="usage-example-description">Lühikirjeldus</label>
+    <textarea tedi-textarea id="usage-example-description"></textarea>
+  </tedi-form-field>
+  <div>
+    <label tedi-label for="usage-example-files" class="sr-only">Manused</label>
+    <tedi-file-dropzone
+      inputId="usage-example-files"
+      multiple
+      [maxSize]="30 * 1024 ** 2"
+      [files]="files"
+      zoneClass="usage-example-zone"
+    />
+  </div>
+</div>
+
+<!-- In your global stylesheet: half the form with a 16px gap, full width below md -->
+<style>
+  .usage-example-zone {
+    width: calc(50% - var(--layout-grid-gutters-08));
+  }
+
+  @media (max-width: 767.98px) {
+    .usage-example-zone {
+      width: 100%;
+    }
+  }
+</style>`,
+      },
+    },
+  },
   render: () => ({
     props: { SERVICES, USAGE_FILES, maxSize: MAX_SIZE },
-    // Half the form, as in Figma; the zone is inside the dropzone's template,
-    // so the rule has to reach past this story's own markup.
+    // The consumer's global stylesheet, which Storybook scopes to the story:
+    // the zone is inside the dropzone's template, so only here the rule has to
+    // reach past the story's own markup.
     styles: [
       `
         :host ::ng-deep .usage-example-zone {
           width: calc(50% - var(--layout-grid-gutters-08));
         }
 
-        @media (max-width: 47.98rem) {
+        @media (max-width: 767.98px) {
           :host ::ng-deep .usage-example-zone {
             width: 100%;
           }
@@ -791,6 +848,7 @@ export const UploadFlow: Story = {
  */
 export const ValidationDiscardingRejectedFiles: Story = {
   name: "Validation: discarding rejected files",
+  decorators: [fieldWidth, exampleCard],
   parameters: {
     docs: {
       source: {
@@ -807,20 +865,16 @@ export const ValidationDiscardingRejectedFiles: Story = {
       ] as FileDropzoneFile[],
     },
     template: `
-      <story-example-card>
-        <story-field-width>
-          <tedi-file-dropzone
-            inputId="file-dropzone-discarding"
-            name="file-discarding"
-            multiple
-            showFileSize
-            accept=".pdf,.txt"
-            [maxSize]="1024 ** 2"
-            [files]="files"
-            storyRejectedDrop="Kodukülastusakt_Triin.png"
-          />
-        </story-field-width>
-      </story-example-card>
+      <tedi-file-dropzone
+        inputId="file-dropzone-discarding"
+        name="file-discarding"
+        multiple
+        showFileSize
+        accept=".pdf,.txt"
+        [maxSize]="1024 ** 2"
+        [files]="files"
+        storyRejectedDrop="Kodukülastusakt_Triin.png"
+      />
     `,
   }),
 };
@@ -831,6 +885,7 @@ export const ValidationDiscardingRejectedFiles: Story = {
  */
 export const ValidationKeepingRejectedFiles: Story = {
   name: "Validation: keeping rejected files",
+  decorators: [fieldWidth, exampleCard],
   parameters: {
     docs: {
       source: {
@@ -860,19 +915,15 @@ export const ValidationKeepingRejectedFiles: Story = {
       ] as FileDropzoneFile[],
     },
     template: `
-      <story-example-card>
-        <story-field-width>
-          <tedi-file-dropzone
-            inputId="file-dropzone-keeping"
-            name="file-keeping"
-            multiple
-            showFileSize
-            accept=".pdf,.txt"
-            keepRejectedFiles
-            [files]="files"
-          />
-        </story-field-width>
-      </story-example-card>
+      <tedi-file-dropzone
+        inputId="file-dropzone-keeping"
+        name="file-keeping"
+        multiple
+        showFileSize
+        accept=".pdf,.txt"
+        keepRejectedFiles
+        [files]="files"
+      />
     `,
   }),
 };
@@ -884,6 +935,7 @@ export const ValidationKeepingRejectedFiles: Story = {
  */
 export const WithValidator: Story = {
   name: "With validator",
+  decorators: [fieldWidth, exampleCard],
   render: () => ({
     props: {
       files: [],
@@ -891,22 +943,18 @@ export const WithValidator: Story = {
         file.name.includes(" ") ? "Failinimes ei tohi olla tühikuid" : null,
     },
     template: `
-      <story-example-card>
-        <story-field-width>
-          <tedi-file-dropzone
-            inputId="file-dropzone-validator"
-            name="file-validator"
-            multiple
-            keepRejectedFiles
-            accept=".pdf,.txt"
-            [maxSize]="100 * 1024"
-            [validator]="noSpaces"
-            hint="Failinimes ei tohi olla tühikuid."
-            [files]="files"
-            storyRejectedDrop="taotlus scan lk 1.png"
-          />
-        </story-field-width>
-      </story-example-card>
+      <tedi-file-dropzone
+        inputId="file-dropzone-validator"
+        name="file-validator"
+        multiple
+        keepRejectedFiles
+        accept=".pdf,.txt"
+        [maxSize]="100 * 1024"
+        [validator]="noSpaces"
+        hint="Failinimes ei tohi olla tühikuid."
+        [files]="files"
+        storyRejectedDrop="taotlus scan lk 1.png"
+      />
     `,
   }),
 };
@@ -968,6 +1016,7 @@ export const WithRestrictions: Story = {
  */
 export const ControlledClearing: Story = {
   name: "Controlled clearing",
+  decorators: [fieldWidth],
   parameters: { chromatic: { disableSnapshot: true } },
   render: () => ({
     props: {
@@ -980,7 +1029,7 @@ export const ControlledClearing: Story = {
       names: (files: FileDropzoneFile[]) => files.map((file) => file.name),
     },
     template: `
-      <story-field-width [tediVerticalSpacing]="1">
+      <div [tediVerticalSpacing]="1">
         <tedi-file-dropzone
           inputId="file-dropzone-controlled"
           name="file-controlled"
@@ -992,7 +1041,7 @@ export const ControlledClearing: Story = {
           <button tedi-button type="button" (click)="files = []">Clear files</button>
         </div>
         <pre>{{ { files: names(files) } | json }}</pre>
-      </story-field-width>
+      </div>
     `,
   }),
 };
@@ -1006,6 +1055,7 @@ export const ControlledClearing: Story = {
  */
 export const WithReactiveForms: Story = {
   name: "With reactive forms",
+  decorators: [fieldWidth],
   render: () => {
     const control = new FormControl<FileDropzoneFile[]>([], {
       nonNullable: true,
@@ -1019,7 +1069,6 @@ export const WithReactiveForms: Story = {
           control.value.filter((file) => file.isValid === false).length,
       },
       template: `
-        <story-field-width>
         <tedi-row [cols]="1" [gapY]="3">
           <tedi-col>
             <tedi-file-dropzone
@@ -1044,7 +1093,6 @@ export const WithReactiveForms: Story = {
             </tedi-alert>
           </tedi-col>
         </tedi-row>
-        </story-field-width>
       `,
     };
   },

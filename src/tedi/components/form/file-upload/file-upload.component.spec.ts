@@ -1030,6 +1030,20 @@ describe("FileUploadComponent", () => {
       expect(removed).toEqual(["first.pdf"]);
     });
 
+    it("replaces a single file with the same file picked again, so a failed upload can be retried", () => {
+      const removed: FileUploadFile[] = [];
+      component.fileRemove.subscribe((file) => removed.push(file));
+
+      selectFiles(fixture, [makeFile("report.pdf")]);
+      const [listed] = component.files();
+
+      selectFiles(fixture, [makeFile("report.pdf")]);
+
+      expect(names()).toEqual(["report.pdf"]);
+      expect(component.files()[0]).not.toBe(listed);
+      expect(removed).toEqual([listed]);
+    });
+
     it("keeps the listed file when a single-file pick is rejected", () => {
       fixture.componentRef.setInput("accept", ".pdf");
       fixture.detectChanges();
