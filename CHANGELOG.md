@@ -1,3 +1,10 @@
+# [10.1.0-rc.16](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.15...angular-10.1.0-rc.16) (2026-12-16)
+
+
+### Features
+
+* **date-time-field:** new tedi-ready component [#507](https://github.com/TEDI-Design-System/angular/issues/507) ([#522](https://github.com/TEDI-Design-System/angular/issues/522)) ([59af44c](https://github.com/TEDI-Design-System/angular/commit/59af44c5a8be7302bb7699e62c8543ddc70933c5))
+
 # [10.1.0-rc.15](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.14...angular-10.1.0-rc.15) (2026-12-16)
 
 
