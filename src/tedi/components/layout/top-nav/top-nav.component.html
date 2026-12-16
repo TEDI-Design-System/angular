@@ -121,6 +121,7 @@
     [attr.aria-label]="ariaLabel()"
     (keydown)="handleTab($event)"
     (focusin)="handleFocusIn($event)"
+    (focusout)="handleFocusOut($event)"
     (pointerdown)="pointerFocus = true"
     (pointerup)="pointerFocus = false"
   >
@@ -143,6 +144,7 @@
                   "
                   [attr.aria-expanded]="open"
                   [attr.aria-controls]="open ? panelId : null"
+                  [attr.aria-current]="entry.selected() ? 'true' : null"
                   (click)="toggleSubmenu(entry, $event)"
                 >
                   <ng-container
@@ -185,6 +187,7 @@
                   type="button"
                   class="tedi-top-nav__link"
                   [class.tedi-top-nav__link--selected]="entry.selected()"
+                  [attr.aria-current]="entry.selected() ? 'true' : null"
                   (click)="entry.clicked.emit($event)"
                 >
                   <ng-container
@@ -334,6 +337,7 @@
                 [class.tedi-top-nav__subitem-link--selected]="
                   subitem.selected()
                 "
+                [attr.aria-current]="subitem.selected() ? 'true' : null"
                 (click)="activateSubitem(subitem, $event)"
               >
                 <ng-container [ngTemplateOutlet]="subitem.content()" />

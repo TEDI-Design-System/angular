@@ -1,6 +1,7 @@
 import { DestroyRef, Directive, ElementRef, inject } from "@angular/core";
 import {
   argsToTemplate,
+  componentWrapperDecorator,
   Meta,
   moduleMetadata,
   StoryObj,
@@ -44,29 +45,27 @@ import {
 class TopNavStoryScopeDirective {}
 
 /**
- * Story-only: keeps the submenu of an example open, as a press outside the nav would close it. The
- * nav takes every press for one inside it; its item and Escape still close the submenu.
+ * Story-only: an example that shows a submenu without its bar. A press elsewhere on the page
+ * closes the submenu, and the hidden bar leaves no way to open it again, so this presses the
+ * item's own button whenever it finds the submenu closed.
  */
 @Directive({
-  selector: "[storyTopNavKeepOpen]",
+  selector: "[storyTopNavPanel]",
   standalone: true,
 })
-class TopNavStoryKeepOpenDirective {
+class TopNavStoryPanelDirective {
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const keepOpen = (event: MouseEvent) => {
-      const nav = host.querySelector("tedi-top-nav");
-      const path = event.composedPath();
-
-      if (nav) {
-        event.composedPath = () => [...path, nav];
-      }
-    };
-
-    document.addEventListener("mousedown", keepOpen, true);
-    inject(DestroyRef).onDestroy(() =>
-      document.removeEventListener("mousedown", keepOpen, true),
+    const observer = new MutationObserver(() =>
+      host
+        .querySelector<HTMLElement>(
+          '.tedi-top-nav__link[aria-expanded="false"]',
+        )
+        ?.click(),
     );
+
+    observer.observe(host, { childList: true, subtree: true });
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
   }
 }
 
@@ -168,15 +167,13 @@ const familyItems = (submenu?: string) => `
 
 /** The navigation with the toggle of its mobile menu. */
 const page = (nav: string) => `
-  <div storyTopNavScope>
-    <button tedi-sidenav-toggle></button>
-    ${nav}
-  </div>
+  <button tedi-sidenav-toggle></button>
+  ${nav}
 `;
 
-/** A navigation that stays a bar at any width, is as wide as its items and keeps its submenu open. */
+/** A navigation that stays a bar at any width and is as wide as its items. */
 const bar = (ariaLabel: string, items: string, inputs = "") => `
-  <div storyTopNavScope storyTopNavKeepOpen class="story-top-nav-bar">
+  <div storyTopNavScope class="story-top-nav-bar">
     <tedi-top-nav ariaLabel="${ariaLabel}" mobileBreakpoint="xs" maxWidth="none" ${inputs}>
       ${items}
     </tedi-top-nav>
@@ -314,6 +311,61 @@ const table = (
   </div>
 `;
 
+type ShowcaseRow = {
+  label: string;
+  ariaLabel: string;
+  items: string;
+  inputs?: string;
+};
+
+/** Indents a snippet built from template strings: one tag per line, two spaces a level. */
+const formatHtml = (html: string) => {
+  let depth = 0;
+
+  return html
+    .replace(/>\s*</g, ">\n<")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const closes = (line.match(/<\/[^>]+>/g) ?? []).length;
+      const opens = (line.match(/<[a-z][^>]*>/gi) ?? []).filter(
+        (tag) => !tag.endsWith("/>"),
+      ).length;
+      const closesFirst = line.startsWith("</");
+
+      if (closesFirst) {
+        depth -= 1;
+      }
+
+      const indented = "  ".repeat(Math.max(depth, 0)) + line;
+
+      depth += opens - (closesFirst ? closes - 1 : closes);
+
+      return indented;
+    })
+    .join("\n");
+};
+
+/** What a consumer writes for a showcase story: each row's navigation, without the table. */
+const showcaseSource = (rows: Omit<ShowcaseRow, "ariaLabel">[]) =>
+  rows
+    .map(
+      ({ label, items, inputs }) =>
+        `<!-- ${label} -->\n${formatHtml(
+          `<tedi-top-nav ariaLabel="Peamenüü"${inputs ? ` ${inputs}` : ""}>${items}</tedi-top-nav>`,
+        )}`,
+    )
+    .join("\n\n");
+
+const showcaseParameters = (rows: Omit<ShowcaseRow, "ariaLabel">[]) => ({
+  layout: "padded",
+  controls: { disable: true },
+  docs: {
+    source: { language: "html", code: showcaseSource(rows) },
+  },
+});
+
 type TopNavStoryArgs = TopNavComponent & {
   itemSelected: boolean;
   itemIconLeft: string;
@@ -359,8 +411,13 @@ const meta: Meta<TopNavStoryArgs> = {
   parameters: {
     layout: "fullscreen",
     status: { type: ["breakpointSupport", "mobileViewDifference"] },
+    // The scope below is for the stories only, so "Show code" leaves it out.
+    docs: { source: { excludeDecorators: true } },
   },
   decorators: [
+    componentWrapperDecorator(
+      (story) => `<div storyTopNavScope>${story}</div>`,
+    ),
     moduleMetadata({
       imports: [
         TopNavComponent,
@@ -371,7 +428,7 @@ const meta: Meta<TopNavStoryArgs> = {
         TopNavSubitemComponent,
         TopNavSeparatorComponent,
         TopNavStoryScopeDirective,
-        TopNavStoryKeepOpenDirective,
+        TopNavStoryPanelDirective,
         SideNavToggleComponent,
         HeaderComponent,
         HeaderLogoComponent,
@@ -631,6 +688,8 @@ export default meta;
 type Story = StoryObj<TopNavStoryArgs>;
 
 export const Default: Story = {
+  // Framed on the docs page, so the mobile menu has a page of its own to open in on a narrow screen.
+  parameters: { docs: { story: { inline: false, height: "24rem" } } },
   args: {
     ariaLabel: "Peamenüü",
     mobileBreakpoint: "md",
@@ -705,85 +764,86 @@ export const Default: Story = {
   }),
 };
 
+const propertyRows: ShowcaseRow[] = [
+  {
+    label: "Show icon left",
+    ariaLabel: "Töölaud",
+    items: `<tedi-top-nav-item href="#" iconLeft="home">Töölaud</tedi-top-nav-item>`,
+  },
+  {
+    label: "Show icon right",
+    ariaLabel: "Haridus",
+    items: `<tedi-top-nav-item href="https://www.tedi.ee" target="_blank" iconRight="arrow_outward">Haridus</tedi-top-nav-item>`,
+  },
+  {
+    label: "Has subitems",
+    ariaLabel: "Perekond",
+    items: `<tedi-top-nav-item>Perekond${groups([marriage])}</tedi-top-nav-item>`,
+    inputs: `submenuFit="content"`,
+  },
+  {
+    label: "Show slot start",
+    ariaLabel: "Isikuandmed",
+    items: `<tedi-top-nav-item href="#">
+      <tedi-status-badge tediTopNavItemStart color="success" icon="check" />
+      Isikuandmed
+    </tedi-top-nav-item>`,
+  },
+  {
+    label: "Show slot end",
+    ariaLabel: "Töölaud 2",
+    items: `<tedi-top-nav-item href="#">
+      Töölaud
+      <tedi-tag tediTopNavItemEnd>Uus</tedi-tag>
+    </tedi-top-nav-item>`,
+  },
+];
+
 export const Properties: Story = {
-  parameters: { layout: "padded", controls: { disable: true } },
+  parameters: showcaseParameters(propertyRows),
   render: () => ({
     styles: [tableStyles],
-    template: table("Property", [
-      {
-        label: "Show icon left",
-        content: bar(
-          "Töölaud",
-          `<tedi-top-nav-item href="#" iconLeft="home">Töölaud</tedi-top-nav-item>`,
-        ),
-      },
-      {
-        label: "Show icon right",
-        content: bar(
-          "Haridus",
-          `<tedi-top-nav-item href="https://www.tedi.ee" target="_blank" iconRight="arrow_outward">Haridus</tedi-top-nav-item>`,
-        ),
-      },
-      {
-        label: "Has subitems",
-        content: bar(
-          "Perekond",
-          `<tedi-top-nav-item>Perekond${groups([marriage])}</tedi-top-nav-item>`,
-          `submenuFit="content"`,
-        ),
-      },
-      {
-        label: "Show slot start",
-        content: bar(
-          "Isikuandmed",
-          `<tedi-top-nav-item href="#">
-            <tedi-status-badge tediTopNavItemStart color="success" icon="check" />
-            Isikuandmed
-          </tedi-top-nav-item>`,
-        ),
-      },
-      {
-        label: "Show slot end",
-        content: bar(
-          "Töölaud 2",
-          `<tedi-top-nav-item href="#">
-            Töölaud
-            <tedi-tag tediTopNavItemEnd>Uus</tedi-tag>
-          </tedi-top-nav-item>`,
-        ),
-      },
-    ]),
+    template: table(
+      "Property",
+      propertyRows.map(({ label, ariaLabel, items, inputs }) => ({
+        label,
+        content: bar(ariaLabel, items, inputs),
+      })),
+    ),
   }),
 };
 
 const TEXT_SIZES = ["Default", "Small"];
 
+const itemTextSizeRows: ShowcaseRow[] = TEXT_SIZES.map((size, index) => ({
+  label: size,
+  ariaLabel: `Perekond ${index + 1}`,
+  // A link with the arrow as its right icon: an item with groups draws the same arrow, but it
+  // would open its submenu here.
+  items: `<tedi-top-nav-item href="#" iconRight="keyboard_arrow_down">Perekond</tedi-top-nav-item>`,
+  inputs: `textSize="${size.toLowerCase()}"`,
+}));
+
 export const ItemTextSize: Story = {
   name: "Item text size",
-  parameters: { layout: "padded", controls: { disable: true } },
+  parameters: showcaseParameters(itemTextSizeRows),
   render: () => ({
     styles: [tableStyles],
     template: table(
       "Text size",
-      TEXT_SIZES.map((size, index) => ({
-        label: size,
-        content: bar(
-          `Perekond ${index + 1}`,
-          `<tedi-top-nav-item>
-            Perekond
-            <tedi-top-nav-group>
-              <tedi-top-nav-subitem href="#">Abiellumine</tedi-top-nav-subitem>
-            </tedi-top-nav-group>
-          </tedi-top-nav-item>`,
-          `textSize="${size.toLowerCase()}"`,
-        ),
+      itemTextSizeRows.map(({ label, ariaLabel, items, inputs }) => ({
+        label,
+        content: bar(ariaLabel, items, inputs),
       })),
     ),
   }),
 };
 
 export const Separator: Story = {
-  parameters: { controls: { disable: true } },
+  parameters: {
+    controls: { disable: true },
+    docs: { story: { inline: false, height: "24rem" } },
+  },
   render: () => ({
     template: page(`
       <tedi-top-nav ariaLabel="Peamenüü">
@@ -798,21 +858,32 @@ export const Separator: Story = {
   }),
 };
 
-const submenuRow = (
-  label: string,
-  ariaLabel: string,
-  fit: string,
-  submenu: string,
-) => ({
-  label,
-  content: `
-    <div storyTopNavScope storyTopNavKeepOpen class="story-top-nav-fill">
-      <tedi-top-nav ariaLabel="${ariaLabel}" mobileBreakpoint="xs" maxWidth="none" submenuFit="${fit}">
-        ${familyItems(submenu)}
-      </tedi-top-nav>
-    </div>
-  `,
-});
+const submenuRows: ShowcaseRow[] = [
+  {
+    label: "Full width – 7 groups",
+    ariaLabel: "Peamenüü 1",
+    items: familyItems(groups(familyGroups, "Kooselu registreerimine")),
+    inputs: `submenuFit="full"`,
+  },
+  {
+    label: "Full width – 5 groups",
+    ariaLabel: "Peamenüü 2",
+    items: familyItems(groups(familyGroups.slice(0, 5), "Abielu lahutamine")),
+    inputs: `submenuFit="full"`,
+  },
+  {
+    label: "Content width – 2 groups",
+    ariaLabel: "Peamenüü 3",
+    items: familyItems(groups([marriage, documents])),
+    inputs: `submenuFit="content"`,
+  },
+  {
+    label: "Content width – 1 group, no title",
+    ariaLabel: "Peamenüü 4",
+    items: familyItems(groups([{ links: marriage.links }])),
+    inputs: `submenuFit="content"`,
+  },
+];
 
 const desktopOnlyStyles = `
   .story-top-nav-desktop-note {
@@ -839,38 +910,22 @@ const desktopOnly = (content: string, subject = "submenu") => `
 `;
 
 export const Submenu: Story = {
-  parameters: { layout: "padded", controls: { disable: true } },
+  parameters: showcaseParameters(submenuRows),
   render: () => ({
     styles: [tableStyles, desktopOnlyStyles],
     template: desktopOnly(
       table(
         "Submenu",
-        [
-          submenuRow(
-            "Full width – 7 groups",
-            "Peamenüü 1",
-            "full",
-            groups(familyGroups, "Kooselu registreerimine"),
-          ),
-          submenuRow(
-            "Full width – 5 groups",
-            "Peamenüü 2",
-            "full",
-            groups(familyGroups.slice(0, 5), "Abielu lahutamine"),
-          ),
-          submenuRow(
-            "Content width – 2 groups",
-            "Peamenüü 3",
-            "content",
-            groups([marriage, documents]),
-          ),
-          submenuRow(
-            "Content width – 1 group, no title",
-            "Peamenüü 4",
-            "content",
-            groups([{ links: marriage.links }]),
-          ),
-        ],
+        submenuRows.map(({ label, ariaLabel, items, inputs }) => ({
+          label,
+          content: `
+            <div storyTopNavScope class="story-top-nav-fill">
+              <tedi-top-nav ariaLabel="${ariaLabel}" mobileBreakpoint="xs" maxWidth="none" ${inputs}>
+                ${items}
+              </tedi-top-nav>
+            </div>
+          `,
+        })),
         true,
       ),
     ),
@@ -878,52 +933,63 @@ export const Submenu: Story = {
 };
 
 /** Only the submenu of a navigation, as a panel. */
-const panel = (nav: string) => `<div class="story-top-nav-panel">${nav}</div>`;
+const panel = (nav: string) =>
+  `<div storyTopNavPanel class="story-top-nav-panel">${nav}</div>`;
 
-const openGroup = (ariaLabel: string, group: Group) =>
-  panel(
-    bar(
-      ariaLabel,
-      `<tedi-top-nav-item selected>Perekond${groups([group])}</tedi-top-nav-item>`,
-    ),
-  );
+const groupItem = (group: Group) =>
+  `<tedi-top-nav-item selected>Perekond${groups([group])}</tedi-top-nav-item>`;
+
+const subitemTextSizeRows: ShowcaseRow[] = TEXT_SIZES.map((size, index) => ({
+  label: size,
+  ariaLabel: `Abielu ${index + 1}`,
+  items: groupItem({ ...marriage, icon: "favorite" }),
+  inputs: `submenuTextSize="${size.toLowerCase()}"`,
+}));
 
 export const SubitemTextSize: Story = {
   name: "Subitem text size",
-  parameters: { layout: "padded", controls: { disable: true } },
+  parameters: showcaseParameters(subitemTextSizeRows),
   render: () => ({
     styles: [tableStyles],
     template: table(
       "Text size",
-      TEXT_SIZES.map((size, index) => ({
-        label: size,
-        content: panel(
-          bar(
-            `Abielu ${index + 1}`,
-            `<tedi-top-nav-item selected>Perekond${groups([{ ...marriage, icon: "favorite" }])}</tedi-top-nav-item>`,
-            `submenuTextSize="${size.toLowerCase()}"`,
-          ),
-        ),
+      subitemTextSizeRows.map(({ label, ariaLabel, items, inputs }) => ({
+        label,
+        content: panel(bar(ariaLabel, items, inputs)),
       })),
     ),
   }),
 };
 
+const subgroupRows: ShowcaseRow[] = [
+  {
+    label: "Has title: false",
+    ariaLabel: "Abielu 1",
+    items: groupItem({ links: marriage.links }),
+  },
+  {
+    label: "Has title: true",
+    ariaLabel: "Abielu 2",
+    items: groupItem(marriage),
+  },
+  {
+    label: "Show icon: true",
+    ariaLabel: "Abielu 3",
+    items: groupItem({ ...marriage, icon: "favorite" }),
+  },
+];
+
 export const Subgroup: Story = {
-  parameters: { layout: "padded", controls: { disable: true } },
+  parameters: showcaseParameters(subgroupRows),
   render: () => ({
     styles: [tableStyles],
-    template: table("Has title", [
-      {
-        label: "Has title: false",
-        content: openGroup("Abielu 1", { links: marriage.links }),
-      },
-      { label: "Has title: true", content: openGroup("Abielu 2", marriage) },
-      {
-        label: "Show icon: true",
-        content: openGroup("Abielu 3", { ...marriage, icon: "favorite" }),
-      },
-    ]),
+    template: table(
+      "Has title",
+      subgroupRows.map(({ label, ariaLabel, items }) => ({
+        label,
+        content: panel(bar(ariaLabel, items)),
+      })),
+    ),
   }),
 };
 
@@ -932,7 +998,7 @@ const representatives = `[
   { id: '2', icon: 'supervised_user_circle', name: 'Juulia Sarapuu', description: '62004122984' }
 ]`;
 
-const pageHeader = (profileLabel = "Minu profiil") => `
+const pageHeader = () => `
   <header tedi-header>
     <button tedi-sidenav-toggle [showLabel]="true"></button>
     <tedi-header-logo href="#">
@@ -951,7 +1017,7 @@ const pageHeader = (profileLabel = "Minu profiil") => `
       </ng-container>
       <tedi-header-language [languages]="{ et: 'EST', en: 'ENG', ru: 'RUS' }" />
       <tedi-separator axis="vertical" />
-      <tedi-header-profile label="${profileLabel}">
+      <tedi-header-profile label="Profiil">
         <p tedi-text>Mari Maasikas</p>
       </tedi-header-profile>
     </tedi-header-actions>
@@ -959,18 +1025,17 @@ const pageHeader = (profileLabel = "Minu profiil") => `
 `;
 
 /** A page header with the mobile menu toggle, above the navigation. */
-const usageExample = (
-  ariaLabel: string,
-  items: string,
-  profileLabel?: string,
-) => `
-  <div storyTopNavScope>
-    ${pageHeader(profileLabel)}
-    <tedi-top-nav ariaLabel="${ariaLabel}">
-      ${items}
-    </tedi-top-nav>
-  </div>
+const usageExample = (ariaLabel: string, items: string, inputs = "") => `
+  ${pageHeader()}
+  <tedi-top-nav ariaLabel="${ariaLabel}"${inputs ? ` ${inputs}` : ""}>
+    ${items}
+  </tedi-top-nav>
 `;
+
+// The six items of the example need more room than "md" gives them, so its navigation becomes the
+// mobile menu below "lg".
+const responsivenessExample = () =>
+  usageExample("Peamenüü", familyItems(), `mobileBreakpoint="lg"`);
 
 const responsivenessStyles = `
   .story-top-nav-frame-area {
@@ -984,8 +1049,24 @@ const responsivenessStyles = `
     border: var(--tedi-borders-01) solid var(--general-border-primary);
   }
 
-  /* Below the mobile breakpoint: only the mobile page, across the whole screen. */
-  @media (width < 48rem) {
+  /* The desktop page needs the width of the row: the label goes above its example sooner than in the other tables. */
+  @media (width < 75rem) {
+    .story-top-nav-frame-area .story-top-nav-table {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .story-top-nav-frame-area .story-top-nav-table__head {
+      display: none;
+    }
+
+    .story-top-nav-frame-area .story-top-nav-table__cell:nth-child(odd) {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+  }
+
+  /* Below the example's mobile breakpoint: only the mobile page, across the whole screen. */
+  @media (width < 62rem) {
     .story-top-nav-frame-area {
       padding: 0;
     }
@@ -1024,6 +1105,12 @@ export const Responsiveness: Story = {
     // axe cannot reach into the frame; the page in it is the "Responsiveness frame" story, which
     // is checked as a story of its own.
     a11y: { config: { rules: [{ id: "frame-tested", enabled: false }] } },
+    docs: {
+      source: {
+        language: "html",
+        code: formatHtml(responsivenessExample()),
+      },
+    },
   },
   render: (_args, { globals }) => ({
     styles: [tableStyles, responsivenessStyles],
@@ -1034,7 +1121,7 @@ export const Responsiveness: Story = {
           [
             {
               label: "Desktop",
-              content: `<div class="story-top-nav-fill">${usageExample("Peamenüü", familyItems())}</div>`,
+              content: `<div class="story-top-nav-fill">${responsivenessExample()}</div>`,
             },
             {
               label: "Mobile",
@@ -1060,7 +1147,7 @@ export const ResponsivenessFrame: Story = {
   tags: ["!dev", "!autodocs"],
   parameters: { controls: { disable: true } },
   render: () => ({
-    template: usageExample("Peamenüü", familyItems(), "Profiil"),
+    template: responsivenessExample(),
   }),
 };
 
@@ -1074,6 +1161,57 @@ const statesStyles = `
   .story-top-nav-table + .story-top-nav-title {
     margin-top: var(--layout-grid-gutters-24);
   }
+
+  .story-top-nav-table--sizes {
+    grid-template-columns: minmax(8rem, 200px) repeat(2, minmax(max-content, 1fr));
+  }
+
+  /* Narrow screens: the three columns stay, and the table scrolls sideways. */
+  @media (width < 576px) {
+    .story-top-nav-table--sizes {
+      grid-template-columns: repeat(3, max-content);
+    }
+
+    .story-top-nav-table--sizes .story-top-nav-table__head {
+      display: flex;
+    }
+
+    .story-top-nav-table--sizes .story-top-nav-table__cell:nth-child(odd) {
+      padding-bottom: var(--layout-grid-gutters-16);
+      border-bottom: var(--tedi-borders-01) solid var(--general-border-primary);
+    }
+  }
+
+  .story-top-nav-table--sizes .story-top-nav-table__cell:nth-last-child(-n + 3) {
+    border-bottom: 0;
+  }
+`;
+
+/** A states table with a column for each text size; `cell` renders a row at one size. */
+const sizesTable = (
+  rows: { label: string; state?: string; cell: (small: boolean) => string }[],
+) => `
+  <div class="story-top-nav-table story-top-nav-table--sizes">
+    <div class="story-top-nav-table__head">State</div>
+    <div class="story-top-nav-table__head">Default text size</div>
+    <div class="story-top-nav-table__head">Small text size</div>
+    ${rows
+      .map(
+        ({ label, state, cell }) => `
+          <div class="story-top-nav-table__cell">
+            <tedi-tag type="secondary">${label}</tedi-tag>
+          </div>
+          ${[false, true]
+            .map(
+              (small) => `
+                <div class="story-top-nav-table__cell"${state ? ` data-state="${state}"` : ""}>
+                  ${cell(small)}
+                </div>`,
+            )
+            .join("")}`,
+      )
+      .join("")}
+  </div>
 `;
 
 const statesTitle = (title: string) =>
@@ -1083,6 +1221,26 @@ export const States: Story = {
   parameters: {
     layout: "padded",
     controls: { disable: true },
+    // Hover, active and focus come from the browser; only `selected` is set by the consumer.
+    docs: {
+      source: {
+        language: "html",
+        code: showcaseSource([
+          {
+            label: "Selected item",
+            items: `
+              <tedi-top-nav-item href="#" selected>Avaleht</tedi-top-nav-item>
+              <tedi-top-nav-item href="#" iconLeft="home">Töölaud</tedi-top-nav-item>
+              <tedi-top-nav-item iconLeft="home">Perekond${groups([marriage])}</tedi-top-nav-item>
+            `,
+          },
+          {
+            label: "Selected subitem",
+            items: `<tedi-top-nav-item selected>Perekond${groups([marriage], "Abiellumine")}</tedi-top-nav-item>`,
+          },
+        ]),
+      },
+    },
     pseudo: {
       hover: [
         '[data-state="Hover"] .tedi-top-nav__link',
@@ -1102,52 +1260,64 @@ export const States: Story = {
     styles: [tableStyles, statesStyles],
     template: `
       ${statesTitle("Top navigation item")}
-      ${table(
-        "State",
-        STATES.map((state, index) => {
-          const selected = state === "Selected" ? " selected" : "";
-          const nth = index + 1;
-
-          return {
-            label: state,
-            state,
-            content: `
-              <div class="story-top-nav-items">
-                ${bar(`Avaleht ${nth}`, `<tedi-top-nav-item href="#"${selected}>Avaleht</tedi-top-nav-item>`)}
-                ${bar(`Töölaud ${nth}`, `<tedi-top-nav-item href="#" iconLeft="home"${selected}>Töölaud</tedi-top-nav-item>`)}
-                ${bar(`Perekond ${nth}`, `<tedi-top-nav-item iconLeft="home"${selected}>Perekond${groups([marriage])}</tedi-top-nav-item>`)}
-              </div>
-            `,
-          };
-        }),
-      )}
-      ${statesTitle("Top navigation subitem")}
-      ${table(
-        "State",
+      ${sizesTable(
         STATES.map((state, index) => ({
           label: state,
           state,
-          content: panel(
-            bar(
-              `Abielu ${index + 1}`,
-              `<tedi-top-nav-item selected>
-                Perekond
-                <tedi-top-nav-group>
-                  <tedi-top-nav-subitem href="#"${state === "Selected" ? " selected" : ""}>Abiellumine</tedi-top-nav-subitem>
-                </tedi-top-nav-group>
-              </tedi-top-nav-item>`,
+          cell: (small) => {
+            const selected = state === "Selected" ? " selected" : "";
+            // The arrow of an item with a submenu, drawn as the right icon of a link: a real
+            // submenu would open in the selected row and close on a press elsewhere.
+            const arrow =
+              state === "Selected"
+                ? "keyboard_arrow_up"
+                : "keyboard_arrow_down";
+            const name = (item: string) =>
+              `${item} ${index * 2 + (small ? 2 : 1)}`;
+            const size = small ? `textSize="small"` : "";
+
+            return `
+              <div class="story-top-nav-items">
+                ${bar(name("Avaleht"), `<tedi-top-nav-item href="#"${selected}>Avaleht</tedi-top-nav-item>`, size)}
+                ${bar(name("Töölaud"), `<tedi-top-nav-item href="#" iconLeft="home"${selected}>Töölaud</tedi-top-nav-item>`, size)}
+                ${bar(name("Perekond"), `<tedi-top-nav-item href="#" iconLeft="home" iconRight="${arrow}"${selected}>Perekond</tedi-top-nav-item>`, size)}
+              </div>
+            `;
+          },
+        })),
+      )}
+      ${statesTitle("Top navigation subitem")}
+      ${sizesTable(
+        STATES.map((state, index) => ({
+          label: state,
+          state,
+          cell: (small) =>
+            panel(
+              bar(
+                `Abielu ${index * 2 + (small ? 2 : 1)}`,
+                `<tedi-top-nav-item selected>
+                  Perekond
+                  <tedi-top-nav-group>
+                    <tedi-top-nav-subitem href="#"${state === "Selected" ? " selected" : ""}>Abiellumine</tedi-top-nav-subitem>
+                  </tedi-top-nav-group>
+                </tedi-top-nav-item>`,
+                small ? `submenuTextSize="small"` : "",
+              ),
             ),
-          ),
         })),
       )}
       ${statesTitle("Top navigation subgroup")}
-      ${table("State", [
+      ${sizesTable([
         {
           label: "Default",
-          content: openGroup("Abielu", {
-            ...marriage,
-            links: marriage.links.slice(0, 2),
-          }),
+          cell: (small) =>
+            panel(
+              bar(
+                `Abielu ${small ? 12 : 11}`,
+                groupItem(marriage),
+                small ? `submenuTextSize="small"` : "",
+              ),
+            ),
         },
       ])}
     `,
@@ -1158,7 +1328,7 @@ export const States: Story = {
  * A page with a header above the navigation. Below "md" the header's toggle opens the items as
  * the mobile menu.
  */
-const usageStory = (items: string, height = "12rem"): Story => ({
+const usageStory = (items: string, height = "24rem"): Story => ({
   parameters: {
     controls: { disable: true },
     docs: { story: { inline: false, height } },
@@ -1252,18 +1422,16 @@ export const Sticky: Story = {
     props: { rows: Array.from({ length: 80 }, (_, index) => index + 1) },
     styles: [stickyStyles],
     template: `
-      <div storyTopNavScope>
-        <div class="story-top-nav-sticky">
-          ${pageHeader("Profiil")}
-          <tedi-top-nav ariaLabel="Peamenüü">
-            ${familyItems()}
-          </tedi-top-nav>
-        </div>
-        <div class="story-top-nav-content">
-          @for (row of rows; track row) {
-            <p tedi-text>Sisu rida {{ row }}</p>
-          }
-        </div>
+      <div class="story-top-nav-sticky">
+        ${pageHeader()}
+        <tedi-top-nav ariaLabel="Peamenüü">
+          ${familyItems()}
+        </tedi-top-nav>
+      </div>
+      <div class="story-top-nav-content">
+        @for (row of rows; track row) {
+          <p tedi-text>Sisu rida {{ row }}</p>
+        }
       </div>
     `,
   }),

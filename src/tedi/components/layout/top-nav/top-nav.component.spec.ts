@@ -222,6 +222,20 @@ describe("TopNavComponent", () => {
       expect(home.classList).not.toContain("tedi-top-nav__link--selected");
     });
 
+    it("marks a selected button item as the current section, and an open one not", () => {
+      host.familySelected.set(false);
+      fixture.detectChanges();
+      click(familyButton());
+
+      expect(familyButton().getAttribute("aria-expanded")).toBe("true");
+      expect(familyButton().hasAttribute("aria-current")).toBe(false);
+
+      host.familySelected.set(true);
+      fixture.detectChanges();
+
+      expect(familyButton().getAttribute("aria-current")).toBe("true");
+    });
+
     it("renders the icons and slots around the label in order", () => {
       const [home, family, , , education] = links();
 
@@ -555,6 +569,66 @@ describe("TopNavComponent", () => {
 
       expect(event.defaultPrevented).toBe(false);
       expect(document.activeElement).toBe(familyButton());
+    });
+
+    it("closes the content-width submenu when focus leaves its item", () => {
+      host.submenuFit.set("content");
+      click(familyButton());
+
+      const links = queryAll<HTMLElement>(".tedi-top-nav__subitem-link");
+
+      familyButton().focus();
+      links[0].focus();
+      links[links.length - 1].focus();
+      fixture.detectChanges();
+      expect(submenu()).not.toBeNull();
+
+      query<HTMLElement>(".outside")!.focus();
+      fixture.detectChanges();
+      expect(submenu()).toBeNull();
+      expect(familyButton().getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("keeps the content-width submenu in the viewport", () => {
+      let rect = { left: 300, right: 1500 };
+      const rectSpy = jest
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockImplementation(() => rect as DOMRect);
+      const widthSpy = jest
+        .spyOn(document.documentElement, "clientWidth", "get")
+        .mockReturnValue(1280);
+
+      host.submenuFit.set("content");
+      click(familyButton());
+      TestBed.tick();
+
+      const panel = query<HTMLElement>(".tedi-top-nav__submenu--inline")!;
+      const shift = () =>
+        panel.style.getPropertyValue("--_top-nav-submenu-shift");
+
+      expect(panel.style.maxWidth).toBe("1280px");
+      expect(shift()).toBe("220px");
+
+      rect = { left: 100, right: 1500 };
+      window.dispatchEvent(new Event("resize"));
+      expect(shift()).toBe("100px");
+
+      rect = { left: 300, right: 900 };
+      window.dispatchEvent(new Event("resize"));
+      expect(shift()).toBe("0px");
+
+      rectSpy.mockRestore();
+      widthSpy.mockRestore();
+    });
+
+    it("keeps the full-width submenu open when focus leaves it", () => {
+      click(familyButton());
+
+      queryAll<HTMLElement>(".tedi-top-nav__subitem-link")[0].focus();
+      query<HTMLElement>(".outside")!.focus();
+      fixture.detectChanges();
+
+      expect(submenu()).not.toBeNull();
     });
 
     it("stays open on other keys", () => {

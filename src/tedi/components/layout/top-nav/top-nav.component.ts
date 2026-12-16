@@ -1,5 +1,6 @@
 import { DOCUMENT, isPlatformBrowser, NgTemplateOutlet } from "@angular/common";
 import {
+  afterNextRender,
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
@@ -8,6 +9,7 @@ import {
   effect,
   ElementRef,
   inject,
+  Injector,
   input,
   linkedSignal,
   PLATFORM_ID,
@@ -68,6 +70,7 @@ export class TopNavComponent {
   private readonly sidenavService = inject(SideNavService);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   /** Accessible name of the nav landmark. */
   ariaLabel = input.required<string>();
@@ -179,7 +182,54 @@ export class TopNavComponent {
         this.document.removeEventListener("keydown", this.handleKeydown);
       });
     });
+
+    effect((onCleanup) => {
+      if (
+        !this.openItem() ||
+        this.isMobile() ||
+        this.submenuFit() !== "content"
+      ) {
+        return;
+      }
+
+      const view = this.document.defaultView;
+
+      afterNextRender(this.fitInlineSubmenu, { injector: this.injector });
+      view?.addEventListener("resize", this.fitInlineSubmenu);
+      onCleanup(() =>
+        view?.removeEventListener("resize", this.fitInlineSubmenu),
+      );
+    });
   }
+
+  /**
+   * Keeps the content-width submenu in the viewport: no wider than it, and moved left by what
+   * would otherwise run past the right edge.
+   */
+  private readonly fitInlineSubmenu = () => {
+    const panel = this.host.nativeElement.querySelector<HTMLElement>(
+      ".tedi-top-nav__submenu--inline",
+    );
+
+    if (!panel) {
+      return;
+    }
+
+    const viewport = this.document.documentElement.clientWidth;
+
+    panel.style.setProperty("--_top-nav-submenu-shift", "0px");
+    panel.style.maxWidth = `${viewport}px`;
+
+    const { left, right } = panel.getBoundingClientRect();
+    const overflow = right - viewport;
+
+    if (overflow > 0) {
+      panel.style.setProperty(
+        "--_top-nav-submenu-shift",
+        `${Math.min(overflow, left)}px`,
+      );
+    }
+  };
 
   protected isEntryItem(entry: unknown): entry is TopNavItemComponent {
     return entry instanceof TopNavItemComponent;
@@ -343,6 +393,30 @@ export class TopNavComponent {
       !this.host.nativeElement.contains(from)
     ) {
       order.lastInBar.focus();
+    }
+  }
+
+  /**
+   * The content-width submenu lies over the page, so it closes when focus moves on from its item:
+   * left open, it would cover what gets focus next. The full-width one is in the flow and stays.
+   */
+  protected handleFocusOut(event: FocusEvent) {
+    const next = event.relatedTarget;
+
+    if (
+      this.submenuFit() !== "content" ||
+      !this.openItem() ||
+      !(next instanceof Node)
+    ) {
+      return;
+    }
+
+    const item = (event.target as Element).closest(
+      ".tedi-top-nav__item--has-inline-submenu",
+    );
+
+    if (item && !item.contains(next)) {
+      this.closeSubmenu();
     }
   }
 
