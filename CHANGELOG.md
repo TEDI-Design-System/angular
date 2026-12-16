@@ -1,3 +1,10 @@
+# [10.1.0-rc.14](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.13...angular-10.1.0-rc.14) (2026-12-16)
+
+
+### Features
+
+* **accordion:** add backgroundColor input to accordion item header and content [#813](https://github.com/TEDI-Design-System/angular/issues/813) ([#952](https://github.com/TEDI-Design-System/angular/issues/952)) ([5a0d8ec](https://github.com/TEDI-Design-System/angular/commit/5a0d8ec70aacf12e649a9e2e328a84b8e5a8e4e8))
+
 # [10.1.0-rc.13](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.12...angular-10.1.0-rc.13) (2026-12-16)
 
 
