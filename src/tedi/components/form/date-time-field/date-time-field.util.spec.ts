@@ -5,6 +5,7 @@ import {
   emittableValue,
   isDaySelectable,
   isTimeOffered,
+  resolveAvailableTimes,
   shortDateFormatter,
   sameValue,
   SlotPickSource,
@@ -94,6 +95,41 @@ describe("date-time-field util", () => {
       expect(toCalendarValue({ from })).toEqual({ from, to: undefined });
       expect(toCalendarValue(from)).toBe(from);
       expect(toCalendarValue(null)).toBeNull();
+    });
+  });
+
+  describe("resolveAvailableTimes", () => {
+    const day = new Date(2026, 4, 14);
+    const perDay = (d: Date) => [`${d.getDate()}:00`];
+
+    it.each([
+      {
+        name: "no slots when unset",
+        times: undefined,
+        date: day,
+        slots: undefined,
+      },
+      {
+        name: "a static list as is",
+        times: ["09:00", "09:30"],
+        date: day,
+        slots: ["09:00", "09:30"],
+      },
+      { name: "an empty list as no times", times: [], date: day, slots: [] },
+      {
+        name: "a function for the given day",
+        times: perDay,
+        date: day,
+        slots: ["14:00"],
+      },
+    ])("resolves $name", ({ times, date, slots }) => {
+      expect(resolveAvailableTimes(times, date)).toEqual(slots);
+    });
+
+    it("asks a function for today when there is no day", () => {
+      expect(resolveAvailableTimes(perDay, null)).toEqual([
+        `${new Date().getDate()}:00`,
+      ]);
     });
   });
 

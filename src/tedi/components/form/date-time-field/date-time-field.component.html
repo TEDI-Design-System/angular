@@ -209,6 +209,12 @@
   } @else {
     <tedi-time-picker
       #stepTimePicker
+      [attr.role]="singleAvailableTimes() ? 'group' : null"
+      [attr.aria-label]="
+        singleAvailableTimes()
+          ? (timeHeading() ?? ('date-time-field.time-heading' | tediTranslate))
+          : null
+      "
       [value]="singleTime()"
       [variant]="singleAvailableTimes() ? 'slots' : 'scroll'"
       [timeSlots]="singleAvailableTimes() ?? []"
@@ -216,6 +222,7 @@
       [columns]="slotColumnsResolved()"
       [minuteStep]="minuteStep()"
       (pointerdown)="slotPick.set(true)"
+      (click)="handleSingleSlotClick($event)"
       (keydown)="handleSingleSlotKeydown($event)"
       (valueChange)="handleTimeSelect($event)"
     />
@@ -351,6 +358,7 @@
       [columns]="slotColumnsResolved()"
       [minuteStep]="minuteStep()"
       (pointerdown)="slotPick.set(true)"
+      (click)="handleRangeSlotClick(kind, time, $event)"
       (keydown)="handleRangeSlotKeydown(kind, $event)"
       [minTime]="kind === 'to' ? toMinTime() : null"
       (valueChange)="handleRangeSlotSelect(kind, $event)"

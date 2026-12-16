@@ -182,6 +182,13 @@ export class TimeFieldComponent
   readonly minTime = input<string | null>(null);
   /** Latest selectable time (`HH:mm`), applied to the picker and the native input's `max`; a later typed time is reverted on blur. */
   readonly maxTime = input<string | null>(null);
+  // Normalized once, so `9:00` reaches the picker and the native input as `09:00`.
+  protected readonly resolvedMinTime = computed(
+    () => normalizeTime(this.minTime() ?? "") || null,
+  );
+  protected readonly resolvedMaxTime = computed(
+    () => normalizeTime(this.maxTime() ?? "") || null,
+  );
   /** Open the picker in a modal: `true` always, `false` never, breakpoint name → modal below that breakpoint. */
   readonly modal = input<TimeFieldModal>("md");
   /** Make the mobile modal fullscreen: `true` always, `false` never, breakpoint name → fullscreen below that breakpoint. Only applies when the picker actually opens as a modal. */
@@ -376,8 +383,8 @@ export class TimeFieldComponent
   // The native input's `min`/`max` don't stop typing, so a time outside them is
   // kept out of the value and reverted on blur.
   private inBounds(time: string): boolean {
-    const min = normalizeTime(this.minTime() ?? "");
-    const max = normalizeTime(this.maxTime() ?? "");
+    const min = this.resolvedMinTime();
+    const max = this.resolvedMaxTime();
     return (!min || time >= min) && (!max || time <= max);
   }
 
@@ -476,8 +483,8 @@ export class TimeFieldComponent
       columns: this.columns(),
       showSlotIndicator: this.showSlotIndicator(),
       minuteStep: this.minuteStep(),
-      minTime: this.minTime(),
-      maxTime: this.maxTime(),
+      minTime: this.resolvedMinTime(),
+      maxTime: this.resolvedMaxTime(),
     };
 
     const ref = this.modalService.open<string | null, TimePickerModalData>(

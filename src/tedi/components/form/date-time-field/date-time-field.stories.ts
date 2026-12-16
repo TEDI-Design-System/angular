@@ -4,6 +4,7 @@ import {
   argsToTemplate,
   moduleMetadata,
 } from "@storybook/angular";
+import { JsonPipe } from "@angular/common";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { DateTimeFieldComponent } from "./date-time-field.component";
 import { FormFieldComponent } from "../form-field/form-field.component";
@@ -13,6 +14,7 @@ import { RowComponent } from "../../helpers/grid/row/row.component";
 import { ColComponent } from "../../helpers/grid/col/col.component";
 import { TextComponent } from "../../base/text/text.component";
 import { TagComponent } from "../../tags/tag/tag.component";
+import { AlertComponent } from "../../notifications/alert/alert.component";
 import type {
   DateTimeFieldAvailableTimes,
   DateTimeFieldFormatter,
@@ -35,6 +37,7 @@ import type { ModalFullscreen } from "../../overlay/modal/modal.types";
 
 type DateTimeFieldStoryArgs = {
   inputId: string;
+  value: DateTimeFieldValue;
   mode: DateTimeFieldMode;
   layout: BreakpointInput<DateTimeFieldLayout>;
   placeholder: string;
@@ -100,6 +103,7 @@ const FUNCTION_BINDINGS = FUNCTION_INPUTS.map(
   (key) => `[${key}]="${key}"`,
 ).join(" ");
 const NOT_BOUND: (keyof DateTimeFieldStoryArgs)[] = [
+  "value",
   "label",
   "feedback",
   "initialValue",
@@ -149,7 +153,7 @@ const inputs = (
  * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.65.80?node-id=9938-87564&m=dev" target="_blank">Figma ↗</a><br />
  * <a href="https://www.tedi.ee/1ee8444b7/p/78211a-date-and-time-picker" target="_blank">Zeroheight ↗</a>
  *
- * Like DateField it owns no label: compose it with `tedi-form-field` and `tedi-label`.
+ * It owns no label: compose it with `tedi-form-field` and `tedi-label`.
  */
 export default {
   title: "TEDI-Ready/Components/Form/DateTimeField",
@@ -164,6 +168,8 @@ export default {
         ColComponent,
         TextComponent,
         TagComponent,
+        AlertComponent,
+        JsonPipe,
         ReactiveFormsModule,
       ],
     }),
@@ -208,6 +214,12 @@ export default {
       control: "text",
       table: inputs("string"),
     },
+    value: {
+      description:
+        "A `Date` in `single` mode; in `range`, `{ from, to }` with `to` `null` until the end has a time.",
+      control: false,
+      table: inputs("DateTimeFieldValue", "null"),
+    },
     mode: {
       description: "Picks one date and time, or a `{ from, to }` pair.",
       control: "radio",
@@ -218,7 +230,10 @@ export default {
       description:
         "`side-by-side` shows the calendar and time together; `multi-step` picks the date first.",
       control: "object",
-      table: inputs("BreakpointInput<DateTimeFieldLayout>", "side-by-side"),
+      table: inputs(
+        "BreakpointInput<DateTimeFieldLayout>",
+        '{ xs: "side-by-side" }',
+      ),
     },
     placeholder: {
       description: "Placeholder shown while the input is empty.",
@@ -662,11 +677,52 @@ export const Native: Story = {
   },
 };
 
-/** The picker opens in a modal instead of a popover. */
 export const Modal: Story = {
   args: {
     inputId: "date-time-modal",
     label: "Kuupäev",
     modal: true,
+  },
+};
+
+export const WithReactiveForms: Story = {
+  parameters: { chromatic: { disableSnapshot: true } },
+  render: () => {
+    const single = new FormControl<DateTimeFieldValue>(
+      new Date(2026, 11, 15, 10, 0),
+    );
+    const range = new FormControl<DateTimeFieldValue>(null);
+
+    return {
+      props: { single, range },
+      template: `
+        <tedi-row cols="1" [gap]="3">
+          <tedi-col>
+            <tedi-row cols="1" [md]="{ cols: 2 }" [gap]="3">
+              <tedi-col>
+                <tedi-form-field>
+                  <label tedi-label for="reactive-date-time">Vastuvõtu aeg</label>
+                  <tedi-date-time-field inputId="reactive-date-time" [formControl]="single" />
+                </tedi-form-field>
+              </tedi-col>
+              <tedi-col>
+                <tedi-form-field>
+                  <label tedi-label for="reactive-date-time-range">Puhkuse periood</label>
+                  <tedi-date-time-field inputId="reactive-date-time-range" mode="range" [formControl]="range" />
+                </tedi-form-field>
+              </tedi-col>
+            </tedi-row>
+          </tedi-col>
+          <tedi-col>
+            <tedi-alert type="info" [showClose]="false">
+              <pre tedi-text modifiers="small">{{ {
+  single: { value: single.value, touched: single.touched, dirty: single.dirty },
+  range: { value: range.value, touched: range.touched, dirty: range.dirty }
+} | json }}</pre>
+            </tedi-alert>
+          </tedi-col>
+        </tedi-row>
+      `,
+    };
   },
 };

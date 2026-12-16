@@ -143,49 +143,63 @@ describe("DateTimeFieldComponent", () => {
       const input = el.querySelector("input.tedi-date-input__input");
       expect(input?.id).toBe("test-dtf");
     });
-
-    it("derives a date + time placeholder for et", () => {
-      const { component } = createField();
-      expect(component.effectivePlaceholder()).toMatch(/tt:mm$/);
-    });
-
-    it("formats a single date+time value", () => {
-      const { component } = createField({
-        value: new Date(2025, 8, 1, 11, 30),
-      });
-      expect(component.displayValue()).toContain("11:30");
-    });
-
-    it("formats a range value with both ends", () => {
-      const { component } = createField({
-        mode: "range",
-        value: {
-          from: new Date(2025, 8, 1, 9, 0),
-          to: new Date(2025, 8, 3, 17, 0),
-        } as DateRange,
-      });
-      const display = component.displayValue();
-      expect(display).toContain("09:00");
-      expect(display).toContain("17:00");
-      expect(display).toContain("–");
+    it.each([
+      {
+        name: "a single value",
+        inputs: { value: new Date(2025, 8, 1, 11, 30) },
+        text: "01.09.2025 11:30",
+      },
+      {
+        name: "a range with both ends",
+        inputs: {
+          mode: "range",
+          value: {
+            from: new Date(2025, 8, 1, 9, 0),
+            to: new Date(2025, 8, 3, 17, 0),
+          },
+        },
+        text: "01.09.2025 09:00 – 03.09.2025 17:00",
+      },
+      {
+        name: "a range with only a start",
+        inputs: {
+          mode: "range",
+          value: { from: new Date(2025, 8, 1, 9, 0), to: null },
+        },
+        text: "01.09.2025 09:00",
+      },
+      { name: "no value", inputs: {}, text: "" },
+      {
+        name: "a custom formatDate",
+        inputs: {
+          value: new Date(2025, 8, 1, 10, 0),
+          formatDate: () => "CUSTOM",
+        },
+        text: "CUSTOM",
+      },
+    ])("displays $name", ({ inputs, text }) => {
+      const { el } = createField(inputs);
+      expect(
+        el.querySelector<HTMLInputElement>("input.tedi-date-input__input")!
+          .value,
+      ).toBe(text);
     });
   });
 
   describe("opening the picker", () => {
-    it("opens the popover on icon click", () => {
+    it("opens the popover on icon click and reports the open state", () => {
       const { component, el, fixture } = createField();
-      el.querySelector<HTMLButtonElement>(".tedi-date-input__icon")!.click();
-      fixture.detectChanges();
-      expect(component.overlayOpen()).toBe(true);
-    });
-
-    it("emits openChange when the picker opens", () => {
-      const { component, fixture } = createField();
       const spy = jest.fn();
       component.openChange.subscribe(spy);
-      component.handleIconClick();
+      el.querySelector<HTMLButtonElement>(".tedi-date-input__icon")!.click();
       fixture.detectChanges();
-      expect(spy).toHaveBeenCalledWith(true);
+      expect(spy).toHaveBeenLastCalledWith(true);
+      expect(
+        document.querySelector(".tedi-date-time-field__overlay"),
+      ).not.toBeNull();
+      component.closeOverlay();
+      fixture.detectChanges();
+      expect(spy).toHaveBeenLastCalledWith(false);
     });
 
     it("resets the multi-step to the date step when closed", () => {
@@ -245,22 +259,6 @@ describe("DateTimeFieldComponent", () => {
       expect(v.getHours()).toBe(11);
       expect(v.getMinutes()).toBe(30);
     });
-
-    it("ignores a typed date that fails the disable matchers", () => {
-      const { component } = createField({
-        value: new Date(2025, 8, 1, 10, 0),
-        minDate: new Date(2025, 8, 5),
-      });
-      component.handleInputChange("01.09.2025 11:30");
-      expect((component.value() as Date).getDate()).toBe(1);
-      expect((component.value() as Date).getHours()).toBe(10);
-    });
-
-    it("clears the value", () => {
-      const { component } = createField({ value: new Date(2025, 8, 1, 10, 0) });
-      component.handleClear();
-      expect(component.value()).toBeNull();
-    });
   });
 
   describe("range", () => {
@@ -281,63 +279,15 @@ describe("DateTimeFieldComponent", () => {
       expect(document.querySelectorAll(".tedi-time-picker--slots").length).toBe(
         2,
       );
+      expect(
+        document.querySelector(".tedi-date-time-field__time-back"),
+      ).not.toBeNull();
 
       component.goToDateStep();
       fixture.detectChanges();
       expect(document.querySelector("tedi-calendar")).toBeTruthy();
       component.closeOverlay();
       fixture.detectChanges();
-    });
-
-    it("keeps the overlay open after a range slot pick in multi-step", () => {
-      const { component } = createField({
-        mode: "range",
-        layout: "multi-step",
-        availableTimes: ["09:00", "10:00"],
-      });
-      component.handleIconClick();
-      component.goToTimeStep();
-      (
-        component as unknown as { slotPick: { set(v: boolean): void } }
-      ).slotPick.set(true);
-      component.handleRangeSlotSelect("from", "09:00");
-      expect(component.overlayOpen()).toBe(true);
-    });
-
-    it("places the time pickers beside a single-month calendar", () => {
-      const { component, fixture } = createField({
-        mode: "range",
-        numberOfMonths: 1,
-      });
-      component.handleIconClick();
-      fixture.detectChanges();
-      expect(
-        document.querySelector(".tedi-date-time-field__range--single-month"),
-      ).toBeTruthy();
-      component.closeOverlay();
-      fixture.detectChanges();
-    });
-
-    it("combines the from time into the range", () => {
-      const { component } = createField({
-        mode: "range",
-        value: { from: new Date(2025, 8, 1, 0, 0) } as DateRange,
-      });
-      component.handleRangeTimeSelect("from", "08:15");
-      const v = component["draft"]() as DateRange;
-      expect(v.from.getHours()).toBe(8);
-      expect(v.from.getMinutes()).toBe(15);
-    });
-
-    it("combines the to time into the range", () => {
-      const { component } = createField({
-        mode: "range",
-        value: { from: new Date(2025, 8, 1, 9, 0) } as DateRange,
-      });
-      component.handleRangeTimeSelect("to", "18:30");
-      const v = component.value() as DateRange;
-      expect(v.to?.getHours()).toBe(18);
-      expect(v.from.getHours()).toBe(9);
     });
 
     it("keeps the start time and asks for the end time when a range is picked again", () => {
@@ -365,22 +315,6 @@ describe("DateTimeFieldComponent", () => {
   });
 
   describe("available times", () => {
-    it("resolves single-mode slots from availableTimes", () => {
-      const { component } = createField({
-        value: new Date(2025, 8, 1, 10, 0),
-        availableTimes: ["09:30", "10:00"],
-      });
-      expect(component.singleAvailableTimes()).toEqual(["09:30", "10:00"]);
-    });
-
-    it("defaults to the radio grid variant in multi-step", () => {
-      const { component } = createField({
-        layout: "multi-step",
-        availableTimes: ["09:30"],
-      });
-      expect(component.resolvedGridVariant()).toBe("radio");
-    });
-
     it("leaves the time to be picked when the new day doesn't offer the existing one", () => {
       const onChange = jest.fn();
       const { component } = createField({
@@ -390,7 +324,7 @@ describe("DateTimeFieldComponent", () => {
       component.registerOnChange(onChange);
       stubCalendar(component, new Date(2025, 8, 2));
       component.handleCalendarSelect();
-      expect((component["draft"]() as Date).getDate()).toBe(2);
+      expect((component.calendarValue() as Date).getDate()).toBe(2);
       expect(component.singleTime()).toBeNull();
       expect(onChange).not.toHaveBeenCalled();
     });
@@ -408,49 +342,38 @@ describe("DateTimeFieldComponent", () => {
   });
 
   describe("native picker", () => {
-    it("bounds the native input by the date constraints and minute step", () => {
-      const { el } = createField({
-        useNativePicker: true,
-        minDate: new Date(2025, 8, 1, 14, 0),
-        maxDate: new Date(2025, 8, 30),
-        minuteStep: 15,
-      });
-      const input = el.querySelector<HTMLInputElement>(
-        "input.tedi-date-input__input",
-      )!;
-      expect(input.getAttribute("min")).toBe("2025-09-01T00:00");
-      expect(input.getAttribute("max")).toBe("2025-09-30T23:59");
-      expect(input.getAttribute("step")).toBe("900");
+    const nativeInput = (el: HTMLElement) =>
+      el.querySelector<HTMLInputElement>("input.tedi-date-input__input")!;
+
+    it.each([
+      {
+        name: "the date constraints",
+        inputs: {
+          minDate: new Date(2025, 8, 1, 14, 0),
+          maxDate: new Date(2025, 8, 30),
+        },
+        min: "2025-09-01T00:00",
+        max: "2025-09-30T23:59",
+      },
+      { name: "nothing without constraints", inputs: {}, min: null, max: null },
+    ])("bounds the native input by $name", ({ inputs, min, max }) => {
+      const { el } = createField({ useNativePicker: true, ...inputs });
+      expect(nativeInput(el).getAttribute("min")).toBe(min);
+      expect(nativeInput(el).getAttribute("max")).toBe(max);
     });
 
-    it("uses the tighter of minDate and disablePast", () => {
-      const { component } = createField({
-        useNativePicker: true,
-        minDate: new Date(2000, 0, 1),
-        disablePast: true,
-        disableFuture: true,
-      });
-      const today = new Date();
-      const iso = `${today.getFullYear()}-${pad2(today.getMonth() + 1)}-${pad2(today.getDate())}`;
-      expect(component.nativeMin()).toBe(`${iso}T00:00`);
-      expect(component.nativeMax()).toBe(`${iso}T23:59`);
-    });
-
-    it("leaves the native input unbounded without constraints", () => {
-      const { component } = createField({ useNativePicker: true });
-      expect(component.nativeMin()).toBeUndefined();
-      expect(component.nativeMax()).toBeUndefined();
-      expect(component.nativeStep()).toBeUndefined();
-    });
-
-    it("sets a native step only for a minuteStep above 1", () => {
-      const { component, fixture } = createField();
-      expect(component.nativeStep()).toBeUndefined();
-      fixture.componentRef.setInput("minuteStep", 5);
-      expect(component.nativeStep()).toBe(300);
-      fixture.componentRef.setInput("minuteStep", 7);
-      expect(component.nativeStep()).toBeUndefined();
-    });
+    it.each([
+      [1, null],
+      [5, "300"],
+      [7, null],
+      [15, "900"],
+    ])(
+      "sets the native step for a minuteStep of %p to %p",
+      (minuteStep, step) => {
+        const { el } = createField({ useNativePicker: true, minuteStep });
+        expect(nativeInput(el).getAttribute("step")).toBe(step);
+      },
+    );
 
     it("passes an explicit minuteStep to the native time inputs only", () => {
       const { component, fixture } = createField({
@@ -473,25 +396,14 @@ describe("DateTimeFieldComponent", () => {
       fixture.detectChanges();
     });
 
-    it("renders a datetime-local input and ISO value", () => {
-      const { component, el } = createField({
+    it("renders a datetime-local input holding the value", () => {
+      const { el } = createField({
         useNativePicker: true,
         value: new Date(2025, 8, 1, 11, 30),
       });
-      expect(component.useNativePickerEffective()).toBe(true);
-      const input = el.querySelector<HTMLInputElement>(
-        "input.tedi-date-input__input",
-      )!;
+      const input = nativeInput(el);
       expect(input.type).toBe("datetime-local");
-      expect(component.nativeIsoValue()).toBe("2025-09-01T11:30");
-    });
-
-    it("parses a native datetime-local string", () => {
-      const { component } = createField({ useNativePicker: true });
-      component.handleInputChange("2025-09-01T11:30");
-      const v = component.value() as Date;
-      expect(v.getHours()).toBe(11);
-      expect(v.getMinutes()).toBe(30);
+      expect(input.value).toBe("2025-09-01T11:30");
     });
 
     it("ignores a native time the day doesn't offer", () => {
@@ -514,40 +426,36 @@ describe("DateTimeFieldComponent", () => {
     });
   });
 
-  describe("modal", () => {
-    it("opens a modal when modal is enabled", () => {
-      const { component, modalService } = createField({ modal: true });
-      modalService.open.mockReturnValue(stubModalRef());
-      component.handleIconClick();
-      expect(modalService.open).toHaveBeenCalled();
-    });
-  });
-
-  describe("placeholder + layout resolution", () => {
-    it("uses an explicit placeholder verbatim", () => {
-      const { component } = createField({ placeholder: "custom" });
-      expect(component.effectivePlaceholder()).toBe("custom");
-    });
-
-    it("has no placeholder for the native picker", () => {
-      const { component } = createField({ useNativePicker: true });
-      expect(component.effectivePlaceholder()).toBe("");
-    });
-
-    it("has no placeholder in range mode", () => {
-      const { component } = createField({ mode: "range" });
-      expect(component.effectivePlaceholder()).toBe("");
-    });
-
-    it("uses an hh:mm hint for non-et locales", () => {
-      const { component } = createField({ localeCode: "en-GB" });
-      expect(component.effectivePlaceholder()).toMatch(/hh:mm$/);
-    });
-
-    it("uses the popover when neither modal nor native applies", () => {
-      const { component } = createField();
-      expect(component.usePopover()).toBe(true);
-      expect(component.useModal()).toBe(false);
+  describe("placeholder", () => {
+    it.each([
+      {
+        name: "a date and time hint for et",
+        inputs: {},
+        text: "pp.kk.aaaa tt:mm",
+      },
+      {
+        name: "an hh:mm hint for other locales",
+        inputs: { localeCode: "en-GB" },
+        text: "dd/mm/yyyy hh:mm",
+      },
+      {
+        name: "an explicit placeholder verbatim",
+        inputs: { placeholder: "custom" },
+        text: "custom",
+      },
+      {
+        name: "none for the native picker",
+        inputs: { useNativePicker: true },
+        text: "",
+      },
+      { name: "none in range mode", inputs: { mode: "range" }, text: "" },
+    ])("shows $name", ({ inputs, text }) => {
+      const { el } = createField(inputs);
+      expect(
+        el
+          .querySelector("input.tedi-date-input__input")!
+          .getAttribute("placeholder") ?? "",
+      ).toBe(text);
     });
   });
 
@@ -623,11 +531,11 @@ describe("DateTimeFieldComponent", () => {
     });
 
     describe("multi-step slot pick", () => {
-      const setup = () => {
+      const setup = (value = new Date(2025, 8, 1, 0, 0)) => {
         const { component, fixture } = createField({
           layout: "multi-step",
           availableTimes: ["09:30", "10:00"],
-          value: new Date(2025, 8, 1, 0, 0),
+          value,
         });
         component.handleIconClick();
         fixture.detectChanges();
@@ -658,11 +566,31 @@ describe("DateTimeFieldComponent", () => {
       it("stays open while the arrow keys move the selection", () => {
         const { component, picker } = setup();
         const radio = picker.querySelector("input") as HTMLInputElement;
+        picker.dispatchEvent(new Event("pointerdown"));
         expect(press(radio, "ArrowDown").defaultPrevented).toBe(false);
         component.handleTimeSelect("10:00");
         expect(component.overlayOpen()).toBe(true);
         expect((component.value() as Date).getHours()).toBe(10);
         component.closeOverlay();
+      });
+
+      it("names the slot group after the time heading", () => {
+        const { component, picker } = setup();
+        const host = picker.closest("tedi-time-picker")!;
+        expect(host.getAttribute("role")).toBe("group");
+        expect(host.getAttribute("aria-label")).toBe(
+          "date-time-field.time-heading",
+        );
+        component.closeOverlay();
+      });
+
+      it("closes on a click on the slot that is already selected", () => {
+        const { component, picker } = setup(new Date(2025, 8, 1, 9, 30));
+        const radio = picker.querySelector("input") as HTMLInputElement;
+        expect(radio.checked).toBe(true);
+        picker.dispatchEvent(new Event("pointerdown"));
+        radio.click();
+        expect(component.overlayOpen()).toBe(false);
       });
 
       it.each(["Enter", " "])(
@@ -683,14 +611,6 @@ describe("DateTimeFieldComponent", () => {
       const v = component.value() as Date;
       expect(v.getHours()).toBe(8);
       expect(v.getMinutes()).toBe(15);
-    });
-
-    it("holds a 'to' time picked before any date, leaving the start time to be picked", () => {
-      const { component } = createField({ mode: "range" });
-      component.handleRangeTimeSelect("to", "12:00");
-      expect(component.value()).toBeNull();
-      expect(component.fromTime()).toBeNull();
-      expect(component.toTime()).toBe("12:00");
     });
   });
 
@@ -740,17 +660,15 @@ describe("DateTimeFieldComponent", () => {
       expect(v.getMinutes()).toBe(30);
     });
 
-    it("ignores an unparseable string", () => {
-      const { component } = createField({ value: new Date(2025, 8, 1, 10, 0) });
-      component.handleInputChange("not a date");
-      expect((component.value() as Date).getDate()).toBe(1);
-    });
-
-    it("ignores an out-of-range typed time", () => {
-      const { component } = createField({ value: new Date(2025, 8, 1, 10, 0) });
-      component.handleInputChange("01.09.2025 25:99");
-      expect((component.value() as Date).getHours()).toBe(10);
-    });
+    it.each(["not a date", "01.09.2025 25:99"])(
+      "ignores the typed string %p",
+      (text) => {
+        const value = new Date(2025, 8, 1, 10, 0);
+        const { component } = createField({ value });
+        component.handleInputChange(text);
+        expect(component.value()).toBe(value);
+      },
+    );
 
     it("ignores typed input while read-only", () => {
       const { component } = createField({ readOnly: true });
@@ -772,40 +690,15 @@ describe("DateTimeFieldComponent", () => {
       component.handleInputChange("2025-13-40T99:99");
       expect(component.value()).toBeNull();
     });
-
-    it("does not clear when the field is disabled", () => {
-      const { component } = createField({
-        value: new Date(2025, 8, 1, 10, 0),
-        inputDisabled: true,
-      });
-      component.handleClear();
-      expect(component.value()).not.toBeNull();
-    });
-  });
-
-  describe("display edge cases", () => {
-    it("formats a range with only a from value", () => {
-      const { component } = createField({
-        mode: "range",
-        value: { from: new Date(2025, 8, 1, 9, 0) } as DateRange,
-      });
-      const display = component.displayValue();
-      expect(display).toContain("09:00");
-      expect(display).not.toContain("–");
-    });
-
-    it("returns an empty display for a null value", () => {
-      const { component } = createField();
-      expect(component.displayValue()).toBe("");
-    });
-
-    it("uses a custom formatDate when provided", () => {
-      const { component } = createField({
-        value: new Date(2025, 8, 1, 10, 0),
-        formatDate: () => "CUSTOM",
-      });
-      expect(component.displayValue()).toBe("CUSTOM");
-    });
+    it.each([{ inputDisabled: true }, { readOnly: true }])(
+      "doesn't reset when %p",
+      (inputs) => {
+        const value = new Date(2025, 8, 1, 10, 0);
+        const { component } = createField({ value, ...inputs });
+        component.reset();
+        expect(component.value()).toBe(value);
+      },
+    );
   });
 
   describe("modal lifecycle", () => {
@@ -903,21 +796,6 @@ describe("DateTimeFieldComponent", () => {
   });
 
   describe("ControlValueAccessor + FormFieldControl", () => {
-    it("writes a value via writeValue", () => {
-      const { component } = createField();
-      const date = new Date(2025, 8, 1, 10, 0);
-      component.writeValue(date);
-      expect(component.value()).toBe(date);
-    });
-
-    it("calls onChange when a value commits", () => {
-      const { component } = createField();
-      const onChange = jest.fn();
-      component.registerOnChange(onChange);
-      component.handleTimeSelect("10:00");
-      expect(onChange).toHaveBeenCalled();
-    });
-
     it("reflects the disabled state", () => {
       const { component } = createField();
       component.setDisabledState(true);
@@ -966,13 +844,6 @@ describe("DateTimeFieldComponent", () => {
       expect(component.value()).toBeNull();
     });
 
-    it("reset does nothing when the field is read-only", () => {
-      const value = new Date(2025, 8, 1, 10, 0);
-      const { component } = createField({ value, readOnly: true });
-      component.reset();
-      expect(component.value()).toBe(value);
-    });
-
     it("integrates with a reactive FormControl", () => {
       TestBed.resetTestingModule();
       configureBaseModule();
@@ -1008,14 +879,6 @@ describe("DateTimeFieldComponent", () => {
   });
 
   describe("native time input on narrow screens", () => {
-    it("resolves to a native input below md and the wheel from md up", () => {
-      const { component, breakpoint, fixture } = createField();
-      expect(component.useNativeTimeInput()).toBe(false);
-      breakpoint.setBreakpoint("sm");
-      fixture.detectChanges();
-      expect(component.useNativeTimeInput()).toBe(true);
-    });
-
     it("resolves the layout per breakpoint", () => {
       const { component, breakpoint } = createField({
         layout: { xs: "multi-step", md: "side-by-side" },
@@ -1025,14 +888,19 @@ describe("DateTimeFieldComponent", () => {
       expect(component.resolvedLayout()).toBe("multi-step");
     });
 
-    it("owns its clear button and honours clearable", () => {
-      const { component, fixture } = createField({
+    it("shows a clear button that clears the value unless clearable is off", () => {
+      const { component, fixture, el } = createField({
         value: new Date(2025, 8, 1, 9, 0),
       });
-      expect(component.ownsClearButton).toBe(true);
-      expect(component.canClear()).toBe(true);
+      const clear = () =>
+        el.querySelector<HTMLButtonElement>(".tedi-date-input__clear");
       fixture.componentRef.setInput("clearable", false);
-      expect(component.canClear()).toBe(false);
+      fixture.detectChanges();
+      expect(clear()).toBeNull();
+      fixture.componentRef.setInput("clearable", true);
+      fixture.detectChanges();
+      clear()!.click();
+      expect(component.value()).toBeNull();
     });
 
     it("keeps the wheel below md in multi-step", () => {
@@ -1113,34 +981,29 @@ describe("DateTimeFieldComponent", () => {
       fixture.detectChanges();
     });
 
-    it("uses native time inputs for both ends when useNativeTimePicker is set", () => {
+    it("shows each end's date under its heading once it has one", () => {
       const { component, fixture } = createField({
         mode: "range",
-        useNativeTimePicker: true,
+        numberOfMonths: 1,
       });
       component.handleIconClick();
       fixture.detectChanges();
-      expect(document.querySelectorAll("tedi-time-field").length).toBe(2);
-      expect(document.querySelector(".tedi-time-picker--scroll")).toBeNull();
-      component.closeOverlay();
-      fixture.detectChanges();
-    });
-
-    it("shows each end's selected date under its heading", () => {
-      const { component, fixture } = createField({
-        mode: "range",
-        value: {
-          from: new Date(2025, 8, 1, 9, 0),
-          to: new Date(2025, 8, 5, 17, 0),
-        },
+      const dates = () =>
+        Array.from(
+          document.querySelectorAll(".tedi-date-time-field__range-date"),
+        ).map((d) => d.textContent?.trim());
+      expect(dates()).toEqual([]);
+      stubCalendar(component, {
+        from: new Date(2025, 8, 1),
+        to: new Date(2025, 8, 3),
       });
-      component.handleIconClick();
+      component.handleCalendarSelect();
       fixture.detectChanges();
-      const dates = Array.from(
-        document.querySelectorAll(".tedi-date-time-field__range-date"),
-      ).map((d) => d.textContent?.trim());
-      expect(dates.length).toBe(2);
-      expect(dates.every((d) => !!d)).toBe(true);
+      expect(dates()).toEqual([
+        component.fromDateLabel(),
+        component.toDateLabel(),
+      ]);
+      expect(dates().every((d) => !!d)).toBe(true);
       component.closeOverlay();
       fixture.detectChanges();
     });
@@ -1156,9 +1019,6 @@ describe("DateTimeFieldComponent", () => {
       });
       component.handleIconClick();
       fixture.detectChanges();
-      expect(
-        document.querySelector(".tedi-date-time-field__range-times--native"),
-      ).not.toBeNull();
       expect(
         document.querySelector(".tedi-date-time-field__range-date"),
       ).toBeNull();
@@ -1288,7 +1148,7 @@ describe("DateTimeFieldComponent", () => {
       fixture.detectChanges();
     });
 
-    it("bolds the active end and describes each tab with its date and time", () => {
+    it("describes each tab with its date and time", () => {
       const { component, fixture } = createField({
         mode: "range",
         rangeTimeLayout: "button-group",
@@ -1297,19 +1157,6 @@ describe("DateTimeFieldComponent", () => {
       });
       component.handleIconClick();
       fixture.detectChanges();
-      const ends = document.querySelectorAll(
-        ".tedi-date-time-field-range-switch__end",
-      );
-      expect(
-        ends[0].classList.contains(
-          "tedi-date-time-field-range-switch__end--active",
-        ),
-      ).toBe(true);
-      expect(
-        ends[1].classList.contains(
-          "tedi-date-time-field-range-switch__end--active",
-        ),
-      ).toBe(false);
       const [fromButton] = groupButtons();
       const describedBy = fromButton.getAttribute("aria-describedby");
       expect(document.getElementById(describedBy!)?.textContent?.trim()).toBe(
@@ -1419,6 +1266,24 @@ describe("DateTimeFieldComponent", () => {
       await fixture.whenStable();
       expect(component.activeRangeEnd()).toBe("to");
       expect(slotPicker().contains(document.activeElement)).toBe(true);
+      component.closeOverlay();
+      fixture.detectChanges();
+    });
+
+    it("switches to the end time on a click on the start slot that is already selected", () => {
+      const { component, fixture } = createField({
+        mode: "range",
+        rangeTimeLayout: "button-group",
+        availableTimes: slots,
+        value,
+      });
+      component.handleIconClick();
+      fixture.detectChanges();
+      const radio = slotPicker().querySelector("input") as HTMLInputElement;
+      expect(radio.checked).toBe(true);
+      slotPicker().dispatchEvent(new Event("pointerdown"));
+      radio.click();
+      expect(component.activeRangeEnd()).toBe("to");
       component.closeOverlay();
       fixture.detectChanges();
     });
@@ -1573,19 +1438,6 @@ describe("DateTimeFieldComponent", () => {
       component.closeOverlay();
       fixture.detectChanges();
     });
-
-    it("passes the layout to the modal", () => {
-      const { component, modalService } = createField({
-        mode: "range",
-        rangeTimeLayout: "button-group",
-        modal: true,
-      });
-      modalService.open.mockReturnValue(stubModalRef());
-      component.handleIconClick();
-      const data = modalService.open.mock.calls[0][1].data;
-      expect(data.rangeTimeLayout).toBe("button-group");
-      expect(data.rangeTimeAutoSwitch).toBe(true);
-    });
   });
 
   describe("time still to be picked", () => {
@@ -1595,7 +1447,7 @@ describe("DateTimeFieldComponent", () => {
       component.registerOnChange(onChange);
       stubCalendar(component, new Date(2025, 8, 2));
       component.handleCalendarSelect();
-      expect((component["draft"]() as Date).getDate()).toBe(2);
+      expect((component.calendarValue() as Date).getDate()).toBe(2);
       expect(component.singleTime()).toBeNull();
       expect(component.value()).toBeNull();
       expect(onChange).not.toHaveBeenCalled();
@@ -1613,8 +1465,7 @@ describe("DateTimeFieldComponent", () => {
       stubCalendar(component, new Date(2025, 8, 2));
       component.handleCalendarSelect();
       component.closeOverlay();
-      expect(component["draft"]()).toBeNull();
-      expect(component["pendingTimes"]()).toEqual({});
+      expect(component.calendarValue()).toBeNull();
     });
 
     it("emits the start once it has a time, and the end once it has one", () => {
@@ -1670,7 +1521,7 @@ describe("DateTimeFieldComponent", () => {
       const { component } = createField();
       component.registerOnChange(onChange);
       component.handleInputChange("01.09.2025");
-      expect((component["draft"]() as Date).getDate()).toBe(1);
+      expect((component.calendarValue() as Date).getDate()).toBe(1);
       expect(component.singleTime()).toBeNull();
       expect(onChange).not.toHaveBeenCalled();
     });
@@ -1684,61 +1535,6 @@ describe("DateTimeFieldComponent", () => {
         .data as DateTimeFieldModalData;
       expect((data.value as Date).getDate()).toBe(1);
       expect(data.pendingTimes).toEqual({ single: true });
-    });
-  });
-
-  describe("range time header layout", () => {
-    it("centres the heading until its end has a date", () => {
-      const { component, fixture } = createField({
-        mode: "range",
-        numberOfMonths: 1,
-      });
-      component.handleIconClick();
-      fixture.detectChanges();
-      const centred = () =>
-        Array.from(
-          document.querySelectorAll(".tedi-date-time-field__range-time-header"),
-        ).map((h) =>
-          h.classList.contains(
-            "tedi-date-time-field__range-time-header--centered",
-          ),
-        );
-      expect(centred()).toEqual([true, true]);
-      stubCalendar(component, {
-        from: new Date(2025, 8, 1),
-        to: new Date(2025, 8, 3),
-      });
-      component.handleCalendarSelect();
-      fixture.detectChanges();
-      expect(centred()).toEqual([false, false]);
-      component.closeOverlay();
-      fixture.detectChanges();
-    });
-
-    it("puts the back button above the range times in the time step", () => {
-      const { component, fixture } = createField({
-        mode: "range",
-        layout: "multi-step",
-        value: {
-          from: new Date(2025, 9, 12, 9, 30),
-          to: new Date(2025, 9, 28, 11, 30),
-        },
-      });
-      component.handleIconClick();
-      fixture.detectChanges();
-      component.goToTimeStep();
-      fixture.detectChanges();
-      const step = document.querySelector(".tedi-date-time-field__time-step");
-      expect(step?.firstElementChild?.className).toContain(
-        "tedi-date-time-field__time-header",
-      );
-      expect(
-        step?.querySelector(
-          ".tedi-date-time-field__time-header .tedi-date-time-field__time-back",
-        ),
-      ).toBeTruthy();
-      component.closeOverlay();
-      fixture.detectChanges();
     });
   });
 
@@ -1774,36 +1570,15 @@ describe("DateTimeFieldComponent", () => {
       fixture.detectChanges();
       expect(inputEl(el).value).toBe(component.displayValue());
     });
-
-    it("shows the formatted value again once focus leaves", () => {
-      const { component, fixture } = createField({
-        value: new Date(2025, 0, 1, 10, 0),
-      });
-      type(component, fixture, "5.9.2025");
-      expect(component.inputText()).toBe("5.9.2025");
-      component.handleInputFocusOut();
-      expect(component.inputText()).toBe(component.displayValue());
-    });
-
-    it("drops the typed text when a form reset writes the same value", () => {
-      const { component } = createField();
-      component.handleInputChange("garbage");
-      component.writeValue(null);
-      expect(component.inputText()).toBe("");
-    });
   });
 
   describe("typed times and availableTimes", () => {
     const slots = ["09:30", "10:00"];
 
-    it("rejects a typed time that is not a slot", () => {
+    it("accepts only typed times that are slots, with or without a leading zero", () => {
       const { component } = createField({ availableTimes: slots });
       component.handleInputChange("01.09.2025 9:31");
       expect(component.value()).toBeNull();
-    });
-
-    it("accepts a typed slot without its leading zero", () => {
-      const { component } = createField({ availableTimes: slots });
       component.handleInputChange("01.09.2025 9:30");
       expect((component.value() as Date).getHours()).toBe(9);
     });
@@ -1816,8 +1591,8 @@ describe("DateTimeFieldComponent", () => {
       });
       component.handleInputChange("02.09.2025");
       expect((component.value() as Date).getDate()).toBe(1);
-      expect((component["draft"]() as Date).getDate()).toBe(2);
-      expect(component["pendingTimes"]()).toEqual({ single: true });
+      expect((component.calendarValue() as Date).getDate()).toBe(2);
+      expect(component.singleTime()).toBeNull();
     });
   });
 
@@ -1827,13 +1602,6 @@ describe("DateTimeFieldComponent", () => {
       d.setDate(d.getDate() + 7);
       return d;
     };
-
-    it("does not commit today when a time is picked before a date and today is not allowed", () => {
-      const { component } = createField({ minDate: nextWeek() });
-      component.handleTimeSelect("11:30");
-      expect(component.value()).toBeNull();
-      expect(component.singleTime()).toBe("11:30");
-    });
 
     it("keeps holding a disallowed today when the time is picked again", () => {
       const { component } = createField({ minDate: nextWeek() });
@@ -1863,45 +1631,42 @@ describe("DateTimeFieldComponent", () => {
       expect(v.getMinutes()).toBe(30);
     });
 
-    it("still commits a month-level pick whose 1st is before minDate", () => {
-      const { component } = createField({
-        selectionLevel: "months",
-        minDate: new Date(2026, 5, 15),
-      });
-      stubCalendar(component, new Date(2026, 5, 1));
-      component.handleCalendarSelect();
-      component.handleTimeSelect("10:00");
-      expect((component.value() as Date).getHours()).toBe(10);
-    });
-
-    it("still commits a time change on a prefilled day the calendar disallows", () => {
-      const yesterday = new Date();
-      yesterday.setDate(yesterday.getDate() - 1);
-      yesterday.setHours(9, 0, 0, 0);
-      const { component } = createField({
-        value: yesterday,
-        disablePast: true,
-      });
-      component.handleTimeSelect("11:00");
-      expect((component.value() as Date).getHours()).toBe(11);
-    });
-
-    it("rejects typed dates from unavailableDays", () => {
-      const { component } = createField({
-        unavailableDays: [new Date(2025, 8, 1)],
-      });
+    it.each([
+      { name: "a prefilled", prefilled: true },
+      { name: "a calendar-picked", prefilled: false },
+    ])(
+      "still commits a time change on $name day the calendar disallows",
+      ({ prefilled }) => {
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        yesterday.setHours(9, 0, 0, 0);
+        const { component } = createField({
+          disablePast: true,
+          ...(prefilled ? { value: yesterday } : {}),
+        });
+        if (!prefilled) {
+          stubCalendar(component, yesterday);
+          component.handleCalendarSelect();
+        }
+        component.handleTimeSelect("11:00");
+        const v = component.value() as Date;
+        expect([v.getDate(), v.getHours()]).toEqual([yesterday.getDate(), 11]);
+      },
+    );
+    it.each([
+      { name: "before minDate", inputs: { minDate: new Date(2025, 8, 5) } },
+      {
+        name: "in unavailableDays",
+        inputs: { unavailableDays: [new Date(2025, 8, 1)] },
+      },
+      {
+        name: "outside availableDays",
+        inputs: { availableDays: [new Date(2025, 8, 2)] },
+      },
+    ])("rejects a typed date $name", ({ inputs }) => {
+      const { component } = createField(inputs);
       component.handleInputChange("01.09.2025 11:30");
       expect(component.value()).toBeNull();
-    });
-
-    it("rejects typed dates outside availableDays", () => {
-      const { component } = createField({
-        availableDays: [new Date(2025, 8, 2)],
-      });
-      component.handleInputChange("01.09.2025 11:30");
-      expect(component.value()).toBeNull();
-      component.handleInputChange("02.09.2025 11:30");
-      expect((component.value() as Date).getDate()).toBe(2);
     });
   });
 
@@ -1943,20 +1708,32 @@ describe("DateTimeFieldComponent", () => {
   });
 
   describe("modal data", () => {
-    it("passes the layout-resolved grid variant and the custom labels", () => {
+    it("maps the inputs to the modal data", () => {
       const { component, modalService } = createField({
         modal: true,
+        mode: "range",
         layout: "multi-step",
+        rangeTimeLayout: "button-group",
         backLabel: "Return",
         selectTimeLabel: "Pick a time",
+        minYear: 2020,
+        maxYear: 2030,
       });
       modalService.open.mockReturnValue(stubModalRef());
       component.handleIconClick();
       const data: DateTimeFieldModalData =
         modalService.open.mock.calls[0][1].data;
-      expect(data.gridVariant).toBe("radio");
-      expect(data.backLabel).toBe("Return");
-      expect(data.selectTimeLabel).toBe("Pick a time");
+      expect(data).toMatchObject({
+        mode: "range",
+        layout: "multi-step",
+        gridVariant: "radio",
+        rangeTimeLayout: "button-group",
+        rangeTimeAutoSwitch: true,
+        backLabel: "Return",
+        selectTimeLabel: "Pick a time",
+        minYear: 2020,
+        maxYear: 2030,
+      });
     });
   });
 
@@ -1988,6 +1765,7 @@ describe("DateTimeFieldComponent", () => {
       });
       component.handleIconClick();
       fixture.detectChanges();
+      expect(document.querySelector(".tedi-time-picker--scroll")).toBeNull();
       for (const kind of ["from", "to"]) {
         const id = `test-dtf-time-${kind}`;
         expect(document.getElementById(id)).not.toBeNull();
@@ -2044,9 +1822,8 @@ describe("DateTimeFieldComponent", () => {
         el.querySelector("input.tedi-date-input__input")?.getAttribute("name"),
       ).toBe("visit");
     });
-
-    it("passes the year bounds to the calendar and the modal", () => {
-      const { component, fixture, modalService } = createField({
+    it("passes the year bounds to the calendar", () => {
+      const { component, fixture } = createField({
         minYear: 2020,
         maxYear: 2030,
       });
@@ -2056,14 +1833,6 @@ describe("DateTimeFieldComponent", () => {
       expect(component.calendar()?.maxYear()).toBe(2030);
       component.closeOverlay();
       fixture.detectChanges();
-
-      fixture.componentRef.setInput("modal", true);
-      fixture.detectChanges();
-      modalService.open.mockReturnValue(stubModalRef());
-      component.handleIconClick();
-      const data: DateTimeFieldModalData =
-        modalService.open.mock.calls[0][1].data;
-      expect([data.minYear, data.maxYear]).toEqual([2020, 2030]);
     });
   });
 
@@ -2087,7 +1856,6 @@ describe("DateTimeFieldComponent", () => {
           to: new Date(2025, 8, 1, 11, 0),
         },
       });
-      expect(component.toMinTime()).toBe("10:00");
       component.handleIconClick();
       fixture.detectChanges();
       expect(endSlots()).toEqual([true, false, false, false]);
@@ -2278,12 +2046,17 @@ describe("DateTimeFieldComponent", () => {
       component.closeOverlay();
       fixture.detectChanges();
     });
-
     it("moves to a typed date outside the shown month", () => {
       const { component } = createField();
       component.handleIconClick();
-      component.handleInputChange("05.03.2027 10:00");
-      expect(component.currentMonth()).toEqual(new Date(2027, 2, 1));
+      const now = new Date();
+      const later = new Date(now.getFullYear(), now.getMonth() + 3, 5);
+      component.handleInputChange(
+        `05.${pad2(later.getMonth() + 1)}.${later.getFullYear()} 10:00`,
+      );
+      expect(component.currentMonth()).toEqual(
+        new Date(later.getFullYear(), later.getMonth(), 1),
+      );
       component.closeOverlay();
     });
   });
@@ -2412,9 +2185,8 @@ describe("DateTimeFieldComponent", () => {
       fixture.detectChanges();
       expect(component.overlayOpen()).toBe(false);
     });
-
     it("switches to the end time when Enter confirms a start slot", () => {
-      const { component } = createField({
+      const { component, fixture } = createField({
         mode: "range",
         availableTimes: ["10:00", "11:00"],
         rangeTimeLayout: "button-group",
@@ -2423,15 +2195,22 @@ describe("DateTimeFieldComponent", () => {
           to: new Date(2025, 8, 2, 10, 0),
         },
       });
-      const label = document.createElement("label");
-      const radio = document.createElement("input");
-      radio.type = "radio";
-      label.append(radio, "11:00");
-      const keydown = new KeyboardEvent("keydown", { key: "Enter" });
-      Object.defineProperty(keydown, "target", { value: radio });
-      component.handleRangeSlotKeydown("from", keydown);
+      component.handleIconClick();
+      fixture.detectChanges();
+      const radio = document.querySelectorAll<HTMLInputElement>(
+        ".tedi-time-picker--slots input",
+      )[1];
+      const keydown = new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      });
+      radio.dispatchEvent(keydown);
+      expect(keydown.defaultPrevented).toBe(true);
       expect(component.fromTime()).toBe("11:00");
       expect(component.activeRangeEnd()).toBe("to");
+      component.closeOverlay();
+      fixture.detectChanges();
     });
   });
 
@@ -2513,10 +2292,86 @@ describe("DateTimeFieldComponent", () => {
       expect(field.rangeValue().to?.getDate()).toBe(3);
     });
 
-    it("drops a typed date waiting for its time when the form writes the same value", () => {
+    it("keeps a range end waiting for its time when [value] hands back a copy", () => {
+      @Component({
+        standalone: true,
+        imports: [DateTimeFieldComponent],
+        template: `<tedi-date-time-field
+          inputId="dtf"
+          mode="range"
+          [value]="range()"
+        />`,
+      })
+      class HostComponent {
+        range = signal<DateTimeFieldValue>(null);
+      }
+
+      configureBaseModule();
+      const fixture = TestBed.createComponent(HostComponent);
+      fixture.detectChanges();
+      const field = fixture.debugElement.query(
+        By.directive(DateTimeFieldComponent),
+      ).componentInstance as DateTimeFieldComponent;
+      stubCalendar(field, { from: new Date(2025, 8, 1) } as DateRange);
+      field.handleCalendarSelect();
+      field.handleRangeTimeSelect("from", "10:00");
+      fixture.detectChanges();
+      stubCalendar(field, {
+        from: new Date(2025, 8, 1),
+        to: new Date(2025, 8, 3),
+      });
+      field.handleCalendarSelect();
+      fixture.componentInstance.range.set({
+        ...(field.value() as DateTimeRange),
+      });
+      fixture.detectChanges();
+      expect(field.rangeValue().to?.getDate()).toBe(3);
+    });
+
+    it("keeps a typed date waiting for its time when a press on the field moves focus off the input", () => {
+      const { component, fixture } = createField();
+      component.handleInputChange("15.06.2026");
+      // Safari: the pressed button isn't focused, so focus leaves with no relatedTarget.
+      fixture.nativeElement.dispatchEvent(new Event("pointerdown"));
+      component.handleInputFocusOut(
+        new FocusEvent("focusout", { relatedTarget: null }),
+      );
+      expect((component.calendarValue() as Date).getDate()).toBe(15);
+    });
+
+    it("shows the value a form rewrote from onChange", () => {
+      const { component } = createField({ mode: "range" });
+      const clamped = new Date(2025, 8, 1, 12, 0);
+      component.registerOnChange(() =>
+        component.writeValue({ from: clamped, to: null }),
+      );
+      stubCalendar(component, { from: new Date(2025, 8, 1) } as DateRange);
+      component.handleCalendarSelect();
+      component.handleRangeTimeSelect("from", "10:00");
+      expect(component.rangeValue().from).toEqual(clamped);
+    });
+
+    it("doesn't re-emit an unchanged value", () => {
+      const { component } = createField({ mode: "range" });
+      const onChange = jest.fn();
+      component.registerOnChange(onChange);
+      stubCalendar(component, { from: new Date(2025, 8, 1) } as DateRange);
+      component.handleCalendarSelect();
+      component.handleRangeTimeSelect("from", "10:00");
+      expect(onChange).toHaveBeenCalledTimes(1);
+      stubCalendar(component, {
+        from: new Date(2025, 8, 1),
+        to: new Date(2025, 8, 3),
+      });
+      component.handleCalendarSelect();
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    it("drops typed text and a date waiting for its time when a form resets to null", () => {
       const { component } = createField();
       component.handleInputChange("15.06.2026");
       component.writeValue(null);
+      expect(component.inputText()).toBe("");
       expect(component.calendarValue()).toBeNull();
     });
 

@@ -53,15 +53,21 @@ describe("TimeFieldComponent", () => {
   });
 
   describe("min and max time", () => {
-    it("sets the native input's min and max", () => {
-      fixture.componentRef.setInput("useNativePicker", true);
-      fixture.componentRef.setInput("minTime", "09:00");
-      fixture.componentRef.setInput("maxTime", "17:00");
-      fixture.detectChanges();
-      const input = el.querySelector("input")!;
-      expect(input.getAttribute("min")).toBe("09:00");
-      expect(input.getAttribute("max")).toBe("17:00");
-    });
+    it.each([
+      ["09:00", "17:00"],
+      ["9:00", "17:00"],
+    ])(
+      "passes min %p and max %p to the native input normalized",
+      (min, max) => {
+        fixture.componentRef.setInput("useNativePicker", true);
+        fixture.componentRef.setInput("minTime", min);
+        fixture.componentRef.setInput("maxTime", max);
+        fixture.detectChanges();
+        const input = el.querySelector("input")!;
+        expect(input.getAttribute("min")).toBe("09:00");
+        expect(input.getAttribute("max")).toBe("17:00");
+      },
+    );
 
     it("keeps a typed native time outside the bounds out of the value and reverts it on blur", () => {
       fixture.componentRef.setInput("useNativePicker", true);

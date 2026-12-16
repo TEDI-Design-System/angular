@@ -127,7 +127,7 @@ export const isTimeOffered = (
   );
 };
 
-/** Ends whose date is picked but whose time isn't yet; such a value is kept in the picker and not emitted. */
+/** Ends whose date is picked but whose time isn't yet. */
 export type PendingTimes = Partial<Record<"single" | RangeEnd, boolean>>;
 
 /** `date`'s time, or `null` while there is no date or its time is still to be picked. */
@@ -373,12 +373,23 @@ export const focusTimeStepFallback = (
     container.querySelector<HTMLElement>("button")
   )?.focus();
 
+/** The already selected slot a click lands on, which fires no `change` and so no pick. */
+export const reclickedSlot = (
+  event: Event,
+  current: string | null,
+): string | null => {
+  const target = event.target as HTMLInputElement;
+  return target.type === "radio" && current && target.value === current
+    ? current
+    : null;
+};
+
 /** The slot an Enter or Space keypress on a slot radio confirms, if any. */
 export const confirmedSlot = (event: KeyboardEvent): string | null => {
   if (event.key !== "Enter" && event.key !== " ") return null;
   const target = event.target as HTMLInputElement;
   if (target.type !== "radio") return null;
-  return target.closest("label")?.textContent?.trim() || null;
+  return target.value || null;
 };
 
 export const shortDateFormatter = (localeCode: string): Intl.DateTimeFormat =>

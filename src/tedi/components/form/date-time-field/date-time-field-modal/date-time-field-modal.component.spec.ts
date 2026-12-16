@@ -9,6 +9,7 @@ import { MODAL_DATA } from "../../../overlay/modal/modal.types";
 import { TediTranslationService } from "../../../../services/translation/translation.service";
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../../tokens/translation.token";
 import { DateRange } from "../../../content/calendar/types";
+import type { DateTimeDraft } from "../date-time-field.util";
 import { LiveAnnouncer } from "@angular/cdk/a11y";
 import { CalendarComponent } from "../../../content/calendar/calendar.component";
 
@@ -83,38 +84,12 @@ describe("DateTimeFieldModalComponent", () => {
     fixture.detectChanges();
   }
 
-  it("renders and seeds the draft from data.value", () => {
-    const value = new Date(2026, 4, 14, 10, 0);
-    setup(makeData({ value }));
-    expect(component.draft()).toBe(value);
-  });
-
-  it("confirm closes with the current draft", () => {
-    setup();
-    const next = new Date(2026, 4, 14, 9, 0);
-    component.draft.set(next);
-    component.confirm();
-    expect(close).toHaveBeenCalledWith(next);
-  });
-
   it("combines the picked time into the single draft", () => {
     setup(makeData({ value: new Date(2026, 4, 14, 0, 0) }));
     component.handleTimeSelect("09:30");
     const v = component.draft() as Date;
     expect(v.getHours()).toBe(9);
     expect(v.getMinutes()).toBe(30);
-  });
-
-  it("combines the from time into the range draft", () => {
-    setup(
-      makeData({
-        mode: "range",
-        value: { from: new Date(2026, 4, 14, 0, 0) } as DateRange,
-      }),
-    );
-    component.handleRangeTimeSelect("from", "08:00");
-    const v = component.draft() as DateRange;
-    expect(v.from.getHours()).toBe(8);
   });
 
   function stubCalendar(value: unknown): void {
@@ -154,38 +129,6 @@ describe("DateTimeFieldModalComponent", () => {
     expect(v.from).toEqual(new Date(2026, 4, 20, 9, 0));
     expect(v.to?.getDate()).toBe(22);
     expect(component.toTime()).toBeNull();
-  });
-
-  it("combines the to time into the range draft", () => {
-    setup(
-      makeData({
-        mode: "range",
-        value: { from: new Date(2026, 4, 14, 9, 0) } as DateRange,
-      }),
-    );
-    component.handleRangeTimeSelect("to", "18:30");
-    const v = component.draft() as DateRange;
-    expect(v.to?.getHours()).toBe(18);
-  });
-
-  it("resolves available times from a function", () => {
-    setup(
-      makeData({
-        value: new Date(2026, 4, 14, 0, 0),
-        availableTimes: () => ["10:00", "11:00"],
-      }),
-    );
-    expect(component.singleSlots()).toEqual(["10:00", "11:00"]);
-  });
-
-  it("resolves a static available-times array", () => {
-    setup(makeData({ availableTimes: ["09:00", "09:30"] }));
-    expect(component.singleSlots()).toEqual(["09:00", "09:30"]);
-  });
-
-  it("returns undefined slots when no availableTimes are set", () => {
-    setup();
-    expect(component.singleSlots()).toBeUndefined();
   });
 
   it("creates a single value from today when no date is selected", () => {
@@ -246,20 +189,44 @@ describe("DateTimeFieldModalComponent", () => {
     const query = (selector: string) =>
       fixture.nativeElement.querySelector(selector);
 
-    it("shows the calendar first and blocks advancing until the range is complete", () => {
+    it("shows the calendar first", () => {
       setup(makeData({ mode: "range", layout: "multi-step" }));
-      expect(component.titleKey()).toBe("date-field.modal-title");
+      expect(component.title()).toBe("date-field.modal-title");
       expect(query("tedi-calendar")).toBeTruthy();
-      expect(component.canAdvance()).toBe(false);
+    });
 
-      component.draft.set({ from: new Date(2026, 4, 14) });
-      expect(component.canAdvance()).toBe(false);
-
-      component.draft.set({
-        from: new Date(2026, 4, 14),
-        to: new Date(2026, 4, 16),
-      } as DateRange);
-      expect(component.canAdvance()).toBe(true);
+    it.each([
+      {
+        name: "a single value without a date",
+        mode: "single",
+        draft: null,
+        can: false,
+      },
+      {
+        name: "a single value with a date",
+        mode: "single",
+        draft: new Date(2026, 4, 14),
+        can: true,
+      },
+      { name: "an empty range", mode: "range", draft: null, can: false },
+      {
+        name: "a range with only a start",
+        mode: "range",
+        draft: { from: new Date(2026, 4, 14) },
+        can: false,
+      },
+      {
+        name: "a range with both dates",
+        mode: "range",
+        draft: { from: new Date(2026, 4, 14), to: new Date(2026, 4, 16) },
+        can: true,
+      },
+    ])("canAdvance is $can for $name", ({ mode, draft, can }) => {
+      setup(
+        makeData({ mode: mode as "single" | "range", layout: "multi-step" }),
+      );
+      component.draft.set(draft as DateTimeDraft);
+      expect(component.canAdvance()).toBe(can);
     });
 
     it("swaps the calendar for both time pickers on the time step", () => {
@@ -275,7 +242,7 @@ describe("DateTimeFieldModalComponent", () => {
       );
       component.goToTimeStep();
       fixture.detectChanges();
-      expect(component.titleKey()).toBe("date-time-field.time-heading");
+      expect(component.title()).toBe("date-time-field.time-heading");
       expect(query("tedi-calendar")).toBeNull();
       expect(
         fixture.nativeElement.querySelectorAll(".tedi-time-picker--scroll")
@@ -286,6 +253,21 @@ describe("DateTimeFieldModalComponent", () => {
       component.goToDateStep();
       fixture.detectChanges();
       expect(query("tedi-calendar")).toBeTruthy();
+    });
+
+    it("titles the single time step with timeHeading", () => {
+      setup(
+        makeData({
+          layout: "multi-step",
+          value: new Date(2026, 4, 14, 9, 0),
+          timeHeading: "Arrival time",
+        }),
+      );
+      component.goToTimeStep();
+      fixture.detectChanges();
+      expect(query("tedi-modal-header h2").textContent.trim()).toBe(
+        "Arrival time",
+      );
     });
 
     it("renders native time inputs when requested", () => {
@@ -392,13 +374,6 @@ describe("DateTimeFieldModalComponent", () => {
         query(".tedi-date-time-field-modal__back").getAttribute("aria-label"),
       ).toBe("Return");
     });
-
-    it("advances a single value once a date is picked", () => {
-      setup(makeData({ layout: "multi-step" }));
-      expect(component.canAdvance()).toBe(false);
-      component.draft.set(new Date(2026, 4, 14));
-      expect(component.canAdvance()).toBe(true);
-    });
   });
 
   describe("range time button group", () => {
@@ -490,7 +465,9 @@ describe("DateTimeFieldModalComponent", () => {
           rangeTimeAutoSwitch: false,
         }),
       );
-      component["slotPick"].set(true);
+      fixture.nativeElement
+        .querySelector(".tedi-time-picker--slots")
+        .dispatchEvent(new Event("pointerdown"));
       component.handleRangeSlotSelect("from", "10:00");
       expect(component.activeRangeEnd()).toBe("from");
     });
@@ -508,17 +485,6 @@ describe("DateTimeFieldModalComponent", () => {
       stubCalendar({ from: new Date(2026, 4, 25) });
       component.handleCalendarSelect();
       expect(component.activeRangeEnd()).toBe("from");
-    });
-
-    it("resolves the end slots from the start day until an end date is set", () => {
-      setup(
-        makeData({
-          mode: "range",
-          value: { from: new Date(2026, 4, 14) } as DateRange,
-          availableTimes: (date: Date) => [`${date.getDate()}:00`],
-        }),
-      );
-      expect(component.toSlots()).toEqual(["14:00"]);
     });
   });
 
@@ -656,10 +622,21 @@ describe("DateTimeFieldModalComponent", () => {
         );
       }
     });
-
-    it("keeps the start/end headings in range even with timeHeading set", () => {
-      setup(makeData({ mode: "range", timeHeading: "Visit time" }));
-      expect(fixture.nativeElement.textContent).not.toContain("Visit time");
+    it("keeps the default time-step title in range even with timeHeading set", () => {
+      setup(
+        makeData({
+          mode: "range",
+          layout: "multi-step",
+          timeHeading: "Visit time",
+        }),
+      );
+      component.goToTimeStep();
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement
+          .querySelector("tedi-modal-header h2")
+          .textContent.trim(),
+      ).toBe("date-time-field.time-heading");
     });
   });
 

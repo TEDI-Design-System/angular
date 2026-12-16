@@ -46,6 +46,7 @@ import {
   combineCalendarSelection,
   combineDateTime,
   confirmedSlot,
+  reclickedSlot,
   focusTimeStepFallback,
   DateTimeDraft,
   DateTimeFieldAvailableTimes,
@@ -132,11 +133,14 @@ export interface DateTimeFieldModalData {
 export class DateTimeFieldModalComponent {
   readonly data = inject(MODAL_DATA) as DateTimeFieldModalData;
   private readonly ref = inject(ModalRef<DateTimeFieldValue>);
+  private readonly injector = inject(Injector);
+  private readonly hostEl = inject(ElementRef);
+  private readonly idGenerator = inject(_IdGenerator);
+  private readonly liveAnnouncer = inject(LiveAnnouncer);
+  private readonly translationService = inject(TediTranslationService);
 
   readonly calendar = viewChild<CalendarComponent>("calendar");
   readonly timePicker = viewChild(TimePickerComponent);
-  private readonly injector = inject(Injector);
-  private readonly hostEl = inject(ElementRef);
   readonly content = viewChild("content", { read: ElementRef<HTMLElement> });
 
   readonly draft = signal<DateTimeDraft>(this.data.value);
@@ -153,18 +157,24 @@ export class DateTimeFieldModalComponent {
   readonly rangeSwitch =
     this.data.rangeTimeLayout === "button-group" && !!this.data.availableTimes;
   readonly activeRangeEnd = signal<RangeEnd>("from");
-  private readonly idGenerator = inject(_IdGenerator);
+  protected readonly slotPick = new SlotPickSource();
   readonly rangePanelId = this.idGenerator.getId(
     "tedi-date-time-field-modal-range-time-",
   );
   readonly timeInputId = this.idGenerator.getId(
     "tedi-date-time-field-modal-time-",
   );
-  readonly titleKey = computed(() => {
-    if (!this.multiStep) return "date-time-field.modal-title";
-    return this.step() === "date"
-      ? "date-field.modal-title"
-      : "date-time-field.time-heading";
+  readonly title = computed(() => {
+    if (!this.multiStep) {
+      return this.translationService.translate("date-time-field.modal-title");
+    }
+    if (this.step() === "date") {
+      return this.translationService.translate("date-field.modal-title");
+    }
+    return (
+      (this.isRange ? undefined : this.data.timeHeading) ??
+      this.translationService.translate("date-time-field.time-heading")
+    );
   });
   private readonly isSelectable = (date: Date): boolean =>
     isDaySelectable(date, this.data);
@@ -342,6 +352,16 @@ export class DateTimeFieldModalComponent {
   }
 
   // Arrow keys only move the selection; Enter or Space on a start slot confirms it
+  // A click on the start slot that is already selected switches like a new pick does.
+  handleRangeSlotClick(
+    kind: RangeEnd,
+    time: string | null,
+    event: Event,
+  ): void {
+    const slot = reclickedSlot(event, time);
+    if (slot) this.handleRangeSlotSelect(kind, slot);
+  }
+
   // and switches to the end time, like a click does.
   handleRangeSlotKeydown(kind: RangeEnd, event: KeyboardEvent): void {
     this.slotPick.set(false);
@@ -361,10 +381,6 @@ export class DateTimeFieldModalComponent {
     this.pendingTimes.set(pending);
     this.borrowedDates.set(borrowed);
   }
-
-  protected readonly slotPick = new SlotPickSource();
-  private readonly liveAnnouncer = inject(LiveAnnouncer);
-  private readonly translationService = inject(TediTranslationService);
 
   handleRangeSlotSelect(kind: RangeEnd, time: string | null): void {
     this.handleRangeTimeSelect(kind, time);

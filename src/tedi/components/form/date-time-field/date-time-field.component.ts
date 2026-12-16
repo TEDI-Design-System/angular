@@ -95,6 +95,7 @@ import {
   RangeParts,
   resolveAvailableTimes,
   confirmedSlot,
+  reclickedSlot,
   focusTimeStepFallback,
   sameValue,
   shortDateFormatter,
@@ -176,6 +177,9 @@ export type DateTimeFieldFormatter = (value: DateTimeFieldValue) => string;
   ],
   host: {
     class: "tedi-date-time-field",
+    "(pointerdown)": "pressingField = true",
+    "(click)": "pressingField = false",
+    "(pointercancel)": "pressingField = false",
     "[class.tedi-field-surface]": "paintsSurface()",
     "[class.tedi-field-surface--invalid]": "paintsSurface() && invalid()",
     "[class.tedi-field-surface--valid]": "paintsSurface() && valid()",
@@ -195,23 +199,25 @@ export class DateTimeFieldComponent
     optional: true,
     skipSelf: true,
   });
+  private readonly breakpointService = inject(BreakpointService);
+  private readonly modalService = inject(ModalService);
+  private readonly hostEl = inject(ElementRef<HTMLElement>);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly liveAnnouncer = inject(LiveAnnouncer);
+  private readonly translationService = inject(TediTranslationService);
   private readonly derived = deriveControlState();
-  /**
-   * Unique ID for label association and accessibility. Bind the sibling
-   * `<label tedi-label [for]>` to the same value.
-   */
+  /** Id of the text input, for the label's `for`. */
   readonly inputId = input.required<string>();
   /** A `Date` in `single` mode; in `range`, `{ from, to }` with `to` `null` until the end has a time. */
   readonly value = model<DateTimeFieldValue>(null);
   /**
-   * Selection mode. `single` picks one date+time, `range` builds a `{ from, to }` pair.
+   * Picks one date and time (`single`) or a `{ from, to }` pair (`range`).
    * @default single
    */
   readonly mode = input<DateTimeFieldMode>("single");
   /**
-   * Picker layout. `side-by-side` shows the calendar and time picker together; `multi-step`
-   * picks the date first, then advances to a separate time step. Accepts a
-   * `BreakpointInput<DateTimeFieldLayout>`, e.g. `{ xs: "multi-step", md: "side-by-side" }`.
+   * Calendar and time picker together (`side-by-side`) or date first, then a time step (`multi-step`); accepts breakpoint values.
    * @default { xs: "side-by-side" }
    */
   readonly layout = input(
@@ -221,34 +227,32 @@ export class DateTimeFieldComponent
         breakpointInput(v),
     },
   );
-  /** Placeholder rendered in the input when there is no value. */
+  /**
+   * Placeholder rendered in the input when there is no value.
+   * @default ""
+   */
   readonly placeholder = input<string>("");
   /** `name` attribute of the text input, for native form submission. */
   readonly name = input<string>();
   /** `HH:mm` slots, or a `(date) => string[]` per day, shown as a grid instead of the wheel; `[]` offers no times. */
   readonly availableTimes = input<DateTimeFieldAvailableTimes>(undefined);
-  /** Slot grid layout when `availableTimes` is set. Defaults to `button` for `side-by-side`, `radio` for `multi-step`. */
+  /** Slot grid style when `availableTimes` is set; unset, `button` in `side-by-side` and `radio` in `multi-step`. */
   readonly timeGridVariant = input<DateTimeFieldTimeGridVariant | undefined>(
     undefined,
   );
-  /** Native `type="time"` input instead of the wheel; ignored with `availableTimes`. Unset: native below `md` in `side-by-side`, wheel otherwise. */
+  /** Native `type="time"` input instead of the wheel, accepting breakpoint values; unset, native below `md` in `side-by-side`. */
   readonly useNativeTimePicker = input<BreakpointInput<boolean> | undefined>(
     undefined,
   );
   /**
-   * Minute interval for the scroll-wheel and the native inputs' `step`. Ignored when `availableTimes` is set.
+   * Minute interval of the wheel and the native inputs' `step`; ignored with `availableTimes`.
    * @default 1
    */
   readonly minuteStep = input<number>(1);
-  /**
-   * Maximum number of columns in the slot grid; fewer fit when the panel is narrower. Defaults to
-   * 9 when `button-group` slots span two months, 4 otherwise.
-   */
+  /** Maximum slot grid columns; unset, 9 for two-month `button-group` slots and 4 otherwise. */
   readonly slotColumns = input<number | undefined>(undefined);
   /**
-   * Range-mode time layout: both pickers stacked, or one at a time behind start/end tabs.
-   * `button-group` needs `availableTimes`; with the scroll-wheel or native input it falls back to
-   * `stacked`.
+   * Range time pickers stacked, or one at a time behind start/end tabs (`button-group`, needs `availableTimes`).
    * @default stacked
    */
   readonly rangeTimeLayout = input<DateTimeFieldRangeTimeLayout>("stacked");
@@ -257,54 +261,65 @@ export class DateTimeFieldComponent
    * an end date is set.
    * @default true
    */
-  readonly rangeTimeAutoSwitch = input<boolean>(true);
+  readonly rangeTimeAutoSwitch = input(true, { transform: booleanAttribute });
   /**
    * With `layout="multi-step"`, moves on to the time step once the date, or the whole range, is
    * picked.
    * @default false
    */
-  readonly autoAdvanceToTime = input<boolean>(false);
-  /** Heading above the time picker in `single` mode. Falls back to `date-time-field.time-heading`. */
+  readonly autoAdvanceToTime = input(false, { transform: booleanAttribute });
+  /** Heading of the single-mode time picker; unset, the translated default. */
   readonly timeHeading = input<string | undefined>(undefined);
-  /** Footer link label in the multi-step calendar. Falls back to `date-time-field.select-time`. */
+  /** Label of the multi-step calendar's select-time button; unset, the translated default. */
   readonly selectTimeLabel = input<string | undefined>(undefined);
-  /** Back-link label in the multi-step time step. Falls back to `date-time-field.back`. */
+  /** Label of the multi-step time step's Back button; unset, the translated default. */
   readonly backLabel = input<string | undefined>(undefined);
-  /**
-   * Disables specific days via matchers (does not disable the whole field). Accepts a
-   * `Date`, `Date[]`, `{ before }`, `{ after }`, `{ from, to? }`, `{ dayOfWeek }`, or a
-   * `(date) => boolean` predicate.
-   */
+  /** Days to disable: a `Date`, `{ before }`, `{ after }`, `{ from, to? }`, `{ dayOfWeek }` or `(date) => boolean`, or an array of them. */
   readonly disabledMatchers = input<Matcher | Matcher[] | undefined>(undefined);
-  /** Disables the field entirely — text input, icon button, and picker. */
-  readonly inputDisabled = input<boolean>(false);
-  /** Blocks typing into the input but leaves the picker interactive. Always on in `range` mode. */
-  readonly readOnly = input<boolean>(false);
-  /** Marks the input as required. The asterisk lives on the sibling `<label tedi-label [required]>`. */
-  readonly required = input<boolean>(false);
   /**
-   * Field size. Falls back to the size of a wrapping `tedi-form-field` when not
-   * set here.
+   * Disables the text input, the picker button and the picker.
+   * @default false
    */
+  readonly inputDisabled = input(false, { transform: booleanAttribute });
+  /**
+   * Blocks typing but leaves the picker usable; always on in `range` mode.
+   * @default false
+   */
+  readonly readOnly = input(false, { transform: booleanAttribute });
+  /**
+   * Marks the input as required.
+   * @default false
+   */
+  readonly required = input(false, { transform: booleanAttribute });
+  /** Field size; unset, it follows the wrapping `tedi-form-field`. */
   readonly size = input<DateTimeFieldSize | undefined>();
-  /**
-   * Whether the clear button shows once the field has a value. Falls back to the
-   * wrapping `tedi-form-field`'s `clearable` when not set here.
-   */
+  /** Shows the clear button once the field has a value; unset, it follows the wrapping `tedi-form-field`. */
   readonly clearable = input<boolean | undefined, unknown>(undefined, {
     transform: (v: unknown) => (v == null ? undefined : booleanAttribute(v)),
   });
-  /** Forces the error state on. Leave unset to let the control derive it. */
+  /**
+   * Forces the error state on.
+   * @default false
+   */
   // eslint-disable-next-line @angular-eslint/no-input-rename
-  readonly invalidInput = input<boolean>(false, { alias: "invalid" });
+  readonly invalidInput = input(false, {
+    alias: "invalid",
+    transform: booleanAttribute,
+  });
   /** Disables all dates before this date (inclusive boundary stays enabled). */
   readonly minDate = input<Date | undefined>(undefined);
   /** Disables all dates after this date (inclusive boundary stays enabled). */
   readonly maxDate = input<Date | undefined>(undefined);
-  /** Disable all dates before today. */
-  readonly disablePast = input<boolean>(false);
-  /** Disable all dates after today. */
-  readonly disableFuture = input<boolean>(false);
+  /**
+   * Disables all dates before today.
+   * @default false
+   */
+  readonly disablePast = input(false, { transform: booleanAttribute });
+  /**
+   * Disables all dates after today.
+   * @default false
+   */
+  readonly disableFuture = input(false, { transform: booleanAttribute });
   /** Predicate `(month) => boolean` returning `true` to disable a whole month. */
   readonly shouldDisableMonth = input<MonthPredicate | undefined>(undefined);
   /** Predicate `(year) => boolean` returning `true` to disable a whole year. */
@@ -318,15 +333,9 @@ export class DateTimeFieldComponent
    * @default days
    */
   readonly selectionLevel = input<CalendarView>("days");
-  /**
-   * Earliest year offered in the calendar's year grid and dropdown.
-   * @default 100 years before the current year
-   */
+  /** Earliest year in the calendar's year grid and dropdown; unset, 100 years back. */
   readonly minYear = input<number | null>(null);
-  /**
-   * Latest year offered in the calendar's year grid and dropdown.
-   * @default 20 years after the current year
-   */
+  /** Latest year in the calendar's year grid and dropdown; unset, 20 years ahead. */
   readonly maxYear = input<number | null>(null);
   /**
    * How the calendar header exposes month/year picking.
@@ -344,12 +353,14 @@ export class DateTimeFieldComponent
    * Render the trailing/leading days from the adjacent month in the calendar grid.
    * @default true
    */
-  readonly showOutsideDays = input<boolean>(true);
-  /** Render an ISO week-number column in the day grid. */
-  readonly showWeekNumbers = input<boolean>(false);
+  readonly showOutsideDays = input(true, { transform: booleanAttribute });
   /**
-   * Months shown in `range` mode (ignored in `single`). Accepts a `BreakpointInput<number>`.
-   * With one month from `md` up, the time pickers sit beside the calendar instead of below it.
+   * Renders an ISO week-number column in the day grid.
+   * @default false
+   */
+  readonly showWeekNumbers = input(false, { transform: booleanAttribute });
+  /**
+   * Months shown in `range` mode; accepts breakpoint values.
    * @default { xs: 1, md: 2 }
    */
   readonly numberOfMonths = input(
@@ -357,8 +368,7 @@ export class DateTimeFieldComponent
     { transform: (v: BreakpointInput<number>) => breakpointInput(v) },
   );
   /**
-   * Use the OS native picker (`<input type="datetime-local">`) instead of the custom popover
-   * (single mode only). `true` always, `false` never, breakpoint name → native below it.
+   * Native `datetime-local` picker in `single` mode: `true` always, `false` never, breakpoint name → below it.
    * @default false
    */
   readonly useNativePicker = input<DateTimeFieldUseNativePicker>(false);
@@ -378,12 +388,6 @@ export class DateTimeFieldComponent
   /** Emitted whenever the picker (popover/modal) open state changes. */
   readonly openChange = output<boolean>();
 
-  private readonly breakpointService = inject(BreakpointService);
-  private readonly modalService = inject(ModalService);
-  private readonly hostEl = inject(ElementRef<HTMLElement>);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly injector = inject(Injector);
-
   readonly dateInput = viewChild.required<DateInputComponent>("dateInput");
   readonly calendar = viewChild<CalendarComponent>("calendar");
   readonly stepTimePicker = viewChild<TimePickerComponent>("stepTimePicker");
@@ -396,23 +400,26 @@ export class DateTimeFieldComponent
   readonly overlayMaxHeight = signal<number | null>(null);
   readonly dateStepWidth = signal<string | null>(null);
   readonly activeRangeEnd = signal<RangeEnd>("from");
+  protected readonly slotPick = new SlotPickSource();
 
-  /**
-   * What the picker shows: `value`, plus any pick that is still missing its time. It is emitted
-   * only once complete, and falls back to `value` whenever `value` changes or the picker closes.
-   */
+  // A parent handing back a copy of the same value keeps the pick in progress.
+  private readonly settledValue = computed(() => this.value(), {
+    equal: sameValue,
+  });
+
+  /** What the picker shows: the value plus any pick still missing its time. */
   protected readonly draft = linkedSignal<DateTimeDraft>(() =>
-    toDraft(this.value()),
+    toDraft(this.settledValue()),
   );
   protected readonly borrowedDates = linkedSignal<
     DateTimeFieldValue,
     BorrowedDates
-  >({ source: this.value, computation: () => ({}) });
+  >({ source: () => this.settledValue(), computation: () => ({}) });
   protected readonly pendingTimes = linkedSignal<
     DateTimeFieldValue,
     PendingTimes
   >({
-    source: this.value,
+    source: () => this.settledValue(),
     computation: () => ({}),
   });
 
@@ -454,10 +461,11 @@ export class DateTimeFieldComponent
   // Shown instead of the formatted value until the input loses focus, so a commit
   // made mid-typing doesn't rewrite what is being typed.
   private readonly typedText = linkedSignal<DateTimeFieldValue, string | null>({
-    source: this.value,
+    source: () => this.settledValue(),
     computation: () => null,
   });
   private modalRef: ModalRef<DateTimeFieldValue> | null = null;
+  protected pressingField = false;
 
   private onChange: (value: DateTimeFieldValue) => void = () => {};
   private onTouched: () => void = () => {};
@@ -750,7 +758,7 @@ export class DateTimeFieldComponent
 
   constructor() {
     effect(() => {
-      this.value();
+      this.settledValue();
       this.initialMonth();
       // While open, the calendar stays on the month the user navigated to.
       untracked(() => {
@@ -779,6 +787,8 @@ export class DateTimeFieldComponent
       this.fieldDisabled();
       untracked(() => {
         if (!this.overlayOpen()) return;
+        // A popover destroyed by the flip never reports its detach.
+        this.stopResizeTracking();
         this.modalRef?.close();
         this.modalRef = null;
         this.overlayOpen.set(false);
@@ -797,10 +807,10 @@ export class DateTimeFieldComponent
   }
 
   writeValue(value: DateTimeFieldValue): void {
-    this.typedText.set(null);
     // A form writing the emitted value back keeps the pick in progress; a reset to
     // `null` drops it even when the value is already `null`.
     if (value !== null && sameValue(value, this.value())) return;
+    this.typedText.set(null);
     this.value.set(value);
     this.discardDraft();
   }
@@ -836,8 +846,11 @@ export class DateTimeFieldComponent
     if (this.useNativePickerEffective()) this.dateInput().resetInputValue();
     // The picker renders outside the host and touches the field when it closes.
     if (this.overlayOpen()) return;
+    // Safari doesn't focus a pressed button, so a press inside the field counts too.
+    const pressed = this.pressingField;
+    this.pressingField = false;
     const next = (event?.relatedTarget ?? null) as Node | null;
-    if (next && this.hostEl.nativeElement.contains(next)) return;
+    if (pressed || (next && this.hostEl.nativeElement.contains(next))) return;
     // A typed date still waiting for its time doesn't outlive the field losing focus.
     this.discardDraft();
     this.onTouched();
@@ -940,6 +953,12 @@ export class DateTimeFieldComponent
     }
   }
 
+  // A click on the slot that is already selected closes like a new pick does.
+  handleSingleSlotClick(event: Event): void {
+    const slot = reclickedSlot(event, this.singleTime());
+    if (slot) this.handleTimeSelect(slot);
+  }
+
   // Arrow keys only move the selection; Enter or Space confirms the slot and
   // closes, like a click does.
   handleSingleSlotKeydown(event: KeyboardEvent): void {
@@ -1009,10 +1028,6 @@ export class DateTimeFieldComponent
     );
   }
 
-  protected readonly slotPick = new SlotPickSource();
-  private readonly liveAnnouncer = inject(LiveAnnouncer);
-  private readonly translationService = inject(TediTranslationService);
-
   handleRangeSlotSelect(kind: RangeEnd, time: string | null): void {
     this.handleRangeTimeSelect(kind, time);
     if (
@@ -1035,6 +1050,16 @@ export class DateTimeFieldComponent
   }
 
   // Arrow keys only move the selection; Enter or Space on a start slot confirms it
+  // A click on the start slot that is already selected switches like a new pick does.
+  handleRangeSlotClick(
+    kind: RangeEnd,
+    time: string | null,
+    event: Event,
+  ): void {
+    const slot = reclickedSlot(event, time);
+    if (slot) this.handleRangeSlotSelect(kind, slot);
+  }
+
   // and switches to the end time, like a click does.
   handleRangeSlotKeydown(kind: RangeEnd, event: KeyboardEvent): void {
     this.slotPick.set(false);
@@ -1292,7 +1317,11 @@ export class DateTimeFieldComponent
     borrowed: BorrowedDates = {},
   ): void {
     const emitted = emittableValue(next, pending, borrowed, this.isSelectable);
-    if (emitted !== undefined) this.emitValue(emitted);
+    if (emitted !== undefined) {
+      this.emitValue(emitted);
+      // A form that rewrote the value from `onChange` has already reset the draft.
+      if (!sameValue(this.value(), emitted)) return;
+    }
     this.draft.set(next);
     this.pendingTimes.set(pending);
     this.borrowedDates.set(borrowed);
@@ -1316,7 +1345,13 @@ export class DateTimeFieldComponent
   }
 
   private isCommitted(): boolean {
-    return this.draft() === this.value();
+    const emitted = emittableValue(
+      this.draft(),
+      this.pendingTimes(),
+      this.borrowedDates(),
+      this.isSelectable,
+    );
+    return emitted !== undefined && sameValue(emitted, this.value());
   }
 
   private readonly isSelectable = (date: Date): boolean =>
@@ -1337,6 +1372,7 @@ export class DateTimeFieldComponent
 
   private emitValue(next: DateTimeFieldValue): void {
     this.typedText.set(null);
+    if (sameValue(next, this.value())) return;
     this.value.set(next);
     this.onChange(next);
     this.onTouched();

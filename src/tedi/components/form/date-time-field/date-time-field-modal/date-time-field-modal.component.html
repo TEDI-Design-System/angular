@@ -1,6 +1,6 @@
 <tedi-modal class="tedi-date-time-field-modal">
   <tedi-modal-header>
-    <h2>{{ titleKey() | tediTranslate }}</h2>
+    <h2>{{ title() }}</h2>
   </tedi-modal-header>
   <tedi-modal-content
     #content
@@ -129,6 +129,11 @@
           }
           @if (singleSlots(); as slots) {
             <tedi-time-picker
+              role="group"
+              [attr.aria-label]="
+                data.timeHeading ??
+                ('date-time-field.time-heading' | tediTranslate)
+              "
               [value]="singleTime()"
               variant="slots"
               [timeSlots]="slots"
@@ -247,6 +252,7 @@
       [showSlotIndicator]="data.gridVariant === 'radio'"
       [columns]="data.slotColumns"
       (pointerdown)="slotPick.set(true)"
+      (click)="handleRangeSlotClick(kind, time, $event)"
       (keydown)="handleRangeSlotKeydown(kind, $event)"
       [minTime]="kind === 'to' ? toMinTime() : null"
       (valueChange)="handleRangeSlotSelect(kind, $event)"

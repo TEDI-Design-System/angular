@@ -1604,31 +1604,39 @@ describe("TimePickerComponent min and max time", () => {
   describe("scroll wheel", () => {
     it("marks out-of-range hours and minutes disabled", () => {
       setup({ minTime: "14:30", minuteStep: 15, value: "14:45" });
-      expect(component.isHourDisabled("13")).toBe(true);
-      expect(component.isHourDisabled("14")).toBe(false);
-      expect(component.isMinuteDisabled("15")).toBe(true);
-      expect(component.isMinuteDisabled("30")).toBe(false);
-      const hourItems = el
-        .querySelectorAll(".tedi-time-picker__column")[0]
-        .querySelectorAll(".tedi-time-picker__item");
-      expect(hourItems[13].getAttribute("aria-disabled")).toBe("true");
-      expect(hourItems[13].classList).toContain(
-        "tedi-time-picker__item--disabled",
-      );
-      expect(hourItems[14].hasAttribute("aria-disabled")).toBe(false);
+      const items = (column: number) => {
+        const columns = el.querySelectorAll(".tedi-time-picker__column");
+        return columns[column].querySelectorAll(".tedi-time-picker__item");
+      };
+      expect(items(0)[13].getAttribute("aria-disabled")).toBe("true");
+      expect(items(0)[14].hasAttribute("aria-disabled")).toBe(false);
+      expect(items(1)[1].getAttribute("aria-disabled")).toBe("true");
+      expect(items(1)[2].hasAttribute("aria-disabled")).toBe(false);
     });
 
-    it("clamps a pick below minTime up to the first allowed time", () => {
-      setup({ minTime: "14:07", minuteStep: 5, value: "15:00" });
-      component.selectHour("13");
-      expect(component.value()).toBe("14:10");
-    });
-
-    it("clamps a pick above maxTime down to the last allowed time", () => {
-      setup({ maxTime: "09:52", minuteStep: 5, value: "08:00" });
-      component.selectHour("11");
-      expect(component.value()).toBe("09:50");
-    });
+    it.each([
+      {
+        name: "below minTime up to the first",
+        bounds: { minTime: "14:07" },
+        value: "15:00",
+        hour: "13",
+        clamped: "14:10",
+      },
+      {
+        name: "above maxTime down to the last",
+        bounds: { maxTime: "09:52" },
+        value: "08:00",
+        hour: "11",
+        clamped: "09:50",
+      },
+    ])(
+      "clamps a pick $name allowed time",
+      ({ bounds, value, hour, clamped }) => {
+        setup({ ...bounds, minuteStep: 5, value });
+        component.selectHour(hour);
+        expect(component.value()).toBe(clamped);
+      },
+    );
 
     it("keeps the value when the clamp lands on it", () => {
       const onChange = jest.fn();
