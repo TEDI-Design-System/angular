@@ -1,3 +1,51 @@
+# [10.1.0-rc.13](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.12...angular-10.1.0-rc.13) (2026-12-16)
+
+
+### Bug Fixes
+
+* **number-field:** describe stepper buttons by label and announce via own live region [#43](https://github.com/TEDI-Design-System/angular/issues/43) ([#1015](https://github.com/TEDI-Design-System/angular/issues/1015)) ([bbb2d04](https://github.com/TEDI-Design-System/angular/commit/bbb2d04df81ff1c8289f62160002d5163a2ef401))
+
+# [10.1.0-rc.12](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.11...angular-10.1.0-rc.12) (2026-12-15)
+
+
+### Features
+
+* **filter:** add maxHeight input [#954](https://github.com/TEDI-Design-System/angular/issues/954) ([#982](https://github.com/TEDI-Design-System/angular/issues/982)) ([d4dae59](https://github.com/TEDI-Design-System/angular/commit/d4dae5956f0d16762ed5f5dae41083e3270a65b3))
+
+# [10.1.0-rc.11](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.10...angular-10.1.0-rc.11) (2026-12-15)
+
+
+### Bug Fixes
+
+* **scroll-fade:** emit scrolledToTop and scrolledToBottom only when an edge is reached [#933](https://github.com/TEDI-Design-System/angular/issues/933) ([#978](https://github.com/TEDI-Design-System/angular/issues/978)) ([690e689](https://github.com/TEDI-Design-System/angular/commit/690e68952f3bc557124dfe761619d5d5befec76e))
+
+
+### Features
+
+* **collapse,footer:** support heading levels and place mobile footer toggles inside section headings [#941](https://github.com/TEDI-Design-System/angular/issues/941) ([#961](https://github.com/TEDI-Design-System/angular/issues/961)) ([9ef6578](https://github.com/TEDI-Design-System/angular/commit/9ef6578e9941c4a33f0a49868bb4491e33a27bcf))
+
+# [10.1.0-rc.10](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.9...angular-10.1.0-rc.10) (2026-12-15)
+
+
+### Features
+
+* **footer:** add tedi-footer-list and tedi-footer-list-item to expose link groups as lists [#940](https://github.com/TEDI-Design-System/angular/issues/940) ([#959](https://github.com/TEDI-Design-System/angular/issues/959)) ([4b59f00](https://github.com/TEDI-Design-System/angular/commit/4b59f0087a304c2ff91e75967fcf5cff25b9ce89))
+
+# [10.1.0-rc.9](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.8...angular-10.1.0-rc.9) (2026-12-15)
+
+
+### Features
+
+* **footer:** add responsive layout options, collapsible sections and configurable heading levels [#21](https://github.com/TEDI-Design-System/angular/issues/21) ([#841](https://github.com/TEDI-Design-System/angular/issues/841)) ([cb53c7a](https://github.com/TEDI-Design-System/angular/commit/cb53c7ae4377cf9ae56812d534eed93a1aa4ea9c))
+
+# [10.1.0-rc.8](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.7...angular-10.1.0-rc.8) (2026-12-15)
+
+
+### Bug Fixes
+
+* **feedback-text:** add print-grayscale mixin [#934](https://github.com/TEDI-Design-System/angular/issues/934) ([#983](https://github.com/TEDI-Design-System/angular/issues/983)) ([3283bff](https://github.com/TEDI-Design-System/angular/commit/3283bff74a796968d5c2d664ebf8b9adb729022a))
+* **sheet:** stay open when an external button is clicked again [#976](https://github.com/TEDI-Design-System/angular/issues/976) ([#979](https://github.com/TEDI-Design-System/angular/issues/979)) ([2e18235](https://github.com/TEDI-Design-System/angular/commit/2e18235daa5321ec444efd9b84c18a4ceee14a88))
+
 # [10.1.0-rc.7](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.6...angular-10.1.0-rc.7) (2026-12-15)
 
 

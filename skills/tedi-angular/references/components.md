@@ -312,6 +312,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
 - **The footer item's `caret` is visual only.** On a menu or popover trigger, `aria-haspopup` and
   `aria-expanded` still have to come from that trigger.
 - **The mobile nav has no secondary sidenav**, and subitems (2nd and 3rd level) have no icon.
+- **Footer parts belong inside `<tedi-footer>`.** `tedi-footer-body`, `-side`, `-section` and
+  `-bottom` read the footer's `mobileBreakpoint` through DI and fall back to `sm` outside one.
+  Template order doesn't position them: sides go where their `placement` says, and
+  `tedi-footer-bottom` always renders below the row.
 
 ### File upload
 
