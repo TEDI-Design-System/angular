@@ -708,6 +708,60 @@ describe("SideNavComponent", () => {
 
         expect(sidenavService.closeMobileDrawer).not.toHaveBeenCalled();
       });
+
+      describe("following a link", () => {
+        const clickLink = (
+          target?: string,
+          init: MouseEventInit = {},
+          download = false,
+        ) => {
+          const link = document.createElement("a");
+          link.href = "#page";
+          if (target) link.target = target;
+          if (download) link.download = "";
+          link.innerHTML = "<span>Retseptid</span>";
+          sidenavElement.appendChild(link);
+          (link.firstElementChild as HTMLElement).dispatchEvent(
+            new MouseEvent("click", { bubbles: true, ...init }),
+          );
+          link.remove();
+        };
+
+        it("closes the drawer", () => {
+          openDrawer();
+          clickLink();
+
+          expect(sidenavService.closeMobileDrawer).toHaveBeenCalledTimes(1);
+        });
+
+        it("leaves it open for a link that opens elsewhere", () => {
+          openDrawer();
+          clickLink("_blank");
+          clickLink(undefined, { ctrlKey: true });
+          clickLink(undefined, { metaKey: true });
+          clickLink(undefined, { shiftKey: true });
+
+          expect(sidenavService.closeMobileDrawer).not.toHaveBeenCalled();
+        });
+
+        it("leaves it open for a download", () => {
+          openDrawer();
+          clickLink(undefined, { altKey: true });
+          clickLink(undefined, {}, true);
+
+          expect(sidenavService.closeMobileDrawer).not.toHaveBeenCalled();
+        });
+
+        it("does nothing for a button or while the drawer is closed", () => {
+          clickLink();
+          openDrawer();
+          sidenavElement
+            .querySelector("button")
+            ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+          expect(sidenavService.closeMobileDrawer).not.toHaveBeenCalled();
+        });
+      });
     });
   });
 

@@ -260,6 +260,24 @@ export class SideNavComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Following a link in the mobile drawer closes it, as the page it covers changes. */
+  @HostListener("click", ["$event"])
+  onClick(event: MouseEvent) {
+    const link = (event.target as Element).closest("a[href]");
+    const keepsPage =
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey ||
+      !!link?.hasAttribute("download") ||
+      (!!link?.getAttribute("target") &&
+        link.getAttribute("target") !== "_self");
+
+    if (link && !keepsPage && this.sidenavService.isMobileDrawerOpen()) {
+      this.sidenavService.closeMobileDrawer();
+    }
+  }
+
   @HostListener("document:keydown.escape")
   onEscape() {
     if (this.sidenavService.isMobileDrawerOpen()) {

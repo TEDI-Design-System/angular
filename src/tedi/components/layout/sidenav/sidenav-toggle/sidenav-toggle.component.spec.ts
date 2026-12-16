@@ -88,16 +88,14 @@ describe("SideNavToggleComponent", () => {
     expect(button.classList).toContain("tedi-sidenav-toggle--open");
   });
 
-  it("should toggle isMobileOpen and call handleGoToMainMenu on click", () => {
+  it("should toggle isMobileOpen on click", () => {
     toggleElement.click();
     fixture.detectChanges();
     expect(sidenavService.isMobileOpen()).toBe(true);
-    expect(sidenavService.handleGoToMainMenu).toHaveBeenCalledTimes(1);
 
     toggleElement.click();
     fixture.detectChanges();
     expect(sidenavService.isMobileOpen()).toBe(false);
-    expect(sidenavService.handleGoToMainMenu).toHaveBeenCalledTimes(2);
   });
 
   it("should reflect the mobile menu state in aria-expanded", () => {

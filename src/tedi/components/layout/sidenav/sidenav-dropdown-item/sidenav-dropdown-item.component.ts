@@ -6,6 +6,7 @@ import {
   Component,
   computed,
   contentChild,
+  contentChildren,
   effect,
   ElementRef,
   inject,
@@ -75,6 +76,9 @@ export class SideNavDropdownItemComponent implements OnInit, OnDestroy {
   protected readonly sidenavService = inject(SideNavService);
   private readonly trigger = viewChild<ElementRef<HTMLElement>>("trigger");
   private readonly children = contentChild(SideNavDropdownListComponent);
+  private readonly nestedItems = contentChildren(SideNavDropdownItemComponent, {
+    descendants: true,
+  });
   protected readonly showTitle = computed(
     () => this.children()?.showTitle() ?? true,
   );
@@ -141,6 +145,14 @@ export class SideNavDropdownItemComponent implements OnInit, OnDestroy {
       this.hasChildren() &&
       !this.sidenavService.isMobile() &&
       this.sidenavService.isCollapsed(),
+  );
+
+  /** Its pages are out of sight in the secondary sidenav, so the row marks the current one. */
+  protected readonly holdsCurrentPage = computed(
+    () =>
+      this.hasSecondary() &&
+      !this.selected() &&
+      this.nestedItems().some((item) => item.selected()),
   );
 
   protected readonly isSecondaryOpen = computed(
@@ -290,6 +302,17 @@ export class SideNavDropdownItemComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.item?.unregisterDropdownItem(this);
     this.sidenavService.clearOpenDropdownItem(this);
+  }
+
+  /** @internal Drills into its view in the mobile drawer when the current page is in it. */
+  openSelectedLevel(): void {
+    if (
+      this.isDrillable() &&
+      this.nestedItems().some((item) => item.selected())
+    ) {
+      this.open.set(true);
+      this.sidenavService.setOpenDropdownItem(this);
+    }
   }
 
   /** Opens or closes the children of an item that has them. */

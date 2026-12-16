@@ -54,7 +54,6 @@ export class SideNavToggleComponent {
   @HostListener("click")
   onClick() {
     this.sidenavService.isMobileOpen.update((prev) => !prev);
-    this.sidenavService.handleGoToMainMenu();
   }
 
   private readonly defaultLabel =

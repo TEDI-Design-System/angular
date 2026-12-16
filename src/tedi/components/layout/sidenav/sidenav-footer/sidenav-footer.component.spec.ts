@@ -1,9 +1,11 @@
-import { Component, computed, signal } from "@angular/core";
+import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { BreakpointObserver, BreakpointState } from "@angular/cdk/layout";
+import { BehaviorSubject } from "rxjs";
 import {
   Breakpoint,
   BreakpointInput,
-  BreakpointService,
+  BREAKPOINTS,
 } from "../../../../services/breakpoint/breakpoint.service";
 import { SideNavFooterComponent } from "./sidenav-footer.component";
 import { SideNavFooterCollapsedComponent } from "./sidenav-footer-collapsed.component";
@@ -30,23 +32,28 @@ class FooterHost {
   sticky = signal<BreakpointInput<boolean>>(true);
 }
 
-const ORDER: Breakpoint[] = ["xs", "sm", "md", "lg", "xl", "xxl"];
+const stateAt = (current: Breakpoint): BreakpointState => ({
+  matches: true,
+  breakpoints: Object.fromEntries(
+    Object.entries(BREAKPOINTS).map(([, value]) => [
+      `(min-width: ${value}rem)`,
+      value <= BREAKPOINTS[current],
+    ]),
+  ),
+});
 
 describe("SideNavFooterComponent", () => {
-  const current = signal<Breakpoint>("xs");
+  let state$: BehaviorSubject<BreakpointState>;
+  const setBreakpoint = (breakpoint: Breakpoint) =>
+    state$.next(stateAt(breakpoint));
 
   beforeEach(() => {
-    current.set("xs");
+    state$ = new BehaviorSubject(stateAt("xs"));
     TestBed.configureTestingModule({
       providers: [
         {
-          provide: BreakpointService,
-          useValue: {
-            isAboveBreakpoint: (breakpoint: Breakpoint) =>
-              computed(
-                () => ORDER.indexOf(current()) >= ORDER.indexOf(breakpoint),
-              ),
-          },
+          provide: BreakpointObserver,
+          useValue: { observe: () => state$.asObservable() },
         },
       ],
     });
@@ -93,11 +100,11 @@ describe("SideNavFooterComponent", () => {
     fixture.detectChanges();
     expect(footer.classList).not.toContain(stickyClass);
 
-    current.set("md");
+    setBreakpoint("md");
     fixture.detectChanges();
     expect(footer.classList).not.toContain(stickyClass);
 
-    current.set("xl");
+    setBreakpoint("xl");
     fixture.detectChanges();
     expect(footer.classList).toContain(stickyClass);
 

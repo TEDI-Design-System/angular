@@ -8,19 +8,10 @@ import {
   ViewEncapsulation,
 } from "@angular/core";
 import {
-  Breakpoint,
   breakpointInput,
   BreakpointInput,
   BreakpointService,
 } from "../../../../services/breakpoint/breakpoint.service";
-
-const BREAKPOINTS_DESC: Exclude<Breakpoint, "xs">[] = [
-  "xxl",
-  "xl",
-  "lg",
-  "md",
-  "sm",
-];
 
 /**
  * Footer of `nav[tedi-sidenav]`, pinned below the menu (e.g. account or language actions).
@@ -70,14 +61,7 @@ export class SideNavFooterComponent {
     },
   );
 
-  protected readonly isSticky = computed(() => {
-    const sticky = this.sticky();
-    const breakpoint = BREAKPOINTS_DESC.find(
-      (name) =>
-        sticky[name] !== undefined &&
-        this.breakpointService.isAboveBreakpoint(name)(),
-    );
-
-    return breakpoint ? sticky[breakpoint] : sticky.xs;
-  });
+  protected readonly isSticky = computed(() =>
+    this.breakpointService.resolveBreakpointInput(this.sticky()),
+  );
 }
