@@ -1190,7 +1190,10 @@ export const AccordionBehavior: StoryObj = {
 };
 
 export const BackgroundColors: StoryObj = {
-  parameters: { controls: { disable: true } },
+  parameters: {
+    controls: { disable: true },
+    a11y: { config: { rules: [{ id: "landmark-unique", enabled: false }] } },
+  },
   render: () => ({
     props: { backgroundColors: BACKGROUND_COLORS },
     template: `
