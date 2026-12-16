@@ -1325,6 +1325,13 @@ export class TediTableComponent<TData> {
 
     effect(() => this.persistence.setControlled(this.state()));
     effect(() => this.persistence.setPersist(this.persist()));
+    effect(() => {
+      if (!this.paginationEnabled()) return;
+      const pageCount = this.paginationPageCount();
+      if (pageCount > 0 && this.paginationPage() > pageCount) {
+        untracked(() => this.table.setPageIndex(pageCount - 1));
+      }
+    });
     // Keep the filter-popover drafts aligned with the applied filter state so a
     // reset (clearFilters(), controlled state, a removed chip) doesn't leave a
     // reopened popover showing stale inputs / checkboxes.

@@ -3,7 +3,6 @@ import {
   Component,
   computed,
   contentChild,
-  effect,
   inject,
   input,
   model,
@@ -57,7 +56,8 @@ export class PaginationComponent {
 
   /**
    * Current page (1-based). Two-way bindable with `[(page)]` or used
-   * one-way with `[page]` + `(pageChange)`.
+   * one-way with `[page]` + `(pageChange)`. A value outside `1`–`pageCount` is
+   * shown clamped and is not written back.
    * @default 1
    */
   readonly page = model<number>(1);
@@ -451,18 +451,6 @@ export class PaginationComponent {
       ? this.mergedLabels().pageStatus(this.currentPage(), this.pageCount())
       : "",
   );
-
-  constructor() {
-    effect(() => {
-      const total = this.pageCount();
-      const current = this.page();
-      if (total > 0 && current > total) {
-        this.page.set(total);
-      } else if (current < 1) {
-        this.page.set(1);
-      }
-    });
-  }
 
   protected handlePageChange(nextPage: number | null): void {
     if (nextPage == null) return;

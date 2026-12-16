@@ -452,11 +452,37 @@ describe("PaginationComponent", () => {
     ).toBe("28 tulemust");
   });
 
-  it("clamps page back into range when pageCount shrinks", () => {
+  it("shows the last page without emitting pageChange when pageCount shrinks", () => {
     const fixture = setup({ pageCount: 10, page: 7 });
+    const emitted: number[] = [];
+    fixture.componentInstance.page.subscribe((v) => emitted.push(v));
+
     fixture.componentRef.setInput("pageCount", 5);
     fixture.detectChanges();
-    expect(fixture.componentInstance.page()).toBe(5);
+
+    expect(emitted).toEqual([]);
+    expect(fixture.componentInstance.page()).toBe(7);
+    expect(
+      fixture.nativeElement
+        .querySelector('.tedi-pagination__page[aria-current="page"]')
+        ?.textContent.trim(),
+    ).toBe("5");
+  });
+
+  it("does not emit pageChange for a page below 1", () => {
+    const fixture = setup({ pageCount: 5, page: 3 });
+    const emitted: number[] = [];
+    fixture.componentInstance.page.subscribe((v) => emitted.push(v));
+
+    fixture.componentRef.setInput("page", 0);
+    fixture.detectChanges();
+
+    expect(emitted).toEqual([]);
+    expect(
+      fixture.nativeElement
+        .querySelector('.tedi-pagination__page[aria-current="page"]')
+        ?.textContent.trim(),
+    ).toBe("1");
   });
 
   it("applies the white background class by default", () => {
