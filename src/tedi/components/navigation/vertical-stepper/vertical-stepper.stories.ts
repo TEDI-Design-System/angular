@@ -127,6 +127,9 @@ const itemArgTypes: ArgTypes = {
  * Vertical navigation with regular and compact layouts, progress states, and expandable
  * sub-steps. Supports Angular routing and custom labels and descriptions.
  *
+ * Steps are navigation: each one is a link or button. For a read-only progress or status
+ * display, use <a href="?path=/docs/tedi-ready-components-helpers-timeline--docs">Timeline</a>.
+ *
  * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.102.102?node-id=4375-57529&m=dev" target="_blank">Figma ↗</a><br>
  * <a href="https://www.tedi.ee/1ee8444b7/p/25a440-stepper-vertical" target="_blank">Zeroheight ↗</a>
  */
@@ -496,7 +499,7 @@ export const WithCustomContent: Story = {
     docs: {
       description: {
         story:
-          "Use `[item-title]` for a custom label and `[item-description]` for a custom description. Custom labels replace the default control, so handle their events, routing, disabled state, and accessibility attributes yourself.",
+          "Use `[item-title]` for a custom label and `[item-description]` for a custom description. `[item-title]` expects a link (`tedi-link` included) or a plain button, which is styled as the step title; other components such as `tedi-button` lose their own styles there. Custom labels replace the default control, so handle their events, routing, disabled state, and accessibility attributes yourself.",
       },
     },
   },

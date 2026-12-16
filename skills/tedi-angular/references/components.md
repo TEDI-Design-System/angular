@@ -183,8 +183,9 @@ switching, three things behave differently:
 pressed or when its `route` becomes active (programmatic navigation included), and you bind
 `selected` in response. A parent step without a `route` keeps its title as text and expands only
 through its toggle. `opened` is a `model()`, so a bare `opened` attribute passes `""` and leaves the
-step collapsed — write `[opened]="true"`. Controls projected into `[item-title]` own their events,
-routing, disabled state and ARIA attributes.
+step collapsed — write `[opened]="true"`. `[item-title]` expects a link (`tedi-link` included) or a
+plain button, which is restyled as the step title, so a `tedi-button` there loses its own styles.
+Controls projected into `[item-title]` own their events, routing, disabled state and ARIA attributes.
 
 ### Composition constraints
 
@@ -498,6 +499,9 @@ routing, disabled state and ARIA attributes.
 - **`tedi-time-field`, not `tedi-time-picker`.** TimePicker is the bare picker surface behind
   TimeField. On its own, with no value, the `scroll` wheel parks on `12:00` as display only, and
   nothing is selected until the user picks.
+- **`tedi-timeline`, not `tedi-vertical-stepper`, for a read-only status display.** Stepper steps
+  are navigation: a step without a `route` still renders as a button. Timeline is the
+  non-interactive component for showing progress, such as an application's processing status.
 - **`tedi-table`, not `tedi-table-styles`.** The Community `tedi-table-styles` only paints a
   hand-rolled `<table>`; the TEDI-Ready `tedi-table` brings TanStack sorting, filtering and
   pagination.
