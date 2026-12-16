@@ -731,18 +731,17 @@ export const CardsWithIcons: StoryObj<CheckboxComponent> = {
   }),
 };
 
-type GridPlace = [row: number, column: number | string];
+const MOBILE_SUFFIX = "Mobile";
 
 /**
- * Lays a state matrix out on a grid whose columns never wrap into the row labels.
- * Every item gets a desktop and a mobile grid position, swapped below `md`:
- * `mobileLayout="rows"` puts each row label on its own line above cells that
- * share the width;
- * `mobileLayout="columns"` splits the matrix into one section per column, and
- * leaves out rows that have no cell in that column.
- * Each cell is rendered once, so input ids and radio names stay unique. Card
- * groups in error cells (`.state-matrix__error`) keep their natural width, while
- * the message may widen the column to stay on one line, and wraps only when the
+ * Lays a state matrix out as a grid with one row per state, and below `md` as
+ * one section per column that leaves out rows with no cell in that column.
+ * Both layouts are rendered in reading order and the inactive one is hidden, so
+ * screen readers follow the visual order. `cells` gets an id suffix (empty on
+ * desktop, `MOBILE_SUFFIX` on mobile) to keep input ids and radio names unique
+ * across the two copies; pseudo-state selectors must list both ids. Card groups
+ * in error cells (`.state-matrix__error`) keep their natural width, while the
+ * message may widen the column to stay on one line, and wraps only when the
  * matrix runs out of room. `desktopGrid` sets a minimum column width, row height
  * and gaps for the desktop layout.
  */
@@ -750,13 +749,11 @@ const stateMatrix = ({
   headers,
   rows,
   alignItems = "start",
-  mobileLayout = "rows",
   desktopGrid,
 }: {
   headers: string[];
-  rows: { label: string; cells: string[] }[];
+  rows: { label: string; cells: (suffix: string) => string[] }[];
   alignItems?: "start" | "center";
-  mobileLayout?: "rows" | "columns";
   desktopGrid?: {
     columnWidth: string;
     rowHeight: string;
@@ -764,93 +761,34 @@ const stateMatrix = ({
     rowGap: string;
   };
 }) => {
-  const columns = headers.length;
-  const byColumns = mobileLayout === "columns";
-
-  const columnRows = headers.map((_, c) => {
-    let next = 0;
-    return rows.map(({ cells }) => (cells[c] ? next++ : null));
-  });
-  const sectionStart = headers.map((_, c) =>
-    columnRows
-      .slice(0, c)
-      .reduce(
-        (start, column) =>
-          start + column.filter((row) => row !== null).length + 1,
-        1,
-      ),
-  );
-  const mobileRow = (c: number, r: number) => {
-    const row = columnRows[c][r];
-    return row === null ? null : sectionStart[c] + row + 1;
-  };
-
-  const item = (
-    tag: string,
-    content: string,
-    desktop: GridPlace | null,
-    mobile: GridPlace | null,
-    className = "",
-  ) => {
-    const classes = [
-      className,
-      desktop ? "" : "state-matrix__mobile-only",
-      mobile ? "" : "state-matrix__desktop-only",
-    ].join(" ");
-    const style = [
-      desktop ? `--d-row: ${desktop[0]}; --d-col: ${desktop[1]};` : "",
-      mobile ? `--m-row: ${mobile[0]}; --m-col: ${mobile[1]};` : "",
-    ].join(" ");
-    return `<${tag} class="${classes.trim()}" style="${style.trim()}">${content}</${tag}>`;
-  };
-
-  const headerItems = headers.map((header, c) =>
-    item(
-      "strong",
-      header,
-      [1, c + 2],
-      byColumns ? [sectionStart[c], "1 / -1"] : [1, c + 1],
-      byColumns && c > 0 ? "state-matrix__section-title" : "",
-    ),
+  const desktopRows = rows.map(
+    ({ label, cells }) =>
+      `<strong>${label}</strong>${cells("")
+        .map((cell) => `<div>${cell}</div>`)
+        .join("")}`,
   );
 
-  const rowItems = rows.map(({ label, cells }, r) => {
-    const labels = byColumns
-      ? headers.map((_, c) => {
-          const desktop: GridPlace | null = c === 0 ? [r + 2, 1] : null;
-          const row = mobileRow(c, r);
-          const mobile: GridPlace | null = row === null ? null : [row, 1];
-          return desktop || mobile
-            ? item("strong", label, desktop, mobile)
-            : "";
-        })
-      : [
-          item(
-            "strong",
-            label,
-            [r + 2, 1],
-            [2 * r + 2, "1 / -1"],
-            "state-matrix__row-label",
-          ),
-        ];
-    const cellItems = cells.map((cell, c) => {
-      const row = byColumns ? mobileRow(c, r) : 2 * r + 3;
-      return item(
-        "div",
-        cell,
-        [r + 2, c + 2],
-        row === null ? null : [row, byColumns ? 2 : c + 1],
-      );
-    });
-    return [...labels, ...cellItems].join("");
-  });
+  const mobileCells = rows.map(({ cells }) => cells(MOBILE_SUFFIX));
+  const mobileSections = headers.map(
+    (header, c) =>
+      `<strong class="state-matrix__section ${c > 0 ? "state-matrix__section-title" : ""}">${header}</strong>${rows
+        .map(({ label }, r) =>
+          mobileCells[r][c]
+            ? `<strong>${label}</strong><div>${mobileCells[r][c]}</div>`
+            : "",
+        )
+        .join("")}`,
+  );
 
   return `
-    <div class="state-matrix state-matrix--${mobileLayout} ${desktopGrid ? "state-matrix--fixed" : ""}" style="--_columns: ${columns}; --_align: ${alignItems}; ${desktopGrid ? `--_column-width: ${desktopGrid.columnWidth}; --_row-height: ${desktopGrid.rowHeight}; --_column-gap: ${desktopGrid.columnGap}; --_row-gap: ${desktopGrid.rowGap};` : ""}">
-      <div class="state-matrix__grid">
-        ${item("span", "", [1, 1], null)}
-        ${headerItems.join("")}
-        ${rowItems.join("")}
+    <div class="state-matrix ${desktopGrid ? "state-matrix--fixed" : ""}" style="--_columns: ${headers.length}; --_align: ${alignItems}; ${desktopGrid ? `--_column-width: ${desktopGrid.columnWidth}; --_row-height: ${desktopGrid.rowHeight}; --_column-gap: ${desktopGrid.columnGap}; --_row-gap: ${desktopGrid.rowGap};` : ""}">
+      <div class="state-matrix__grid state-matrix__grid--desktop">
+        <span></span>
+        ${headers.map((header) => `<strong>${header}</strong>`).join("")}
+        ${desktopRows.join("")}
+      </div>
+      <div class="state-matrix__grid state-matrix__grid--mobile">
+        ${mobileSections.join("")}
       </div>
     </div>`;
 };
@@ -859,21 +797,24 @@ const stateMatrixStyles = [
   `
   .state-matrix__grid {
     display: grid;
-    grid-template-columns: max-content repeat(
-        var(--_columns),
-        minmax(min-content, max-content)
-      );
     gap: var(--layout-grid-gutters-16) var(--layout-grid-gutters-24);
     align-items: var(--_align);
   }
 
-  .state-matrix__grid > * {
-    grid-row: var(--d-row);
-    grid-column: var(--d-col);
+  .state-matrix__grid--desktop {
+    grid-template-columns: max-content repeat(
+        var(--_columns),
+        minmax(min-content, max-content)
+      );
   }
 
-  .state-matrix__grid > .state-matrix__mobile-only {
+  .state-matrix__grid--mobile {
     display: none;
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .state-matrix__section {
+    grid-column: 1 / -1;
   }
 
   .state-matrix__error > :first-child {
@@ -881,7 +822,7 @@ const stateMatrixStyles = [
   }
 
   @media (min-width: 48rem) {
-    .state-matrix--fixed .state-matrix__grid {
+    .state-matrix--fixed .state-matrix__grid--desktop {
       grid-template-columns:
         minmax(var(--_column-width), max-content)
         repeat(var(--_columns), minmax(var(--_column-width), max-content));
@@ -891,28 +832,14 @@ const stateMatrixStyles = [
   }
 
   @media (max-width: 47.98rem) {
-    .state-matrix--rows .state-matrix__grid {
-      grid-template-columns: repeat(var(--_columns), minmax(0, 1fr));
-    }
-
-    .state-matrix--columns .state-matrix__grid {
-      grid-template-columns: max-content minmax(0, 1fr);
-    }
-
-    .state-matrix__grid > * {
-      grid-row: var(--m-row);
-      grid-column: var(--m-col);
-    }
-
-    .state-matrix__grid > .state-matrix__mobile-only {
-      display: block;
-    }
-
-    .state-matrix__grid > .state-matrix__desktop-only {
+    .state-matrix__grid--desktop {
       display: none;
     }
 
-    .state-matrix__row-label,
+    .state-matrix__grid--mobile {
+      display: grid;
+    }
+
     .state-matrix__section-title {
       margin-top: var(--layout-grid-gutters-08);
     }
@@ -955,11 +882,12 @@ const stateId = (id: string, selected: boolean, error: boolean) =>
 const stateCell = (
   { id, attrs = "", labelAttrs = "" }: (typeof stateRows)[number],
   selected: boolean,
-  error = false,
+  error: boolean,
+  suffix: string,
 ) => `
   <div>
     <label tedi-label color="primary" class="flex align-items-center" ${labelAttrs}>
-      <input tedi-checkbox type="checkbox" style="margin-right: var(--form-checkbox-radio-inner-spacing)" id="${stateId(id, selected, error)}" ${selected ? "checked" : ""} ${error ? '[invalid]="true"' : ""} ${attrs} />
+      <input tedi-checkbox type="checkbox" style="margin-right: var(--form-checkbox-radio-inner-spacing)" id="${stateId(id, selected, error)}${suffix}" ${selected ? "checked" : ""} ${error ? '[invalid]="true"' : ""} ${attrs} />
       Tekst
     </label>
     ${error ? '<tedi-feedback-text text="Kohustuslik väli" type="error" />' : ""}
@@ -967,7 +895,10 @@ const stateCell = (
 
 const statePseudoIds = (id: string) =>
   [false, true].flatMap((error) =>
-    [false, true].map((selected) => `#${stateId(id, selected, error)}`),
+    [false, true].flatMap((selected) => [
+      `#${stateId(id, selected, error)}`,
+      `#${stateId(id, selected, error)}${MOBILE_SUFFIX}`,
+    ]),
   );
 
 /** Gives the States matrix more room between columns and rows on desktop. */
@@ -981,15 +912,14 @@ const statesDesktopGrid = {
 const STATES_TEMPLATE = stateMatrix({
   headers: ["Unselected", "Selected", "Error unselected", "Error selected"],
   alignItems: "center",
-  mobileLayout: "columns",
   desktopGrid: statesDesktopGrid,
   rows: stateRows.map((row) => ({
     label: row.label,
-    cells: [
-      row.unselected === false ? "" : stateCell(row, false),
-      stateCell(row, true),
-      row.error === false ? "" : stateCell(row, false, true),
-      row.error === false ? "" : stateCell(row, true, true),
+    cells: (suffix) => [
+      row.unselected === false ? "" : stateCell(row, false, false, suffix),
+      stateCell(row, true, false, suffix),
+      row.error === false ? "" : stateCell(row, false, true, suffix),
+      row.error === false ? "" : stateCell(row, true, true, suffix),
     ],
   })),
 });
@@ -1022,9 +952,10 @@ const cardStateId = (variant: string, state: string, selected: boolean) =>
 
 const cardStatesPseudo = (variant: string) => {
   const ids = (state: string) =>
-    [false, true].map(
-      (selected) => `#${cardStateId(variant, state, selected)}`,
-    );
+    [false, true].flatMap((selected) => [
+      `#${cardStateId(variant, state, selected)}`,
+      `#${cardStateId(variant, state, selected)}${MOBILE_SUFFIX}`,
+    ]);
   return {
     hover: ids("Hover"),
     active: ids("Active"),
@@ -1051,21 +982,21 @@ const cardStatesTemplate = (variant: "primary" | "secondary") => {
   return stateMatrix({
     headers: ["Unselected", "Selected"],
     alignItems: "center",
-    mobileLayout: "columns",
     rows: [
       ...cardStates.map(({ label, attrs }) => ({
         label,
-        cells: [false, true].map((selected) =>
-          card(
-            selected,
-            cardStateId(capitalize(variant), label, selected),
-            attrs,
+        cells: (suffix: string) =>
+          [false, true].map((selected) =>
+            card(
+              selected,
+              cardStateId(capitalize(variant), label, selected) + suffix,
+              attrs,
+            ),
           ),
-        ),
       })),
       {
         label: "Error",
-        cells: [
+        cells: () => [
           errorGroup(false, "Kohustuslik on valida vähemalt 1 väärtus"),
           errorGroup(true, "Kohustuslik on valida vähemalt 2 väärtust"),
         ],

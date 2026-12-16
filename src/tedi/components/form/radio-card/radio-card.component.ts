@@ -22,6 +22,7 @@ export type RadioCardVariant = "primary" | "secondary";
     "[class.tedi-radio-card--primary]": "variant() === 'primary'",
     "[class.tedi-radio-card--secondary]": "variant() === 'secondary'",
     "[class.tedi-radio-card--grouped]": "isGrouped()",
+    "[class.tedi-radio-card--vertical]": "isVertical()",
     "[class.tedi-radio-card--bordered]": "isBordered()",
     "[class.tedi-radio-card--hide-indicator]": "!showIndicator()",
   },
@@ -66,6 +67,8 @@ export class RadioCardComponent {
   readonly isGrouped = computed(
     () => this.grouped() || (this.cardGroup?.grouped() ?? false),
   );
+
+  readonly isVertical = computed(() => this.cardGroup?.isVertical() ?? false);
 
   readonly isBordered = computed(
     () => this.bordered() || (this.cardGroup?.bordered() ?? false),

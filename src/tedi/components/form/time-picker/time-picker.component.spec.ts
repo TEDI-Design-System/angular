@@ -600,13 +600,20 @@ describe("TimePickerComponent", () => {
       fixture.detectChanges();
 
       const grid = el.querySelector(".tedi-time-picker__grid") as HTMLElement;
-      expect(getComputedStyle(grid).display).toBe("grid");
-      expect(grid.style.gridTemplateColumns).toBe("repeat(2, 1fr)");
+      expect(grid.style.getPropertyValue("--tedi-time-picker-columns")).toBe(
+        "2",
+      );
+      expect(
+        grid.querySelectorAll(
+          ".tedi-radio-card-group__cards > .tedi-radio-card",
+        ).length,
+      ).toBeGreaterThan(0);
     });
 
-    it("should have radiogroup role on grid", () => {
+    it("should be a named radiogroup", () => {
       const grid = el.querySelector(".tedi-time-picker__grid");
       expect(grid?.getAttribute("role")).toBe("radiogroup");
+      expect(grid?.getAttribute("aria-label")).toBe("Kellaajad");
     });
 
     it("should share a single radio group name across all slots", () => {

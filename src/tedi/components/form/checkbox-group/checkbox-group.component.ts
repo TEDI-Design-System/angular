@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  contentChildren,
   effect,
   forwardRef,
   inject,
@@ -14,10 +15,13 @@ import {
 } from "@angular/core";
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
 import { TextComponent } from "../../base/text/text.component";
+import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
 import {
   controlDescribedBy,
   TEDI_DESCRIBABLE_CONTROL,
 } from "../form-field/control-described-by";
+import { bindGroupName } from "../form-field/group-name";
+import { hostIdList } from "../form-field/host-attribute";
 import type { CheckboxComponent } from "../checkbox/checkbox.component";
 
 export type CheckboxGroupDirection = "horizontal" | "vertical";
@@ -45,10 +49,7 @@ let nextGroupId = 0;
   ],
   host: {
     class: "tedi-checkbox-group",
-    "[attr.role]": "isManaged() ? 'group' : null",
-    "[attr.aria-labelledby]": "managedAriaLabelledby()",
-    "[attr.aria-label]": "managedAriaLabel()",
-    "[attr.aria-describedby]": "describedBy.attribute()",
+    role: "group",
     "[attr.aria-disabled]": "isManaged() && isDisabled() ? 'true' : null",
   },
 })
@@ -96,7 +97,7 @@ export class CheckboxGroupComponent implements ControlValueAccessor {
 
   readonly isManaged = this.managed.asReadonly();
 
-  /** Host and external `aria-describedby` ids. */
+  /** External `aria-describedby` ids. */
   readonly describedBy = controlDescribedBy();
 
   /** Links external description ids, such as an app's own error message, to the group. */
@@ -104,19 +105,28 @@ export class CheckboxGroupComponent implements ControlValueAccessor {
     this.describedBy.set(ids);
   }
 
+  private readonly feedbackTexts = contentChildren(FeedbackTextComponent);
+
+  /** External ids take precedence over the projected feedback text. */
+  protected readonly ariaDescribedby = computed(
+    () =>
+      (this.describedBy.ids().join(" ") || null) ??
+      (this.feedbackTexts()
+        .map((feedback) => feedback.elementId())
+        .join(" ") ||
+        null),
+  );
+
   readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
-  protected readonly managedAriaLabelledby = computed<string | null>(() => {
-    if (!this.isManaged()) return null;
-    if (this.label()) return this.labelId;
-    return this.ariaLabelledby() ?? null;
-  });
-  protected readonly managedAriaLabel = computed<string | null>(() => {
-    if (!this.isManaged()) return null;
-    if (this.label() || this.ariaLabelledby()) return null;
-    return this.ariaLabel() ?? null;
-  });
 
   constructor() {
+    hostIdList("aria-describedby", this.ariaDescribedby);
+    bindGroupName({
+      label: this.label,
+      labelId: this.labelId,
+      ariaLabelledby: this.ariaLabelledby,
+      ariaLabel: this.ariaLabel,
+    });
     effect(() => {
       if (this.values().length > 0) {
         this.managed.set(true);

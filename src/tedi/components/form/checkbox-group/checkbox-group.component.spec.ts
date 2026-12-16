@@ -107,8 +107,26 @@ describe("CheckboxGroupComponent", () => {
     expect(feedbackText).toBeTruthy();
   });
 
-  it("should not set role when unmanaged (back-compat)", () => {
-    expect(groupElement.getAttribute("role")).toBeNull();
+  it("should be a group named by its label when unmanaged", () => {
+    fixture.componentInstance.label = "Group Label";
+    fixture.detectChanges();
+    const label = groupElement.querySelector(".tedi-checkbox-group__label");
+
+    expect(groupElement.getAttribute("role")).toBe("group");
+    expect(groupElement.getAttribute("aria-labelledby")).toBe(label?.id);
+  });
+
+  it("should link projected feedback text through aria-describedby", () => {
+    fixture.componentInstance.showFeedback = true;
+    fixture.detectChanges();
+    const feedback = groupElement.querySelector("tedi-feedback-text");
+
+    expect(feedback?.id).toBeTruthy();
+    expect(groupElement.getAttribute("aria-describedby")).toBe(feedback?.id);
+  });
+
+  it("should not set aria-describedby without feedback text", () => {
+    expect(groupElement.getAttribute("aria-describedby")).toBeNull();
   });
 });
 
@@ -136,7 +154,7 @@ describe("CheckboxGroupComponent — unmanaged with valued children", () => {
       groupElement.querySelectorAll('input[type="checkbox"]'),
     ) as HTMLInputElement[];
 
-    expect(groupElement.getAttribute("role")).toBeNull();
+    expect(groupElement.getAttribute("role")).toBe("group");
     expect(groupElement.getAttribute("aria-labelledby")).toBeNull();
     expect(groupElement.getAttribute("aria-label")).toBeNull();
     expect(groupElement.getAttribute("aria-disabled")).toBeNull();
@@ -631,5 +649,103 @@ describe("CheckboxGroupComponent — aria-describedby", () => {
     fixture.detectChanges();
 
     expect(groupElement.getAttribute("aria-describedby")).toBe("own-hint");
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [CheckboxGroupComponent, CheckboxComponent],
+  template: `
+    <tedi-checkbox-group
+      [ariaLabel]="ariaLabel"
+      [ariaLabelledby]="ariaLabelledby"
+    >
+      <input tedi-checkbox type="checkbox" />
+    </tedi-checkbox-group>
+  `,
+})
+class UnmanagedNameHostComponent {
+  ariaLabel?: string;
+  ariaLabelledby?: string;
+}
+
+describe("CheckboxGroupComponent — unmanaged accessible name", () => {
+  it("should use ariaLabel", () => {
+    TestBed.configureTestingModule({ imports: [UnmanagedNameHostComponent] });
+    const fixture = TestBed.createComponent(UnmanagedNameHostComponent);
+    fixture.componentInstance.ariaLabel = "Tooraine";
+    fixture.detectChanges();
+    const groupElement = fixture.nativeElement.querySelector(
+      "tedi-checkbox-group",
+    ) as HTMLElement;
+
+    expect(groupElement.getAttribute("aria-label")).toBe("Tooraine");
+  });
+
+  it("should use ariaLabelledby", () => {
+    TestBed.configureTestingModule({ imports: [UnmanagedNameHostComponent] });
+    const fixture = TestBed.createComponent(UnmanagedNameHostComponent);
+    fixture.componentInstance.ariaLabelledby = "external-label";
+    fixture.detectChanges();
+    const groupElement = fixture.nativeElement.querySelector(
+      "tedi-checkbox-group",
+    ) as HTMLElement;
+
+    expect(groupElement.getAttribute("aria-labelledby")).toBe("external-label");
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [CheckboxGroupComponent, CheckboxComponent, FeedbackTextComponent],
+  template: `
+    <tedi-checkbox-group label="Valik">
+      <input tedi-checkbox type="checkbox" />
+      <tedi-feedback-text id="group-hint" text="Vihje" />
+      <tedi-feedback-text text="Viga" type="error" />
+    </tedi-checkbox-group>
+  `,
+})
+class FeedbackHostComponent {}
+
+describe("CheckboxGroupComponent — feedback text", () => {
+  let fixture: ComponentFixture<FeedbackHostComponent>;
+  let group: CheckboxGroupComponent;
+  let groupElement: HTMLElement;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [FeedbackHostComponent] });
+    fixture = TestBed.createComponent(FeedbackHostComponent);
+    fixture.detectChanges();
+    const debugGroup = fixture.debugElement.query(
+      By.directive(CheckboxGroupComponent),
+    );
+    group = debugGroup.componentInstance;
+    groupElement = debugGroup.nativeElement;
+  });
+
+  it("links every projected feedback text, keeping a given id", () => {
+    const [hint, error] = Array.from(
+      groupElement.querySelectorAll("tedi-feedback-text"),
+    );
+
+    expect(hint.id).toBe("group-hint");
+    expect(groupElement.getAttribute("aria-describedby")).toBe(
+      `group-hint ${error.id}`,
+    );
+  });
+
+  it("links only the external ids while they are set", () => {
+    group.setDescribedBy(["external-error"]);
+    fixture.detectChanges();
+    expect(groupElement.getAttribute("aria-describedby")).toBe(
+      "external-error",
+    );
+
+    group.setDescribedBy([]);
+    fixture.detectChanges();
+    expect(groupElement.getAttribute("aria-describedby")).toContain(
+      "group-hint",
+    );
   });
 });

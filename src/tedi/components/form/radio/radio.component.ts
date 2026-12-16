@@ -11,6 +11,7 @@ import {
   ViewEncapsulation,
 } from "@angular/core";
 import { RadioGroupComponent } from "../radio-group/radio-group.component";
+import { hostAttribute } from "../form-field/host-attribute";
 
 export type RadioSize = "default" | "large";
 
@@ -63,6 +64,10 @@ export class RadioComponent implements OnInit, OnDestroy {
 
   get hostElement(): HTMLInputElement {
     return this.elementRef.nativeElement;
+  }
+
+  constructor() {
+    hostAttribute("aria-invalid", () => (this.invalid() ? "true" : null));
   }
 
   ngOnInit(): void {
