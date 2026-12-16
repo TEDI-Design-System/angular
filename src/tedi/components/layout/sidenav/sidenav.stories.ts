@@ -2225,23 +2225,26 @@ export const ItemStates: StoryObj<SideNavComponent> = {
       const attr =
         state === "Default"
           ? ""
-          : `data-${isSecondary ? "arrow" : "button"}="${state.split(" ")[0].toLowerCase()}"`;
+          : `data-${isSecondary ? "arrow" : "button"}="${state.split(" ")[0].toLowerCase()}"${
+              isSecondary && state.endsWith("selected")
+                ? " data-arrow-selected"
+                : ""
+            }`;
 
-      // Styling samples only: `inert` keeps the buttons out of the tab order and the accessibility tree.
       return isSecondary
         ? `
-      <div tedi-sidenav-story-collapsed inert class="tedi-sidenav tedi-sidenav--collapsed tedi-sidenav-states__secondary tedi-sidenav-states__arrow">
+      <div tedi-sidenav-story-collapsed class="tedi-sidenav tedi-sidenav--collapsed tedi-sidenav-states__secondary tedi-sidenav-states__arrow">
         <div class="tedi-sidenav-dropdown-wrapper tedi-sidenav-dropdown-wrapper--secondary tedi-sidenav-dropdown-wrapper--open" ${attr}>
-          <button type="button" class="tedi-sidenav-dropdown-parent__toggle" aria-label="Toggle submenu">
+          <button type="button" class="tedi-sidenav-dropdown-parent__toggle" aria-label="${state}">
             <tedi-icon name="expand_more" class="tedi-sidenav-item__caret" color="inherit" />
           </button>
         </div>
       </div>`
         : `
-      <div inert class="tedi-sidenav tedi-sidenav--medium tedi-sidenav-states__arrow" ${attr}>
+      <div class="tedi-sidenav tedi-sidenav--medium tedi-sidenav-states__arrow" ${attr}>
         <div class="tedi-sidenav-item${state.endsWith("selected") ? " tedi-sidenav-item--selected" : ""}">
           <div class="tedi-sidenav-item__trigger">
-            <button type="button" class="tedi-sidenav-item__caret-button" aria-label="Toggle submenu">
+            <button type="button" class="tedi-sidenav-item__caret-button" aria-label="${state}">
               <tedi-icon name="expand_more" class="tedi-sidenav-item__caret" color="white" />
             </button>
           </div>
@@ -2259,7 +2262,7 @@ export const ItemStates: StoryObj<SideNavComponent> = {
             (state) => `
               ${tags(state)}
               <div class="tedi-sidenav-states__examples">${arrow(state, false)}</div>
-              <div class="tedi-sidenav-states__examples">${state === "Hover selected" ? "" : arrow(state, true)}</div>`,
+              <div class="tedi-sidenav-states__examples">${arrow(state, true)}</div>`,
           )
           .join("")}
       </div>`;
@@ -2403,6 +2406,12 @@ export const ItemStates: StoryObj<SideNavComponent> = {
             width: 1.5rem;
             height: 1.5rem;
             margin: 0;
+          }
+
+          /* The button alone has no selected item around it, so it takes that item's colours here. */
+          .tedi-sidenav-states__arrow [data-arrow-selected] > .tedi-sidenav-dropdown-parent__toggle {
+            color: var(--dropdown-item-active-text);
+            background: var(--_sidenav-secondary-background-selected-hover);
           }
 
           .tedi-sidenav-states > * {

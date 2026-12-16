@@ -72,6 +72,8 @@
 
     &:has(> .tedi-sidenav-item__title:focus-visible) {
       z-index: 1;
+      outline: var(--_sidenav-focus-ring-band);
+      outline-offset: calc(-2 * var(--tedi-borders-02));
       background: var(--navigation-vertical-item-background-focus);
       box-shadow: var(--_sidenav-focus-ring-inset);
     }
@@ -92,6 +94,7 @@
       &,
       &:hover,
       &:has(> .tedi-sidenav-item__title:focus-visible) {
+        outline: none;
         background: transparent;
         box-shadow: none;
       }
@@ -112,6 +115,8 @@
         }
 
         &:focus-visible {
+          outline: var(--_sidenav-focus-ring-band);
+          outline-offset: calc(-2 * var(--tedi-borders-02));
           box-shadow: var(--_sidenav-focus-ring-inset);
         }
       }
@@ -136,9 +141,7 @@
     border: 0;
 
     &:focus-visible {
-      // Transparent, so it only shows in forced-colors mode, which drops the shadow.
-      outline: var(--tedi-borders-02) solid transparent;
-      outline-offset: calc(-1 * var(--tedi-borders-02));
+      outline: none;
     }
 
     &:not(:only-child) {
@@ -179,8 +182,8 @@
     &:focus-visible {
       position: relative;
       z-index: 1;
-      outline: var(--tedi-borders-02) solid transparent;
-      outline-offset: calc(-1 * var(--tedi-borders-02));
+      outline: var(--_sidenav-focus-ring-band);
+      outline-offset: calc(-2 * var(--tedi-borders-02));
       box-shadow: var(--_sidenav-focus-ring-inset);
     }
   }
@@ -235,8 +238,8 @@
     &:focus-visible {
       position: relative;
       z-index: 1;
-      outline: var(--tedi-borders-02) solid transparent;
-      outline-offset: calc(-1 * var(--tedi-borders-02));
+      outline: var(--_sidenav-focus-ring-band);
+      outline-offset: calc(-2 * var(--tedi-borders-02));
       background: var(--navigation-vertical-item-background-focus);
       box-shadow: var(--_sidenav-focus-ring-inset);
     }
