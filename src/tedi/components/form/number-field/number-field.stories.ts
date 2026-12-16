@@ -298,14 +298,15 @@ export const FullWidth: StoryObj<NumberFieldComponent> = {
 export const CustomLabelAndFeedbackText: StoryObj<NumberFieldComponent> = {
   args: {
     inputId: "example-custom",
+    invalid: true,
   },
   render: (args) => ({
     props: args,
     template: `
       <div>
         <label tedi-label for="example-custom">Label</label>
-        <tedi-number-field ${argsToTemplate(args)} />
-        <tedi-feedback-text text="Error message" type="error" />
+        <tedi-number-field aria-describedby="example-custom-error" ${argsToTemplate(args)} />
+        <tedi-feedback-text id="example-custom-error" text="Error message" type="error" />
       </div>
     `,
   }),
