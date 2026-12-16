@@ -509,6 +509,17 @@ export const WithNestedSteps: Story = {
           "Nest `tedi-vertical-stepper-item` components to create sub-steps. Selecting a sub-step opens its parent. Use `[(opened)]` to keep the parent's expanded state in sync with your application.",
       },
     },
+    a11y: {
+      config: {
+        rules: [
+          {
+            id: "color-contrast",
+            // Disabled steps are exempt from WCAG 1.4.3.
+            selector: ":not(.tedi-vertical-stepper-item--disabled *)",
+          },
+        ],
+      },
+    },
   },
   render: () => ({
     props: { selectedStep: 1, opened: true },
