@@ -299,10 +299,10 @@ export const WithLinks: Story = {
     template: `
       <tedi-vertical-stepper style="${FRAME}" ariaLabel="Tervisevaldkonnad">
         <tedi-vertical-stepper-item title="Vaimne tervis" completed>
-          <a tedi-link href="#read-1">Loe rohkem <tedi-icon name="arrow_forward" [size]="18" /></a>
+          <a tedi-link href="#read-1">Loe rohkem<span class="sr-only">: Vaimne tervis</span> <tedi-icon name="arrow_forward" [size]="18" /></a>
         </tedi-vertical-stepper-item>
         <tedi-vertical-stepper-item title="Füüsiline tervis" completed>
-          <a tedi-link href="#read-2">Loe rohkem <tedi-icon name="arrow_forward" [size]="18" /></a>
+          <a tedi-link href="#read-2">Loe rohkem<span class="sr-only">: Füüsiline tervis</span> <tedi-icon name="arrow_forward" [size]="18" /></a>
         </tedi-vertical-stepper-item>
         <tedi-vertical-stepper-item title="Üldandmed" completed />
         <tedi-vertical-stepper-item title="Ülevaade" selected />

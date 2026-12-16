@@ -172,8 +172,12 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
 `placement`, `offset` and `zIndex`. Import from `/tedi`.
 
 Both entry points declare `tedi-vertical-stepper` and `tedi-vertical-stepper-item`. The Community
-pair is **deprecated**; the TEDI-Ready one takes the same template, so switching is an import change.
-Import from `/tedi`.
+pair is **deprecated**; the TEDI-Ready one accepts the same template. Import from `/tedi`. After
+switching, three things behave differently:
+
+- A parent step's title no longer toggles its sub-steps; a separate chevron button does.
+- Nested items are always created and only hidden while collapsed, not created on open.
+- A disabled step with a `route` renders its title as text, not as a link.
 
 `tedi-vertical-stepper-item` never selects itself: `itemSelect` fires when the label button is
 pressed or when its `route` becomes active (programmatic navigation included), and you bind
@@ -190,8 +194,10 @@ routing, disabled state and ARIA attributes.
 - **`button[tedi-collapse-button]` goes on a native `<button>`.** The host *is* the button, so don't
   nest another one inside.
 - **Nested `tedi-vertical-stepper-item`s must be projected straight into their parent step**, not
-  wrapped in an element, or they are treated as related assets. `@for` / `@if` around them is fine —
-  items are still numbered in source order and sub-steps still reach the sub-list.
+  wrapped in an element, or they are treated as related assets. `@for` and single-item `@if` blocks
+  are fine: items are still numbered in source order and sub-steps still reach the sub-list. An `@if`
+  with more than one item is projected as related assets instead, so wrap its items in
+  `<ng-container ngProjectAs="tedi-vertical-stepper-item">`.
 - **`tedi-table-columns-menu` must be a descendant of `<tedi-table>`.** It finds the table through
   DI (`TEDI_TABLE_CONTEXT`), so rendering it outside the table gives you nothing useful.
 - **`tedi-card` does not clip its content.** Tooltips, popovers, select dropdowns and absolutely

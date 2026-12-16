@@ -67,6 +67,30 @@ class NestedItemsHost {
 })
 class ProjectionHost {}
 
+@Component({
+  imports: [VerticalStepperComponent, VerticalStepperItemComponent],
+  template: `
+    <tedi-vertical-stepper>
+      <tedi-vertical-stepper-item title="Single" [opened]="true">
+        @if (show) {
+          <tedi-vertical-stepper-item title="A" />
+        }
+      </tedi-vertical-stepper-item>
+      <tedi-vertical-stepper-item title="Several" [opened]="true">
+        @if (show) {
+          <ng-container ngProjectAs="tedi-vertical-stepper-item">
+            <tedi-vertical-stepper-item title="B" />
+            <tedi-vertical-stepper-item title="C" />
+          </ng-container>
+        }
+      </tedi-vertical-stepper-item>
+    </tedi-vertical-stepper>
+  `,
+})
+class ControlFlowHost {
+  show = true;
+}
+
 @Component({ template: "" })
 class RoutePage {}
 
@@ -288,6 +312,31 @@ describe("VerticalStepper projected content", () => {
       root.querySelector(".tedi-vertical-stepper-item--sub-item [item-title]")
         ?.textContent,
     ).toBe("Custom nested title");
+  });
+});
+
+describe("VerticalStepper nested items in control flow", () => {
+  it("projects a single-item @if and an ngProjectAs-wrapped multi-item @if into the sub-list", () => {
+    TestBed.configureTestingModule({ imports: [ControlFlowHost], providers });
+    const fixture = TestBed.createComponent(ControlFlowHost);
+    fixture.detectChanges();
+
+    const parents = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        ".tedi-vertical-stepper__list > tedi-vertical-stepper-item",
+      ) as NodeListOf<HTMLElement>,
+    );
+    const inSubList = (parent: HTMLElement) =>
+      parent.querySelectorAll(
+        ":scope > .tedi-vertical-stepper-item__sub-list .tedi-vertical-stepper-item--sub-item",
+      ).length;
+    const inRelatedAssets = (parent: HTMLElement) =>
+      parent.querySelectorAll(
+        ":scope > .tedi-vertical-stepper-item__row .tedi-vertical-stepper-item__end tedi-vertical-stepper-item",
+      ).length;
+
+    expect(parents.map(inSubList)).toEqual([1, 2]);
+    expect(parents.map(inRelatedAssets)).toEqual([0, 0]);
   });
 });
 
