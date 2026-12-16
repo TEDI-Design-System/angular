@@ -49,13 +49,6 @@ const ITEM_STATES: StateExample[] = [
   },
   { label: "Selected + has error", error: true, selected: true, hover: true },
   { label: "Disabled", disabled: true, hover: false },
-  {
-    label: "Disabled + completed",
-    completed: true,
-    disabled: true,
-    hover: false,
-  },
-  { label: "Disabled + has error", error: true, disabled: true, hover: false },
 ];
 
 const SUB_ITEM_STATES: StateExample[] = [
@@ -491,7 +484,7 @@ export const WithNestedSteps: Story = {
           <tedi-vertical-stepper-item title="Füüsiline tervis" [selected]="selectedStep === 2" (itemSelect)="selectedStep = 2" />
           <tedi-vertical-stepper-item title="Täidab ametnik" informative />
         </tedi-vertical-stepper-item>
-        <tedi-vertical-stepper-item title="Kinnitatud andmed" completed disabled />
+        <tedi-vertical-stepper-item title="Lisadokumendid" disabled />
         <tedi-vertical-stepper-item title="Ülevaade" [selected]="selectedStep === 3" (itemSelect)="selectedStep = 3" />
       </tedi-vertical-stepper>
     `,
