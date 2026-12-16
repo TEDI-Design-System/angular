@@ -351,7 +351,6 @@ export class DateTimeFieldModalComponent {
     }
   }
 
-  // Arrow keys only move the selection; Enter or Space on a start slot confirms it
   // A click on the start slot that is already selected switches like a new pick does.
   handleRangeSlotClick(
     kind: RangeEnd,
@@ -362,6 +361,7 @@ export class DateTimeFieldModalComponent {
     if (slot) this.handleRangeSlotSelect(kind, slot);
   }
 
+  // Arrow keys only move the selection; Enter or Space on a start slot confirms it
   // and switches to the end time, like a click does.
   handleRangeSlotKeydown(kind: RangeEnd, event: KeyboardEvent): void {
     this.slotPick.set(false);

@@ -1050,7 +1050,6 @@ export class DateTimeFieldComponent
     }
   }
 
-  // Arrow keys only move the selection; Enter or Space on a start slot confirms it
   // A click on the start slot that is already selected switches like a new pick does.
   handleRangeSlotClick(
     kind: RangeEnd,
@@ -1061,6 +1060,7 @@ export class DateTimeFieldComponent
     if (slot) this.handleRangeSlotSelect(kind, slot);
   }
 
+  // Arrow keys only move the selection; Enter or Space on a start slot confirms it
   // and switches to the end time, like a click does.
   handleRangeSlotKeydown(kind: RangeEnd, event: KeyboardEvent): void {
     this.slotPick.set(false);
@@ -1381,10 +1381,9 @@ export class DateTimeFieldComponent
 
   private defaultFormat(value: Date | DateTimeRange): string {
     if (value instanceof Date) return this.formatSingle(value);
-    const from = this.formatSingle(value.from);
+    // A range still missing its end keeps the dash, so it doesn't read as a single value.
     const to = value.to ? this.formatSingle(value.to) : "";
-    if (!to) return from;
-    return `${from} – ${to}`;
+    return `${this.formatSingle(value.from)} – ${to}`;
   }
 
   private formatSingle(date: Date): string {

@@ -166,7 +166,7 @@ describe("DateTimeFieldComponent", () => {
           mode: "range",
           value: { from: new Date(2025, 8, 1, 9, 0), to: null },
         },
-        text: "01.09.2025 09:00",
+        text: "01.09.2025 09:00 – ",
       },
       { name: "no value", inputs: {}, text: "" },
       {

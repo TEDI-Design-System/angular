@@ -208,7 +208,7 @@ on each end).
 
 Only dates with a time reach the form control. A range emits `{ from, to: null }` once its start
 has a date and a time, and fills `to` once the end has both and doesn't fall before the start, so
-validate `to` yourself if the end is required. A date without its time (a missing time reads
+validate `to` yourself if the end is required (the input shows `start – ` until it is). A date without its time (a missing time reads
 `--:--`), or a time picked before a date the calendar disallows, is held in the picker and dropped
 if the picker closes first; there is no midnight default. An end time picked before the end date
 lands on the start day until an end date is picked. Typed or native input on a day the calendar
