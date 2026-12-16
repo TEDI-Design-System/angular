@@ -5,6 +5,7 @@ import {
   input,
   ViewEncapsulation,
 } from "@angular/core";
+import { warnDeprecated } from "@tedi-design-system/angular/tedi";
 
 /**
  * @deprecated Use the TEDI-Ready `tedi-vertical-stepper` from
@@ -27,4 +28,11 @@ export class VerticalStepperComponent {
   ariaLabel = input<string>();
   compact = input(false, { transform: booleanAttribute });
   enumerated = input(false, { transform: booleanAttribute });
+
+  constructor() {
+    warnDeprecated(
+      "Community tedi-vertical-stepper",
+      "Use the TEDI-Ready tedi-vertical-stepper from @tedi-design-system/angular/tedi instead.",
+    );
+  }
 }
