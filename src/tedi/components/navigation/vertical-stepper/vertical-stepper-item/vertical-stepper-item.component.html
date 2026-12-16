@@ -7,9 +7,11 @@
         <span class="tedi-vertical-stepper-item__number">{{
           _stepNumber()
         }}</span>
-      } @else if (!selected() && progressState() === "completed") {
+      } @else if (
+        !selected() && !disabled() && progressState() === "completed"
+      ) {
         <tedi-icon name="check" variant="filled" color="white" [size]="16" />
-      } @else if (!selected() && progressState() === "error") {
+      } @else if (!selected() && !disabled() && progressState() === "error") {
         <tedi-icon
           name="priority_high"
           variant="filled"
@@ -58,7 +60,7 @@
           }
         </ng-content>
         @if (
-          (isSubItem || !_compact() || selected()) &&
+          (isSubItem || !_compact() || selected() || disabled()) &&
           progressState() === "completed"
         ) {
           <tedi-icon
@@ -69,7 +71,7 @@
           />
         }
         @if (
-          (isSubItem || !_compact() || selected()) &&
+          (isSubItem || !_compact() || selected() || disabled()) &&
           progressState() === "error"
         ) {
           <tedi-icon

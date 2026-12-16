@@ -240,6 +240,18 @@ describe("VerticalStepperItemComponent", () => {
     expect(query(".tedi-vertical-stepper-item__label-icon")).toBeTruthy();
   });
 
+  it("should place the status icon after the disabled compact label", () => {
+    host.compact.set(true);
+    host.completed.set(true);
+    host.disabled.set(true);
+    fixture.detectChanges();
+
+    expect(
+      query(".tedi-vertical-stepper-item__indicator tedi-icon"),
+    ).toBeNull();
+    expect(query(".tedi-vertical-stepper-item__label-icon")).toBeTruthy();
+  });
+
   describe("nested items", () => {
     beforeEach(() => {
       host.withNestedItems.set(true);
