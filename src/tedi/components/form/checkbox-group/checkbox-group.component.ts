@@ -20,7 +20,8 @@ import {
   controlDescribedBy,
   TEDI_DESCRIBABLE_CONTROL,
 } from "../form-field/control-described-by";
-import { groupName } from "../form-field/group-name";
+import { bindGroupName } from "../form-field/group-name";
+import { hostIdList } from "../form-field/host-attribute";
 import type { CheckboxComponent } from "../checkbox/checkbox.component";
 
 export type CheckboxGroupDirection = "horizontal" | "vertical";
@@ -49,9 +50,6 @@ let nextGroupId = 0;
   host: {
     class: "tedi-checkbox-group",
     role: "group",
-    "[attr.aria-labelledby]": "groupLabel.labelledby()",
-    "[attr.aria-label]": "groupLabel.label()",
-    "[attr.aria-describedby]": "ariaDescribedby()",
     "[attr.aria-disabled]": "isManaged() && isDisabled() ? 'true' : null",
   },
 })
@@ -99,7 +97,7 @@ export class CheckboxGroupComponent implements ControlValueAccessor {
 
   readonly isManaged = this.managed.asReadonly();
 
-  /** Host and external `aria-describedby` ids. */
+  /** External `aria-describedby` ids. */
   readonly describedBy = controlDescribedBy();
 
   /** Links external description ids, such as an app's own error message, to the group. */
@@ -112,7 +110,7 @@ export class CheckboxGroupComponent implements ControlValueAccessor {
   /** External ids take precedence over the projected feedback text. */
   protected readonly ariaDescribedby = computed(
     () =>
-      this.describedBy.attribute() ??
+      (this.describedBy.ids().join(" ") || null) ??
       (this.feedbackTexts()
         .map((feedback) => feedback.elementId())
         .join(" ") ||
@@ -120,14 +118,15 @@ export class CheckboxGroupComponent implements ControlValueAccessor {
   );
 
   readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
-  protected readonly groupLabel = groupName({
-    label: this.label,
-    labelId: this.labelId,
-    ariaLabelledby: this.ariaLabelledby,
-    ariaLabel: this.ariaLabel,
-  });
 
   constructor() {
+    hostIdList("aria-describedby", this.ariaDescribedby);
+    bindGroupName({
+      label: this.label,
+      labelId: this.labelId,
+      ariaLabelledby: this.ariaLabelledby,
+      ariaLabel: this.ariaLabel,
+    });
     effect(() => {
       if (this.values().length > 0) {
         this.managed.set(true);

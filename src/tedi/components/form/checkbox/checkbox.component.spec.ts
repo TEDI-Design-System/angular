@@ -84,3 +84,67 @@ describe("CheckboxComponent with a static aria-invalid", () => {
     expect(input.getAttribute("aria-invalid")).toBe("true");
   });
 });
+
+@Component({
+  standalone: true,
+  imports: [CheckboxComponent],
+  template: `<input
+    type="checkbox"
+    tedi-checkbox
+    [attr.aria-invalid]="ariaInvalid"
+    [invalid]="invalid"
+  />`,
+})
+class BoundAriaInvalidHostComponent {
+  ariaInvalid: string | null = "true";
+  invalid = false;
+}
+
+describe("CheckboxComponent with a bound aria-invalid", () => {
+  let fixture: ComponentFixture<BoundAriaInvalidHostComponent>;
+  let input: HTMLInputElement;
+
+  const update = (changes: Partial<BoundAriaInvalidHostComponent>) => {
+    Object.assign(fixture.componentInstance, changes);
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+  };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [BoundAriaInvalidHostComponent],
+    });
+    fixture = TestBed.createComponent(BoundAriaInvalidHostComponent);
+    fixture.detectChanges();
+    input = fixture.nativeElement.querySelector("input") as HTMLInputElement;
+  });
+
+  it("keeps it on the first render", () => {
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("follows the binding while invalid is false", () => {
+    update({ ariaInvalid: "false" });
+    expect(input.getAttribute("aria-invalid")).toBe("false");
+    update({ ariaInvalid: null });
+    expect(input.hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  it("gives the bound value back when invalid turns false", () => {
+    update({ ariaInvalid: "false" });
+    update({ invalid: true });
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    update({ invalid: false });
+    expect(input.getAttribute("aria-invalid")).toBe("false");
+  });
+
+  it("ends up valid when invalid and aria-invalid follow the same control", () => {
+    update({ invalid: true, ariaInvalid: "true" });
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    update({ invalid: false, ariaInvalid: "false" });
+    expect(input.getAttribute("aria-invalid")).toBe("false");
+    update({ invalid: true, ariaInvalid: "true" });
+    update({ invalid: false, ariaInvalid: null });
+    expect(input.hasAttribute("aria-invalid")).toBe(false);
+  });
+});

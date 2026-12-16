@@ -9,6 +9,8 @@ import {
 
 export interface ControlDescribedBy {
   attribute: Signal<string | null>;
+  /** Only the ids passed to `set`. */
+  ids: Signal<string[]>;
   set(ids: string[]): void;
 }
 
@@ -31,6 +33,7 @@ export function controlDescribedBy(
       const ids = [...hostIds, ...pushed(), feedbackId?.()].filter(Boolean);
       return ids.length ? [...new Set(ids)].join(" ") : null;
     }),
+    ids: pushed.asReadonly(),
     set: (ids) => pushed.set(ids),
   };
 }

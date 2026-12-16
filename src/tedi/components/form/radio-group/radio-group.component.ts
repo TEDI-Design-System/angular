@@ -22,7 +22,8 @@ import {
   controlDescribedBy,
   TEDI_DESCRIBABLE_CONTROL,
 } from "../form-field/control-described-by";
-import { groupName } from "../form-field/group-name";
+import { bindGroupName } from "../form-field/group-name";
+import { hostIdList } from "../form-field/host-attribute";
 import type { RadioComponent } from "../radio/radio.component";
 
 export type RadioGroupDirection = "horizontal" | "vertical";
@@ -51,9 +52,6 @@ let nextGroupId = 0;
   host: {
     class: "tedi-radio-group",
     role: "radiogroup",
-    "[attr.aria-labelledby]": "groupLabel.labelledby()",
-    "[attr.aria-label]": "groupLabel.label()",
-    "[attr.aria-describedby]": "ariaDescribedby()",
     "[attr.aria-disabled]": "isManaged() && isDisabled() ? 'true' : null",
   },
 })
@@ -107,7 +105,7 @@ export class RadioGroupComponent implements ControlValueAccessor, OnChanges {
 
   readonly isManaged = this.managed.asReadonly();
 
-  /** Host and external `aria-describedby` ids. */
+  /** External `aria-describedby` ids. */
   readonly describedBy = controlDescribedBy();
 
   /** Links external description ids, such as an app's own error message, to the group. */
@@ -120,7 +118,7 @@ export class RadioGroupComponent implements ControlValueAccessor, OnChanges {
   /** External ids take precedence over the projected feedback text. */
   protected readonly ariaDescribedby = computed(
     () =>
-      this.describedBy.attribute() ??
+      (this.describedBy.ids().join(" ") || null) ??
       (this.feedbackTexts()
         .map((feedback) => feedback.elementId())
         .join(" ") ||
@@ -128,14 +126,15 @@ export class RadioGroupComponent implements ControlValueAccessor, OnChanges {
   );
 
   readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
-  protected readonly groupLabel = groupName({
-    label: this.label,
-    labelId: this.labelId,
-    ariaLabelledby: this.ariaLabelledby,
-    ariaLabel: this.ariaLabel,
-  });
 
   constructor() {
+    hostIdList("aria-describedby", this.ariaDescribedby);
+    bindGroupName({
+      label: this.label,
+      labelId: this.labelId,
+      ariaLabelledby: this.ariaLabelledby,
+      ariaLabel: this.ariaLabel,
+    });
     effect(() => {
       if (this.value() !== null) {
         this.managed.set(true);

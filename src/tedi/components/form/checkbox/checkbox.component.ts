@@ -4,7 +4,6 @@ import {
   Component,
   computed,
   ElementRef,
-  HostAttributeToken,
   inject,
   input,
   OnDestroy,
@@ -12,6 +11,7 @@ import {
   ViewEncapsulation,
 } from "@angular/core";
 import { CheckboxGroupComponent } from "../checkbox-group/checkbox-group.component";
+import { hostAttribute } from "../form-field/host-attribute";
 
 export type CheckboxSize = "default" | "large";
 
@@ -25,7 +25,6 @@ export type CheckboxSize = "default" | "large";
   host: {
     "[class.tedi-checkbox--large]": "size() === 'large'",
     "[class.tedi-checkbox--invalid]": "invalid()",
-    "[attr.aria-invalid]": "invalid() ? 'true' : hostAriaInvalid",
     "[disabled]": "effectiveDisabled()",
     "(change)": "handleChange()",
   },
@@ -54,11 +53,6 @@ export class CheckboxComponent implements OnInit, OnDestroy {
    */
   readonly disabled = input(false, { transform: booleanAttribute });
 
-  /** A static `aria-invalid` on the input, kept while `invalid` is false. */
-  protected readonly hostAriaInvalid = inject(
-    new HostAttributeToken("aria-invalid"),
-    { optional: true },
-  );
   private readonly elementRef =
     inject<ElementRef<HTMLInputElement>>(ElementRef);
   private readonly group = inject(CheckboxGroupComponent, { optional: true });
@@ -70,6 +64,10 @@ export class CheckboxComponent implements OnInit, OnDestroy {
 
   get hostElement(): HTMLInputElement {
     return this.elementRef.nativeElement;
+  }
+
+  constructor() {
+    hostAttribute("aria-invalid", () => (this.invalid() ? "true" : null));
   }
 
   ngOnInit(): void {

@@ -19,7 +19,8 @@ import {
   controlDescribedBy,
   TEDI_DESCRIBABLE_CONTROL,
 } from "../form-field/control-described-by";
-import { groupName } from "../form-field/group-name";
+import { bindGroupName } from "../form-field/group-name";
+import { hostIdList } from "../form-field/host-attribute";
 import { RadioGroupComponent } from "../radio-group/radio-group.component";
 
 export type RadioCardGroupDirection = "horizontal" | "vertical";
@@ -45,9 +46,6 @@ let nextCardGroupId = 0;
     "[class.tedi-radio-card-group--grouped]": "grouped()",
     "[class.tedi-radio-card-group--vertical]": "isVertical()",
     "[attr.role]": "radioGroup ? null : 'radiogroup'",
-    "[attr.aria-labelledby]": "groupLabel.labelledby()",
-    "[attr.aria-label]": "groupLabel.label()",
-    "[attr.aria-describedby]": "ariaDescribedby()",
   },
 })
 export class RadioCardGroupComponent {
@@ -103,7 +101,7 @@ export class RadioCardGroupComponent {
   private readonly feedbackTexts = contentChildren(FeedbackTextComponent);
   protected readonly labelId = `tedi-radio-card-group-${++nextCardGroupId}-label`;
 
-  /** Host and external `aria-describedby` ids. */
+  /** External `aria-describedby` ids. */
   readonly describedBy = controlDescribedBy();
 
   /** Links external description ids, such as an app's own error message, to the group. */
@@ -117,19 +115,22 @@ export class RadioCardGroupComponent {
       "vertical",
   );
 
-  protected readonly groupLabel = groupName({
-    label: this.label,
-    labelId: this.labelId,
-    ariaLabelledby: this.ariaLabelledby,
-    ariaLabel: this.ariaLabel,
-    unnamed: () => !!this.radioGroup,
-  });
+  constructor() {
+    hostIdList("aria-describedby", this.ariaDescribedby);
+    bindGroupName({
+      label: this.label,
+      labelId: this.labelId,
+      ariaLabelledby: this.ariaLabelledby,
+      ariaLabel: this.ariaLabel,
+      unnamed: () => !!this.radioGroup,
+    });
+  }
 
   /** External ids take precedence over the projected feedback text. */
   protected readonly ariaDescribedby = computed(() => {
     if (this.radioGroup) return null;
     return (
-      this.describedBy.attribute() ??
+      (this.describedBy.ids().join(" ") || null) ??
       (this.feedbackTexts()
         .map((feedback) => feedback.elementId())
         .join(" ") ||

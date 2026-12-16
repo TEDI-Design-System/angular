@@ -1,42 +1,27 @@
-import { HostAttributeToken, Signal, computed, inject } from "@angular/core";
-
-export interface GroupName {
-  labelledby: Signal<string | null>;
-  label: Signal<string | null>;
-}
+import { computed } from "@angular/core";
+import { hostAttribute } from "./host-attribute";
 
 /**
- * Resolves a group's `aria-labelledby` and `aria-label`: its own visible label
- * first, then the `ariaLabelledby` / `ariaLabel` inputs, then the attributes
- * written on the host element, which the host bindings would otherwise remove.
+ * Names a group through `aria-labelledby` and `aria-label` on its host: its
+ * own visible label first, then the `ariaLabelledby` / `ariaLabel` inputs.
+ * Without either, the attributes the consumer writes or binds on the host stay.
  */
-export function groupName(source: {
+export function bindGroupName(source: {
   label: () => string | undefined;
   labelId: string;
   ariaLabelledby: () => string | undefined;
   ariaLabel: () => string | undefined;
   /** Returns true when an enclosing group names it instead. */
   unnamed?: () => boolean;
-}): GroupName {
-  const hostLabelledby = inject(new HostAttributeToken("aria-labelledby"), {
-    optional: true,
-  });
-  const hostLabel = inject(new HostAttributeToken("aria-label"), {
-    optional: true,
-  });
-
+}): void {
   const labelledby = computed(() => {
     if (source.unnamed?.()) return null;
     if (source.label()) return source.labelId;
-    return source.ariaLabelledby() ?? hostLabelledby ?? null;
+    return source.ariaLabelledby() ?? null;
   });
 
-  return {
-    labelledby,
-    label: computed(() =>
-      source.unnamed?.() || labelledby()
-        ? null
-        : (source.ariaLabel() ?? hostLabel ?? null),
-    ),
-  };
+  hostAttribute("aria-labelledby", labelledby);
+  hostAttribute("aria-label", () =>
+    source.unnamed?.() || labelledby() ? null : (source.ariaLabel() ?? null),
+  );
 }
