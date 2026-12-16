@@ -1256,6 +1256,101 @@ describe("TediTableComponent", () => {
 
       expect(scroll.scrollTop).toBe(0);
     });
+
+    describe("manual pagination with an unknown total", () => {
+      const restoreThirdPage = (
+        host: HostComponent,
+        counts: { rowCount?: number; pageCount?: number },
+        rows: Person[] = [],
+      ) => {
+        host.data.set(rows);
+        host.pagination.set(true);
+        host.manualPagination.set(true);
+        host.rowCount.set(counts.rowCount);
+        host.pageCount.set(counts.pageCount);
+        host.state.set({ pagination: { pageIndex: 2, pageSize: 10 } });
+      };
+
+      it.each([
+        ["rowCount is 0", { rowCount: 0 }, []],
+        ["pageCount is -1", { pageCount: -1 }, data],
+        ["neither count is set", {}, data],
+      ])(
+        "keeps the restored page index when %s",
+        (_, counts: { rowCount?: number; pageCount?: number }, rows) => {
+          const fixture = setupHost((host) =>
+            restoreThirdPage(host, counts, rows),
+          );
+          fixture.detectChanges();
+
+          expect(
+            fixture.componentInstance.onStateChange,
+          ).not.toHaveBeenCalled();
+        },
+      );
+
+      it("marks the row total unknown and keeps the restored page's row indices", () => {
+        const fixture = setupHost((host) =>
+          restoreThirdPage(host, { rowCount: 0 }, data.slice(0, 2)),
+        );
+        fixture.detectChanges();
+
+        const table = fixture.nativeElement.querySelector("table");
+        const indices = Array.from(
+          table.querySelectorAll("tbody tr[aria-rowindex]"),
+          (row: Element) => row.getAttribute("aria-rowindex"),
+        );
+        expect(table.getAttribute("aria-rowcount")).toBe("-1");
+        expect(indices).toEqual(["22", "23"]);
+      });
+
+      it.each([
+        ["pageCount is 3 without a rowCount", { pageCount: 3 }, "-1"],
+        [
+          "pageCount is -1 with rowCount 25",
+          { pageCount: -1, rowCount: 25 },
+          "26",
+        ],
+      ])(
+        "takes aria-rowcount from rowCount alone when %s",
+        (_, counts: { rowCount?: number; pageCount?: number }, expected) => {
+          const fixture = setupHost((host) =>
+            restoreThirdPage(host, counts, data.slice(0, 2)),
+          );
+          fixture.detectChanges();
+
+          const table = fixture.nativeElement.querySelector("table");
+          expect(table.getAttribute("aria-rowcount")).toBe(expected);
+        },
+      );
+
+      it.each([
+        ["one paginator", false],
+        ["two paginators", true],
+      ])(
+        "clamps the page index once a smaller total is known, with %s",
+        (_, paginationTop) => {
+          const fixture = setupHost((host) => {
+            restoreThirdPage(host, { rowCount: 0 });
+            host.paginationTop.set(paginationTop);
+          });
+          fixture.componentInstance.data.set(data);
+          fixture.componentInstance.rowCount.set(15);
+          fixture.detectChanges();
+
+          expect(fixture.componentInstance.onStateChange).toHaveBeenCalledTimes(
+            1,
+          );
+          expect(
+            fixture.componentInstance.onStateChange,
+          ).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+              pagination: { pageIndex: 1, pageSize: 10 },
+            }),
+          );
+        },
+      );
+    });
   });
 
   describe("pagination results slot", () => {

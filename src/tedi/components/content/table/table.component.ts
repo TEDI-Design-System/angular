@@ -556,6 +556,8 @@ export class TediTableComponent<TData> {
   /**
    * Switch pagination to server-side mode: the table renders `data` as the
    * current page as-is and does not slice it. Supply `pageCount` or `rowCount`.
+   * A `rowCount` of 0 counts as an unknown total and never resets the page
+   * index, so reset `pageIndex` yourself when filters or search change.
    * @default false
    */
   readonly manualPagination = input(false, { transform: booleanAttribute });
@@ -1235,11 +1237,15 @@ export class TediTableComponent<TData> {
     () => this.paginationEnabled() && !this.interactive(),
   );
 
-  protected readonly ariaRowCount = computed(() =>
-    this.ariaRowIndexingEnabled()
-      ? this.headerRowCount() + this.totalDataRowCount()
-      : null,
-  );
+  protected readonly ariaRowCount = computed(() => {
+    if (!this.ariaRowIndexingEnabled()) return null;
+    if (this.manualPagination()) {
+      // Only rowCount says how many rows exist; without it, -1 is ARIA's "total unknown".
+      const rowCount = this.rowCount();
+      if (rowCount === undefined || rowCount <= 0) return -1;
+    }
+    return this.headerRowCount() + this.totalDataRowCount();
+  });
 
   // aria-rowindex per rendered row, keyed by row id. Pagination counts only
   // top-level rows (paginateExpandedRows is false), so aria-rowcount reflects
@@ -1269,6 +1275,13 @@ export class TediTableComponent<TData> {
     return untracked(() => this.table.getState().pagination.pageIndex + 1);
   });
 
+  // In range, so the paginators never clamp the page themselves: with two of them, each would emit.
+  protected readonly paginatorPage = computed(() => {
+    const pageCount = this.paginationPageCount();
+    const page = this.paginationPage();
+    return pageCount > 0 ? Math.min(page, pageCount) : page;
+  });
+
   protected readonly paginationPageSize = computed(() => {
     this.trackTableInputs();
     return untracked(() => this.table.getState().pagination.pageSize);
@@ -1281,7 +1294,17 @@ export class TediTableComponent<TData> {
     return untracked(() => this.table.getFilteredRowModel().rows.length);
   });
 
+  protected readonly manualTotalUnknown = computed(() => {
+    if (!this.manualPagination()) return false;
+    if (this.pageCount() === undefined && this.rowCount() === undefined)
+      return true;
+    this.trackTableInputs();
+    return untracked(() => this.table.getPageCount()) <= 0;
+  });
+
   protected readonly paginationPageCount = computed(() => {
+    // An unknown total must not reach tedi-pagination as 1 page: its clamp overwrites a restored page index.
+    if (this.manualTotalUnknown()) return 0;
     this.trackTableInputs();
     return untracked(() => Math.max(1, this.table.getPageCount()));
   });
@@ -1324,6 +1347,14 @@ export class TediTableComponent<TData> {
     };
 
     effect(() => this.persistence.setControlled(this.state()));
+    // Reads primitives only: a controlled pageIndex stays out of range after
+    // the clamp, and re-running on every state patch would clamp forever.
+    effect(() => {
+      if (!this.paginationEnabled()) return;
+      const pageCount = this.paginationPageCount();
+      if (pageCount > 0 && this.paginationPage() > pageCount)
+        untracked(() => this.table.setPageIndex(pageCount - 1));
+    });
     effect(() => this.persistence.setPersist(this.persist()));
     // Keep the filter-popover drafts aligned with the applied filter state so a
     // reset (clearFilters(), controlled state, a removed chip) doesn't leave a
