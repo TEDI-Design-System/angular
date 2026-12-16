@@ -53,13 +53,12 @@ import { generateUUID } from "../../../../helpers/generate-uuid";
     role: "listitem",
     // A static `title` attribute would otherwise show a native tooltip over the whole step.
     "[attr.title]": "null",
-    "[attr.aria-disabled]": "disabled() ? true : null",
     "[attr.aria-current]": "!interactive() && selected() ? 'step' : null",
   },
 })
 export class VerticalStepperItemComponent {
   /**
-   * Step title. Also names the sub-step toggle when `[item-title]` replaces the label.
+   * Step title and accessible name of the sub-step toggle; required even with `[item-title]`.
    */
   title = input.required<string>();
   /**
@@ -79,7 +78,7 @@ export class VerticalStepperItemComponent {
    */
   selected = input(false, { transform: booleanAttribute });
   /**
-   * Render the label as text without discarding completed/error status.
+   * Disables the step's label and sub-step toggle; completed and error status remain.
    * @default false
    */
   disabled = input(false, { transform: booleanAttribute });

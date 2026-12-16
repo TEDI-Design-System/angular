@@ -115,7 +115,6 @@ describe("VerticalStepperItemComponent", () => {
     expect(getItem().classList).toContain(
       "tedi-vertical-stepper-item--disabled",
     );
-    expect(getItem().getAttribute("aria-disabled")).toBe("true");
     expect(query(".sr-only")?.textContent).toContain(
       "vertical-stepper.disabled",
     );
