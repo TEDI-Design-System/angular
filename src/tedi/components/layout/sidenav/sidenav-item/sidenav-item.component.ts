@@ -1,7 +1,8 @@
 import {
-  afterNextRender,
   AfterContentInit,
+  afterNextRender,
   AfterViewInit,
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -72,7 +73,7 @@ export class SideNavItemComponent
    * Is navigation item selected
    * @default false
    */
-  selected = input<boolean>(false);
+  selected = input(false, { transform: booleanAttribute });
   /**
    * Name of the item icon
    */
@@ -195,8 +196,6 @@ export class SideNavItemComponent
   }
 
   ngAfterViewInit(): void {
-    const dropdown = this.dropdown;
-
     if (this.host.nativeElement) {
       const hostEl = this.host.nativeElement as Element;
       const titleElement = hostEl.querySelector(".tedi-sidenav-item__text");
@@ -223,13 +222,11 @@ export class SideNavItemComponent
       }
     }
 
-    if (!dropdown) {
-      return;
-    }
-
     this.eventListeners.push(
       this.renderer.listen("document", "click", (event: MouseEvent) => {
-        if (this.sidenavService.isCollapsed()) {
+        const dropdown = this.dropdown;
+
+        if (dropdown && this.sidenavService.isCollapsed()) {
           const target = event.target as HTMLElement;
 
           if (this.sidenavService.keepsSecondaryOpenOnClick(target)) {
@@ -248,10 +245,12 @@ export class SideNavItemComponent
 
     this.eventListeners.push(
       this.renderer.listen("document", "keydown", (event: KeyboardEvent) => {
+        const dropdown = this.dropdown;
+
         if (
           event.key === "Escape" &&
           this.sidenavService.isCollapsed() &&
-          dropdown.open()
+          dropdown?.open()
         ) {
           dropdown.open.set(false);
           setTimeout(() => this.focusTrigger(), 0);
@@ -296,6 +295,17 @@ export class SideNavItemComponent
     (this.host.nativeElement as HTMLElement)
       .querySelector<HTMLElement>(".tedi-sidenav-item__title")
       ?.focus();
+  }
+
+  /** Following a link in the secondary sidenav closes it, as the page it covers changes. */
+  protected handlePanelClick(event: MouseEvent): void {
+    if (
+      this.isCollapsedSecondary() &&
+      this.dropdown?.open() &&
+      (event.target as Element).closest("a")
+    ) {
+      this.sidenavService.closeSecondary();
+    }
   }
 
   toggleDropdown() {

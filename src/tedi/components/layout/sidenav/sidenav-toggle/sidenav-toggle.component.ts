@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -32,7 +33,7 @@ export class SideNavToggleComponent {
    * Shows the label below the icon.
    * @default false
    */
-  showLabel = input<boolean>(false);
+  showLabel = input(false, { transform: booleanAttribute });
   /** Label text; defaults to the `sidenav.toggle` translation. */
   label = input<string>();
 

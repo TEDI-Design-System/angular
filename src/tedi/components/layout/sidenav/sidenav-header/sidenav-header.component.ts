@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -60,7 +61,7 @@ export class SideNavHeaderComponent implements OnInit, OnDestroy {
    * Draws a line below the header.
    * @default true
    */
-  separator = input<boolean>(true);
+  separator = input(true, { transform: booleanAttribute });
 
   protected readonly sidenavService = inject(SideNavService);
 

@@ -412,6 +412,31 @@ describe("SideNavComponent", () => {
     expect(sidenavService.isCollapsed()).toBe(true);
   });
 
+  it("expands when a nav that is not collapsible takes over a collapsed state", () => {
+    fixture.destroy();
+    sidenavService.isCollapsed.set(true);
+
+    const next = TestBed.createComponent(SideNavComponent);
+    next.detectChanges();
+
+    expect(sidenavService.isCollapsed()).toBe(false);
+    expect(next.nativeElement.classList).not.toContain(
+      "tedi-sidenav--collapsed",
+    );
+  });
+
+  it("expands when collapsible is turned off", () => {
+    fixture.componentRef.setInput("collapsible", true);
+    fixture.detectChanges();
+    sidenavService.isCollapsed.set(true);
+    fixture.detectChanges();
+    expect(sidenavService.isCollapsed()).toBe(true);
+
+    fixture.componentRef.setInput("collapsible", false);
+    fixture.detectChanges();
+    expect(sidenavService.isCollapsed()).toBe(false);
+  });
+
   it("ignores defaultCollapsed without collapsible", () => {
     fixture.componentRef.setInput("defaultCollapsed", true);
     fixture.componentInstance.ngOnInit();

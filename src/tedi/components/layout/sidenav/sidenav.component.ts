@@ -1,12 +1,13 @@
 import { FocusTrapFactory } from "@angular/cdk/a11y";
 import {
-  HostAttributeToken,
   afterNextRender,
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
   ElementRef,
+  HostAttributeToken,
   HostListener,
   inject,
   Injector,
@@ -101,7 +102,7 @@ export class SideNavComponent implements OnInit, OnDestroy {
    * Draws a divider line between items.
    * @default true
    */
-  divided = input<boolean>(true);
+  divided = input(true, { transform: booleanAttribute });
   /**
    * Density of the navigation items on desktop: `default` (72px), `medium` (56px) or `compact`
    * (40px). The mobile menu has a density of its own.
@@ -118,22 +119,22 @@ export class SideNavComponent implements OnInit, OnDestroy {
    * Is navigation collapsible in desktop?
    * @default false
    */
-  collapsible = input<boolean>(false);
+  collapsible = input(false, { transform: booleanAttribute });
   /**
    * Whether the nav starts collapsed on desktop; needs `collapsible`.
    * @default false
    */
-  defaultCollapsed = input<boolean>(false);
+  defaultCollapsed = input(false, { transform: booleanAttribute });
   /**
    * Shows icons only while collapsed, without the item labels.
    * @default false
    */
-  collapsedIconsOnly = input<boolean>(false);
+  collapsedIconsOnly = input(false, { transform: booleanAttribute });
   /**
    * Shows an item's icon in the heading of its mobile subitem view.
    * @default false
    */
-  showMobileHeadingIcon = input<boolean>(false);
+  showMobileHeadingIcon = input(false, { transform: booleanAttribute });
   /**
    * Time in ms the pointer has to stay on an item of the collapsed rail before its tooltip
    * opens. Keyboard focus opens it right away.
@@ -145,7 +146,7 @@ export class SideNavComponent implements OnInit, OnDestroy {
    * secondary sidenav only if it moves focus there.
    * @default true
    */
-  showSecondaryOverlay = input<boolean>(true);
+  showSecondaryOverlay = input(true, { transform: booleanAttribute });
   /**
    * Breakpoint from which the desktop navigation shows.
    * @default "lg"
@@ -184,7 +185,13 @@ export class SideNavComponent implements OnInit, OnDestroy {
     });
 
     effect(() => {
-      this.sidenavService.collapsible.set(this.collapsible());
+      const collapsible = this.collapsible();
+
+      this.sidenavService.collapsible.set(collapsible);
+
+      if (!collapsible) {
+        this.sidenavService.isCollapsed.set(false);
+      }
     });
 
     effect(() => {

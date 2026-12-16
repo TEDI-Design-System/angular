@@ -49,6 +49,7 @@ describe("SideNavItemComponent", () => {
     registerItem: jest.Mock;
     unregisterItem: jest.Mock;
     handleGoToMainMenu: jest.Mock;
+    closeSecondary: jest.Mock;
     handleCollapse: jest.Mock;
     keepsSecondaryOpenOnClick: jest.Mock;
   };
@@ -68,6 +69,7 @@ describe("SideNavItemComponent", () => {
       registerItem: jest.fn(),
       unregisterItem: jest.fn(),
       handleGoToMainMenu: jest.fn(),
+      closeSecondary: jest.fn(),
       keepsSecondaryOpenOnClick: jest.fn(() => false),
       handleCollapse: jest.fn(),
     };
@@ -304,6 +306,30 @@ describe("SideNavItemComponent", () => {
 
     document.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(dropdownStub.open()).toBe(false);
+  });
+
+  it("closes a dropdown that was added or swapped after the view was ready", () => {
+    const stub = () => ({
+      open: signal(true),
+      element: () => document.createElement("div"),
+    });
+    const first = stub();
+    const second = stub();
+
+    sidenavService.isCollapsed.set(true);
+    setDropdown(first);
+    fixture.detectChanges();
+
+    document.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(first.open()).toBe(false);
+
+    first.open.set(true);
+    setDropdown(second);
+    fixture.detectChanges();
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(second.open()).toBe(false);
+    expect(first.open()).toBe(true);
   });
 
   it("click on the page should leave the dropdown open when the nav has no secondary overlay", () => {
@@ -699,6 +725,37 @@ describe("SideNavItemComponent", () => {
       expect(
         wrapper().querySelector(".tedi-sidenav-item__panel-title")?.textContent,
       ).toContain("Minu tervise ajalugu");
+    });
+
+    it("closes when a link in the open panel is followed", () => {
+      const link = document.createElement("a");
+      const text = document.createElement("span");
+      wrapper().append(link, text);
+
+      link.click();
+      expect(sidenavService.closeSecondary).not.toHaveBeenCalled();
+
+      openSignal.set(true);
+      fixture.detectChanges();
+
+      text.click();
+      expect(sidenavService.closeSecondary).not.toHaveBeenCalled();
+
+      link.click();
+      expect(sidenavService.closeSecondary).toHaveBeenCalledTimes(1);
+    });
+
+    it("is a named group only when the item has subitems", () => {
+      expect(wrapper().getAttribute("role")).toBe("group");
+      expect(wrapper().id).not.toBe("");
+
+      setDropdown(undefined);
+      fixture.detectChanges();
+
+      expect(wrapper().hasAttribute("role")).toBe(false);
+      expect(wrapper().hasAttribute("id")).toBe(false);
+      expect(wrapper().hasAttribute("aria-label")).toBe(false);
+      expect(wrapper().hasAttribute("aria-labelledby")).toBe(false);
     });
 
     it("names the panel by its title", () => {

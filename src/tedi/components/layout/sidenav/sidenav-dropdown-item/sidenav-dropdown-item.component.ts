@@ -1,6 +1,7 @@
 import { DOCUMENT, isPlatformBrowser, NgTemplateOutlet } from "@angular/common";
 import {
   afterNextRender,
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -84,7 +85,7 @@ export class SideNavDropdownItemComponent implements OnInit, OnDestroy {
    * Is navigation item selected
    * @default false
    */
-  selected = input<boolean>(false);
+  selected = input(false, { transform: booleanAttribute });
   /** URL of a plain `<a href>` link. */
   href = input<string>();
   /** Angular Router path; takes precedence over `href`. */
