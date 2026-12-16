@@ -57,7 +57,7 @@ export class TopNavItemComponent {
   target = input<string>();
   /** The link's `rel` attribute. With `target="_blank"` it defaults to `noopener noreferrer`. */
   rel = input<string>();
-  /** Emits when the item is clicked in the desktop bar. */
+  /** Emits when the item is clicked, in the bar and in the mobile menu. */
   clicked = output<MouseEvent>();
 
   /** @internal */

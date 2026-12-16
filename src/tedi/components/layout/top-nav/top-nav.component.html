@@ -6,6 +6,7 @@
     tedi-sidenav
     [ariaLabel]="ariaLabel()"
     [desktopBreakpoint]="mobileBreakpoint()"
+    (click)="closeMobileMenuOnLink($event)"
   >
     <ul tedi-sidenav-list>
       @for (item of items(); track item) {
@@ -160,7 +161,7 @@
                   [target]="entry.target()"
                   [attr.rel]="linkRel(entry)"
                   [attr.aria-current]="entry.selected() ? 'page' : null"
-                  (click)="entry.clicked.emit($event)"
+                  (click)="followItem(entry, $event)"
                 >
                   <ng-container
                     [ngTemplateOutlet]="itemContent"
@@ -175,7 +176,7 @@
                   [attr.target]="entry.target() ?? null"
                   [attr.rel]="linkRel(entry)"
                   [attr.aria-current]="entry.selected() ? 'page' : null"
-                  (click)="entry.clicked.emit($event)"
+                  (click)="followItem(entry, $event)"
                 >
                   <ng-container
                     [ngTemplateOutlet]="itemContent"

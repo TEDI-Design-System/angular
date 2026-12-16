@@ -31,7 +31,7 @@ export class TopNavSubitemComponent {
   target = input<string>();
   /** The link's `rel` attribute. With `target="_blank"` it defaults to `noopener noreferrer`. */
   rel = input<string>();
-  /** Emits when the link is clicked in the desktop submenu. */
+  /** Emits when the link is clicked, in the submenu and in the mobile menu. */
   clicked = output<MouseEvent>();
 
   /** @internal */

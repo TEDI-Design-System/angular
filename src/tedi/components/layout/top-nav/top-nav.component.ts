@@ -259,6 +259,15 @@ export class TopNavComponent {
     this.openState.set(this.openItem() === item ? null : item);
   }
 
+  /** A link of the bar leads away, so an open submenu closes with it instead of staying on the new page. */
+  protected followItem(item: TopNavItemComponent, event: MouseEvent) {
+    item.clicked.emit(event);
+
+    if (this.openItem()) {
+      this.closeSubmenu();
+    }
+  }
+
   protected closeSubmenu() {
     this.userToggled = true;
     this.openState.set(null);
@@ -288,6 +297,13 @@ export class TopNavComponent {
 
     if (inPanel) {
       button?.focus();
+    }
+  }
+
+  /** A followed link closes the mobile menu, which would otherwise stay open over the new page. */
+  protected closeMobileMenuOnLink(event: MouseEvent) {
+    if ((event.target as Element | null)?.closest("a")) {
+      this.sidenavService.closeMobileDrawer();
     }
   }
 

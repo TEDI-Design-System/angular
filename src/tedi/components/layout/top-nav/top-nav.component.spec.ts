@@ -396,6 +396,17 @@ describe("TopNavComponent", () => {
       expect(submenu()).toBeNull();
     });
 
+    it("closes when a link of the bar is followed", () => {
+      click(familyButton());
+      expect(submenu()).not.toBeNull();
+
+      const home = links()[0];
+      home.addEventListener("click", (event) => event.preventDefault());
+      click(home);
+
+      expect(submenu()).toBeNull();
+    });
+
     it("closes on Escape and returns focus to its button", () => {
       click(familyButton());
       queryAll(".tedi-top-nav__subitem-link")[0].focus();
@@ -799,6 +810,24 @@ describe("TopNavComponent", () => {
       ).toBe(1);
       expect(work.textContent).toContain("Töösuhted");
       expect(work.textContent).not.toContain("Tühi");
+    });
+
+    it("closes when a link is followed, not when a submenu row is pressed", () => {
+      const service = TestBed.inject(SideNavService);
+      const nav = query("nav") as HTMLElement;
+
+      nav.addEventListener("click", (event) => event.preventDefault());
+      service.isMobileOpen.set(true);
+
+      click(query(".tedi-sidenav-item button") as HTMLElement);
+      expect(service.isMobileOpen()).toBe(true);
+
+      click(query(".tedi-sidenav-dropdown-wrapper a") as HTMLElement);
+      expect(service.isMobileOpen()).toBe(false);
+
+      service.isMobileOpen.set(true);
+      click(query("a.tedi-sidenav-item__title") as HTMLElement);
+      expect(service.isMobileOpen()).toBe(false);
     });
 
     it("renders the overlay unless turned off", () => {
