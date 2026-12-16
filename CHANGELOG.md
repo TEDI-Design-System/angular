@@ -1,3 +1,10 @@
+# [10.1.0-rc.13](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.12...angular-10.1.0-rc.13) (2026-12-16)
+
+
+### Bug Fixes
+
+* **number-field:** describe stepper buttons by label and announce via own live region [#43](https://github.com/TEDI-Design-System/angular/issues/43) ([#1015](https://github.com/TEDI-Design-System/angular/issues/1015)) ([bbb2d04](https://github.com/TEDI-Design-System/angular/commit/bbb2d04df81ff1c8289f62160002d5163a2ef401))
+
 # [10.1.0-rc.12](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.11...angular-10.1.0-rc.12) (2026-12-15)
 
 
