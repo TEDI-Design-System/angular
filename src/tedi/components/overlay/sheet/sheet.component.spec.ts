@@ -454,6 +454,74 @@ describe("SheetGroupDirective", () => {
     expect(panel()).toBeNull();
     expect(document.activeElement).toBe(trigger("Layers"));
   }));
+
+  it("slides the only open sheet in and out, and switches between sheets instantly", fakeAsync(() => {
+    const [measurement, drawing] = fixture.componentInstance.tools;
+    const status = () =>
+      overlayElement
+        .querySelector(".tedi-sheet__overlay:not([hidden]) .tedi-sheet__panel")
+        ?.getAttribute("data-status");
+
+    measurement.open.set(true);
+    fixture.detectChanges();
+    expect(status()).toBe("initial");
+    settle();
+    expect(status()).toBe("open");
+
+    drawing.open.set(true);
+    fixture.detectChanges();
+    expect(title()).toBe("Drawing");
+    expect(status()).toBe("open");
+
+    drawing.open.set(false);
+    fixture.detectChanges();
+    expect(title()).toBe("Measurement");
+    expect(status()).toBe("open");
+
+    measurement.open.set(false);
+    settle();
+    expect(status()).toBe("close");
+    tick(300);
+    fixture.detectChanges();
+    expect(status()).toBeUndefined();
+  }));
+
+  it("does not take focus from the page when a sheet starts open", fakeAsync(() => {
+    fixture.destroy();
+    fixture = TestBed.createComponent(GroupedSheetsComponent);
+    fixture.componentInstance.tools[0].open.set(true);
+    const pageButton = fixture.nativeElement.querySelector(
+      ".open-all",
+    ) as HTMLButtonElement;
+    pageButton.focus();
+    settle();
+    expect(title()).toBe("Measurement");
+    expect(document.activeElement).toBe(pageButton);
+  }));
+
+  it("hands focus to the next sheet only when it was inside the closing one", fakeAsync(() => {
+    fixture.componentInstance.dockedCloseButton.set(true);
+    const [, , layers] = fixture.componentInstance.tools;
+    openAll();
+    const pageButton = trigger("Open all");
+
+    // Closed from the page: focus stays on the page.
+    pageButton.focus();
+    layers.open.set(false);
+    settle();
+    expect(title()).toBe("Drawing");
+    expect(document.activeElement).toBe(pageButton);
+
+    // Closed from inside: focus moves to the next sheet.
+    const close = panel().querySelector<HTMLButtonElement>(
+      ".tedi-sheet-header__close",
+    )!;
+    close.focus();
+    close.click();
+    settle();
+    expect(title()).toBe("Measurement");
+    expect(panel().contains(document.activeElement)).toBe(true);
+  }));
 });
 
 describe("SheetComponent", () => {

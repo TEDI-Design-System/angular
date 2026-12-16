@@ -272,11 +272,14 @@ export class SheetComponent implements OnDestroy {
         const open = this.open();
         untracked(() => {
           const focused = this.isBrowser ? this.document.activeElement : null;
-          this.group?.setOpen(
-            this,
-            open,
-            focused && focused instanceof HTMLElement ? focused : undefined,
-          );
+          const focusInside =
+            !focused ||
+            focused === this.document.body ||
+            !!this.panel()?.nativeElement.contains(focused);
+          this.group?.setOpen(this, open, {
+            opener: focused instanceof HTMLElement ? focused : undefined,
+            focusInside,
+          });
         });
       });
 
@@ -405,9 +408,11 @@ export class SheetComponent implements OnDestroy {
     if (!this.group) this.setScrollLock(this.lockScroll());
     this.subscribeToOverlay(overlayRef);
 
-    // In a group, or reopened while still closing, it shows from where it is instead of sliding in from the bottom.
+    // Switched to from another grouped sheet, or reopened while still closing, it shows from where it is instead of sliding in from the bottom.
     this.status.set(
-      this.group || this.status() === "close" ? "open" : "initial",
+      this.group?.state().switching || this.status() === "close"
+        ? "open"
+        : "initial",
     );
 
     afterNextRender(
@@ -428,7 +433,7 @@ export class SheetComponent implements OnDestroy {
           : null;
         if (arrow) {
           arrow.focus({ preventScroll: true });
-        } else if (autoFocus || this.group) {
+        } else if (autoFocus && !this.group?.state().keepFocus) {
           this.focusPanel(panel);
         }
 
@@ -447,7 +452,11 @@ export class SheetComponent implements OnDestroy {
       return;
     }
 
-    this.status.set(this.group ? "closed" : "close");
+    // Another grouped sheet takes over at once. The last one slides out like a single sheet.
+    const switching = !!this.group
+      ?.state()
+      .sheets.some((sheet) => sheet !== this && sheet.open());
+    this.status.set(switching ? "closed" : "close");
     this.deactivateOverlay();
 
     if (
@@ -457,7 +466,7 @@ export class SheetComponent implements OnDestroy {
       this.restoreFocus();
     }
 
-    if (this.group) {
+    if (switching) {
       this.detachContent();
       return;
     }

@@ -14,6 +14,13 @@ interface SheetGroupState {
   active?: SheetComponent;
   direction?: SheetNavigationDirection;
   opener?: HTMLElement;
+  switching?: boolean;
+  keepFocus?: boolean;
+}
+
+interface SheetGroupOpenOptions {
+  opener?: HTMLElement;
+  focusInside?: boolean;
 }
 
 /** Gives descendant sheets shared navigation in the order they were opened. */
@@ -49,7 +56,11 @@ export class SheetGroupDirective {
   }
 
   /** @internal */
-  setOpen(sheet: SheetComponent, open: boolean, opener?: HTMLElement): void {
+  setOpen(
+    sheet: SheetComponent,
+    open: boolean,
+    { opener, focusInside = true }: SheetGroupOpenOptions = {},
+  ): void {
     this.value.update((current) => {
       const index = current.sheets.indexOf(sheet);
       if (open) {
@@ -58,6 +69,7 @@ export class SheetGroupDirective {
           sheets: [...current.sheets, sheet],
           active: sheet,
           opener: current.sheets.length ? current.opener : opener,
+          switching: current.sheets.length > 0,
         };
       }
 
@@ -68,6 +80,8 @@ export class SheetGroupDirective {
         sheets,
         active: sheets[Math.min(index, sheets.length - 1)],
         opener: current.opener,
+        switching: sheets.length > 0,
+        keepFocus: sheets.length > 0 && !focusInside,
       };
     });
   }
@@ -76,7 +90,13 @@ export class SheetGroupDirective {
   activate(sheet: SheetComponent): void {
     this.value.update((current) =>
       current.sheets.includes(sheet)
-        ? { ...current, active: sheet, direction: undefined }
+        ? {
+            ...current,
+            active: sheet,
+            direction: undefined,
+            switching: true,
+            keepFocus: undefined,
+          }
         : current,
     );
   }
@@ -89,7 +109,13 @@ export class SheetGroupDirective {
       const offset = direction === "previous" ? -1 : 1;
       const index =
         (sheets.indexOf(active) + offset + sheets.length) % sheets.length;
-      return { ...current, active: sheets[index], direction };
+      return {
+        ...current,
+        active: sheets[index],
+        direction,
+        switching: true,
+        keepFocus: undefined,
+      };
     });
   }
 }
