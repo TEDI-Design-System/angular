@@ -543,13 +543,36 @@ describe("DropdownComponent", () => {
       openDropdown();
 
       const hideSpy = jest.spyOn(dropdown, "hideDropdown");
+      const triggerEl = dropdown.dropdownTrigger()!.host.nativeElement;
 
+      triggerEl.dispatchEvent(new Event("pointerdown", { bubbles: true }));
       dropdown.handleFocusOut({
-        target: dropdown.dropdownTrigger()!.host.nativeElement.parentElement,
+        target: triggerEl.parentElement,
       } as unknown as FocusEvent);
 
       expect(hideSpy).not.toHaveBeenCalled();
     });
+
+    // A press that ended without moving focus (a click, or a touch that scrolled)
+    // must not exempt a later Shift+Tab onto an ancestor.
+    it.each(["click", "pointercancel"])(
+      "should hide on ancestor focus once a trigger press ended in %p",
+      (ending) => {
+        openDropdown();
+        const triggerEl = dropdown.dropdownTrigger()!.host.nativeElement;
+        triggerEl.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+        triggerEl.dispatchEvent(new Event(ending, { bubbles: true }));
+        // The click toggles the panel shut; reopen so only the focus decides.
+        if (!dropdown.isOpen()) openDropdown();
+
+        const hideSpy = jest.spyOn(dropdown, "hideDropdown");
+        dropdown.handleFocusOut({
+          target: triggerEl.parentElement,
+        } as unknown as FocusEvent);
+
+        expect(hideSpy).toHaveBeenCalled();
+      },
+    );
 
     it("should hide dropdown without refocusing trigger when focus leaves (e.g. Tab)", () => {
       openDropdown();
