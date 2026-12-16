@@ -281,6 +281,10 @@
     .tedi-vertical-stepper-item__indicator {
     border-width: var(--tedi-borders-04);
   }
+
+  .tedi-vertical-stepper-item__title {
+    gap: var(--layout-grid-gutters-04);
+  }
 }
 
 .tedi-vertical-stepper-item--numbered {
