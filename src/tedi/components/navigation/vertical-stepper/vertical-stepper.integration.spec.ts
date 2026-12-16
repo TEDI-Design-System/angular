@@ -315,6 +315,48 @@ describe("VerticalStepper projected content", () => {
   });
 });
 
+@Component({
+  imports: [VerticalStepperComponent, VerticalStepperItemComponent],
+  template: `
+    <tedi-vertical-stepper>
+      <tedi-vertical-stepper-item
+        title="Vaimne tervis"
+        titleId="step-mental"
+        completed
+        [opened]="true"
+      >
+        <a href="#m" aria-describedby="step-mental">Loe rohkem</a>
+        <tedi-vertical-stepper-item title="Sõbrad" titleId="sub-friends">
+          <a href="#f" aria-describedby="sub-friends">Vaata</a>
+        </tedi-vertical-stepper-item>
+      </tedi-vertical-stepper-item>
+      <tedi-vertical-stepper-item title="Ülevaade" />
+    </tedi-vertical-stepper>
+  `,
+})
+class TitleIdLinksHost {}
+
+describe("VerticalStepper titleId", () => {
+  it("lets actions in a step reference the step title with aria-describedby", () => {
+    TestBed.configureTestingModule({ imports: [TitleIdLinksHost], providers });
+    const fixture = TestBed.createComponent(TitleIdLinksHost);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const description = (link: Element | null) =>
+      root
+        .querySelector(`#${link?.getAttribute("aria-describedby")}`)
+        ?.textContent?.trim();
+
+    expect(description(root.querySelector('a[href="#m"]'))).toBe(
+      "Vaimne tervis",
+    );
+    expect(description(root.querySelector('a[href="#f"]'))).toBe("Sõbrad");
+    expect(
+      root.querySelectorAll(".tedi-vertical-stepper-item__label-text[id]"),
+    ).toHaveLength(2);
+  });
+});
+
 describe("VerticalStepper nested items in control flow", () => {
   it("projects a single-item @if and an ngProjectAs-wrapped multi-item @if into the sub-list", () => {
     TestBed.configureTestingModule({ imports: [ControlFlowHost], providers });

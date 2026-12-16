@@ -73,6 +73,13 @@ const itemArgTypes: ArgTypes = {
     type: { name: "string", required: true },
     table: { category: "inputs" },
   },
+  titleId: {
+    name: "titleId",
+    description:
+      "`id` of the title text, for `aria-describedby` on actions in the step's content. With `[item-title]`, put the id on the projected element instead.",
+    type: "string",
+    table: { category: "inputs" },
+  },
   completed: booleanArgType(
     "completed",
     "Marks the step as completed. Can be combined with `selected` or `disabled`. Takes precedence over `error`.",
@@ -283,8 +290,8 @@ export const WithButton: Story = {
   render: () => ({
     template: `
       <tedi-vertical-stepper style="${FRAME}" ariaLabel="Andmete sisestus">
-        <tedi-vertical-stepper-item title="Isikuandmed" completed>
-          <button tedi-button variant="secondary" size="small">
+        <tedi-vertical-stepper-item title="Isikuandmed" titleId="step-personal-data-title" completed>
+          <button tedi-button variant="secondary" size="small" aria-describedby="step-personal-data-title">
             <tedi-icon name="add" [size]="16" />
             Lisa isik
           </button>

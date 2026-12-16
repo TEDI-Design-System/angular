@@ -137,6 +137,10 @@
         >{{ _stepNumber() }}.</span
       >
     }
-    <span class="tedi-vertical-stepper-item__label-text">{{ title() }}</span>
+    <span
+      class="tedi-vertical-stepper-item__label-text"
+      [attr.id]="titleId() || null"
+      >{{ title() }}</span
+    >
   </span>
 </ng-template>

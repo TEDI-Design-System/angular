@@ -62,6 +62,11 @@ export class VerticalStepperItemComponent {
    */
   title = input.required<string>();
   /**
+   * `id` of the title text, for `aria-describedby` on actions in the step's content.
+   * With `[item-title]`, put the id on the projected element instead.
+   */
+  titleId = input<string>();
+  /**
    * Completed progress state, independent of `disabled` and `selected`.
    * Takes precedence over `error`.
    * @default false
