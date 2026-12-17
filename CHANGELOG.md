@@ -1,3 +1,10 @@
+# [10.1.0-rc.17](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.16...angular-10.1.0-rc.17) (2026-12-17)
+
+
+### Features
+
+* **sheet:** add multi-sheet navigation [#926](https://github.com/TEDI-Design-System/angular/issues/926) ([#974](https://github.com/TEDI-Design-System/angular/issues/974)) ([fa2a3ac](https://github.com/TEDI-Design-System/angular/commit/fa2a3ac12e57cc9e948c490881877af1455c7b87))
+
 # [10.1.0-rc.16](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.15...angular-10.1.0-rc.16) (2026-12-16)
 
 
