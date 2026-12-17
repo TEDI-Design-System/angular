@@ -99,7 +99,7 @@ const meta: Meta<ButtonType> = {
     loading: {
       control: "boolean",
       description:
-        "Shows a spinner in place of the icons and blocks activation. Unlike `disabled`, the button keeps focus.",
+        "Shows a spinner and blocks clicks, form submits and link navigation, keeping the button focusable.",
       table: {
         category: "inputs",
         defaultValue: { summary: "false" },
@@ -108,8 +108,7 @@ const meta: Meta<ButtonType> = {
     },
     loadingLabel: {
       control: "text",
-      description:
-        'What screen readers hear while `loading`. Say what is happening, e.g. "Saving".',
+      description: 'Screen reader text for the loading state, e.g. "Saving".',
       table: {
         category: "inputs",
         defaultValue: { summary: "the translated `loading` label" },

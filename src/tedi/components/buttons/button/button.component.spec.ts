@@ -351,7 +351,14 @@ describe("ButtonComponent loading", () => {
     >
       Save
     </button>
-    <a tedi-button [attr.href]="href()" [loading]="loading()">Open</a>
+    <a
+      tedi-button
+      [attr.href]="href()"
+      [attr.role]="role()"
+      [attr.tabindex]="tabindex()"
+      [loading]="loading()"
+      >Open</a
+    >
     <a tedi-button href="/own" tabindex="-1" role="button" [loading]="loading()"
       >Own</a
     >
@@ -362,6 +369,8 @@ class BoundLoadingHost {
   ariaDisabled = signal<string | null>(null);
   describedBy = signal<string | null>("hint");
   href = signal<string | null>("/first");
+  role = signal<string | null>(null);
+  tabindex = signal<string | null>(null);
 }
 
 describe("ButtonComponent loading with bound attributes", () => {
@@ -441,7 +450,7 @@ describe("ButtonComponent loading with bound attributes", () => {
     expect(link.getAttribute("href")).toBe("/second");
   });
 
-  it("keeps a bound href cleared while loading cleared", async () => {
+  it("doesn't restore an href cleared while loading", async () => {
     await update(() => host.loading.set(true));
     await update(() => host.href.set(null));
 
@@ -452,6 +461,36 @@ describe("ButtonComponent loading with bound attributes", () => {
     expect(Object.prototype.hasOwnProperty.call(link, "removeAttribute")).toBe(
       false,
     );
+  });
+
+  it("keeps a role and tabindex bound while loading", async () => {
+    await update(() => host.loading.set(true));
+    await update(() => host.tabindex.set("-1"));
+    expect(link.getAttribute("tabindex")).toBe("-1");
+
+    // Changed right before loading ends, so the record is still pending.
+    host.role.set("button");
+    await update(() => host.loading.set(false));
+    expect(link.getAttribute("href")).toBe("/first");
+    expect(link.getAttribute("role")).toBe("button");
+    expect(link.getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("removes its own tabindex after a bound one is cleared while loading", async () => {
+    await update(() => host.loading.set(true));
+    await update(() => host.tabindex.set("-1"));
+    await update(() => host.tabindex.set(null));
+    expect(link.getAttribute("tabindex")).toBe("0");
+
+    await update(() => host.loading.set(false));
+    expect(link.hasAttribute("role")).toBe(false);
+    expect(link.hasAttribute("tabindex")).toBe(false);
+
+    await update(() => host.loading.set(true));
+    expect(link.getAttribute("role")).toBe("link");
+    expect(link.getAttribute("tabindex")).toBe("0");
+    await update(() => host.loading.set(false));
+    expect(link.hasAttribute("tabindex")).toBe(false);
   });
 
   it("keeps a link's own role and tabindex", async () => {

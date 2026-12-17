@@ -8,10 +8,12 @@ import {
   inject,
   Injector,
   input,
+  PLATFORM_ID,
   Renderer2,
   untracked,
   ViewEncapsulation,
 } from "@angular/core";
+import { isPlatformBrowser } from "@angular/common";
 import { LiveAnnouncer } from "@angular/cdk/a11y";
 import { BaseButtonDirective } from "./base-button.directive";
 import { SpinnerComponent } from "../../loader/spinner/spinner.component";
@@ -86,15 +88,12 @@ export class ButtonComponent {
    */
   size = input<ButtonSize>("default");
   /**
-   * Shows a spinner in place of the icons and blocks activation: clicks don't reach `(click)`
-   * handlers, forms don't submit and links don't navigate (a link has no `href` while
-   * loading). Unlike `disabled`, the button keeps focus. Screen readers hear "Loading" when the focused button switches into this
-   * state, and as the button's description when it is focused while loading.
+   * Shows a spinner and blocks clicks, form submits and link navigation, keeping the button focusable.
    * @default false
    */
   loading = input<boolean>(false);
   /**
-   * What screen readers hear while `loading`. Say what is happening, e.g. "Saving".
+   * Screen reader text for the loading state, e.g. "Saving".
    * @default the translated `loading` label
    */
   loadingLabel = input<string>();
@@ -127,12 +126,17 @@ export class ButtonComponent {
     // Capture phase: at the target it runs before the consumer's `(click)`,
     // which Angular registers first.
     const element = this.elementRef.nativeElement;
-    element.addEventListener("click", this.handleClick, true);
-    // A middle-click opens a link without firing `click`.
-    element.addEventListener("auxclick", this.handleClick, true);
+    const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+    if (isBrowser) {
+      element.addEventListener("click", this.handleClick, true);
+      // A middle-click opens a link without firing `click`.
+      element.addEventListener("auxclick", this.handleClick, true);
+    }
     inject(DestroyRef).onDestroy(() => {
-      element.removeEventListener("click", this.handleClick, true);
-      element.removeEventListener("auxclick", this.handleClick, true);
+      if (isBrowser) {
+        element.removeEventListener("click", this.handleClick, true);
+        element.removeEventListener("auxclick", this.handleClick, true);
+      }
       this.observer?.disconnect();
       this.unwatchHrefRemoval();
     });
@@ -187,7 +191,13 @@ export class ButtonComponent {
     if (typeof MutationObserver !== "undefined") {
       this.observer = new MutationObserver(this.handleMutations);
       this.observer.observe(element, {
-        attributeFilter: ["aria-disabled", "aria-describedby", "href"],
+        attributeFilter: [
+          "aria-disabled",
+          "aria-describedby",
+          "href",
+          "role",
+          "tabindex",
+        ],
       });
     }
     if (this.isAnchor()) {
@@ -196,7 +206,7 @@ export class ButtonComponent {
 
     // Assertive: a polite message is dropped while the screen reader reads the focused
     // button's own changes. Focus-only, so buttons loading elsewhere don't interrupt.
-    // The root node, as `document.activeElement` is the shadow host for focus inside a shadow root.
+    // `getRootNode()`: inside a shadow root, `document.activeElement` is the host.
     if (
       isSwitch &&
       (element.getRootNode() as Document | ShadowRoot).activeElement === element
@@ -234,7 +244,7 @@ export class ButtonComponent {
     this.addedAnchorAttributes.clear();
   }
 
-  /** Re-applies the loading attributes, keeping the observer's records to outside writes only. */
+  /** Discards the records of its own writes, so the observer only reports outside ones. */
   private syncLoadingAttributes(): void {
     if (this.observer) {
       this.stashConsumerValues(this.observer.takeRecords());
@@ -285,6 +295,9 @@ export class ButtonComponent {
         this.consumerAriaDisabled = element.getAttribute("aria-disabled");
       } else if (attributeName === "href" && this.isAnchor()) {
         this.consumerHref = element.getAttribute("href");
+      } else if (attributeName) {
+        // A `role` or `tabindex` written by others is theirs, so loading doesn't remove it.
+        this.addedAnchorAttributes.delete(attributeName);
       }
     }
   }

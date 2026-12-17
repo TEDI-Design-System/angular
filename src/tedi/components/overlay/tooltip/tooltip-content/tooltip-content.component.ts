@@ -32,9 +32,8 @@ export class TooltipContentComponent {
    */
   maxWidth = input<TooltipWidth>("medium");
   /**
-   * Makes the tooltip visual-only: screen readers skip this content and the trigger is not
-   * described by it. Use when it repeats the trigger's accessible name, e.g. on an icon-only
-   * button whose `aria-label` matches the tooltip text.
+   * Hides the tooltip from screen readers. Use when it repeats the trigger's accessible name,
+   * e.g. an icon-only button's `aria-label`.
    * @default false
    */
   ariaHidden = input(false);
