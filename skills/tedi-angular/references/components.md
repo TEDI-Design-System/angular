@@ -316,6 +316,24 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
 - **The footer item's `caret` is visual only.** On a menu or popover trigger, `aria-haspopup` and
   `aria-expanded` still have to come from that trigger.
 - **The mobile nav has no secondary sidenav**, and subitems (2nd and 3rd level) have no icon.
+- **The top nav is elements, not lists:** `tedi-top-nav` > `tedi-top-nav-item` or
+  `tedi-top-nav-separator`, and for a submenu `tedi-top-nav-item` > `tedi-top-nav-group` >
+  `tedi-top-nav-subitem`. An item with groups is a button that opens them, and its `href` / `route`
+  are not used.
+- **`tedi-top-nav` renders its parts itself, so their host elements are not in the DOM.** A
+  `class`, `id`, directive or native `(click)` on `tedi-top-nav-item`, `tedi-top-nav-group` or
+  `tedi-top-nav-subitem` does nothing. Use `(clicked)` on an item or subitem; one with no `href` or
+  `route` (and no groups) renders as a button for it.
+- **Below `mobileBreakpoint` the top nav is the sidenav's mobile menu**, built from the same items;
+  separators are left out, and so is `iconRight` on an item with groups. A group with a `title` becomes a
+  parent row that opens its subitems as the next level (its `icon` is not shown); a group without one
+  lists its subitems directly. The menu opens from a `button[tedi-sidenav-toggle]` you place
+  in the page header, and renders its own `tedi-sidenav-overlay`. Use either a top nav or a sidenav
+  on a page, not both: they share the root `SideNavService`.
+- **A top nav link with `target="_blank"`** adds a visually hidden "opens in a new tab" text; pair it with
+  `iconRight="arrow_outward"` for an external link.
+- **Content before or after a top nav item's label** is an element marked `tediTopNavItemStart` or
+  `tediTopNavItemEnd` inside the item, e.g. a `tedi-tag` or `tedi-status-badge`.
 - **Footer parts belong inside `<tedi-footer>`.** `tedi-footer-body`, `-side`, `-section` and
   `-bottom` read the footer's `mobileBreakpoint` through DI and fall back to `sm` outside one.
   Template order doesn't position them: sides go where their `placement` says, and
