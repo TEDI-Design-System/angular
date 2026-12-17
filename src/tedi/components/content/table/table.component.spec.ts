@@ -2846,10 +2846,12 @@ describe("Table: filter sheet", () => {
   it("opens the filter in a sheet titled by the column below the breakpoint", fakeAsync(() => {
     const fixture = setup("xs");
     expect(trigger(fixture).getAttribute("aria-haspopup")).toBe("dialog");
+    expect(trigger(fixture).getAttribute("aria-expanded")).toBe("false");
     openSheet(fixture);
 
     const sheet = panel()!;
     expect(sheet.getAttribute("role")).toBe("dialog");
+    expect(trigger(fixture).getAttribute("aria-expanded")).toBe("true");
     const titleId = sheet.getAttribute("aria-labelledby")!;
     expect(document.getElementById(titleId)?.textContent?.trim()).toBe("Name");
     expect(sheet.querySelector(".name-filter-input")).not.toBeNull();
@@ -2864,6 +2866,24 @@ describe("Table: filter sheet", () => {
     sheet
       .querySelector<HTMLButtonElement>(".tedi-sheet-header__close")!
       .click();
+    settle(fixture);
+    expect(panel()).toBeNull();
+  }));
+
+  it("closes the sheet when the viewport grows past the breakpoint", fakeAsync(() => {
+    const fixture = setup("xs");
+    openSheet(fixture);
+    expect(panel()).not.toBeNull();
+
+    (
+      TestBed.inject(BreakpointService) as unknown as BreakpointServiceStub
+    ).setBreakpoint("md");
+    settle(fixture);
+    expect(panel()).toBeNull();
+
+    (
+      TestBed.inject(BreakpointService) as unknown as BreakpointServiceStub
+    ).setBreakpoint("xs");
     settle(fixture);
     expect(panel()).toBeNull();
   }));

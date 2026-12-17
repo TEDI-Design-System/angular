@@ -256,6 +256,10 @@
                           tedi-table-header-button
                           icon="filter_alt"
                           aria-haspopup="dialog"
+                          [attr.aria-expanded]="
+                            filterSheetOpen() &&
+                            filterSheetColumn() === header.column
+                          "
                           [selected]="filterIsActive(header.column)"
                           [filled]="filterIsActive(header.column)"
                           [aria-label]="filterAriaLabel(header.column)"

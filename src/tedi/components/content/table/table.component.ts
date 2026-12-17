@@ -1339,6 +1339,11 @@ export class TediTableComponent<TData> {
       untracked(() => this.reconcileFilterDrafts(filters));
     });
 
+    // Close the filter sheet when the layout switches to the popover triggers.
+    effect(() => {
+      if (!this.filterUsesSheet()) this.filterSheetOpen.set(false);
+    });
+
     // Measure the horizontal scroll extents so the sticky-column shadows only
     // show while there's off-edge content. Observe the container (viewport
     // changes) and the inner table (content-width changes, e.g. toggled
