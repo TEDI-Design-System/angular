@@ -105,6 +105,62 @@ describe("CalendarYearGridComponent", () => {
     });
   });
 
+  describe("range highlighting", () => {
+    const rangeClasses = (b: HTMLButtonElement) =>
+      Array.from(b.classList).filter((c) => c.includes("--range-"));
+
+    it("marks the start, end and years between them, whatever the order", () => {
+      fixture.componentRef.setInput("range", {
+        from: new Date(PAGE_START + 6, 0, 1),
+        to: new Date(PAGE_START + 2, 0, 1),
+      });
+      fixture.detectChanges();
+
+      const all = buttons();
+      expect(rangeClasses(all[2])).toEqual([]);
+      expect(all[2].classList).toContain(
+        "tedi-calendar-year-grid__year--selected",
+      );
+      expect(rangeClasses(all[6])).toEqual([]);
+      expect(all[6].classList).toContain(
+        "tedi-calendar-year-grid__year--selected",
+      );
+      for (const i of [3, 4, 5]) {
+        expect(rangeClasses(all[i])).toEqual([
+          "tedi-calendar-year-grid__year--range-middle",
+        ]);
+        expect(all[i].hasAttribute("aria-selected")).toBe(false);
+      }
+      expect(rangeClasses(all[1])).toEqual([]);
+      expect(rangeClasses(all[7])).toEqual([]);
+      expect(all[2].getAttribute("aria-selected")).toBe("true");
+      expect(all[6].getAttribute("aria-selected")).toBe("true");
+    });
+
+    it("selects only the start of a partial range", () => {
+      fixture.componentRef.setInput("range", {
+        from: new Date(PAGE_START + 4, 0, 1),
+      });
+      fixture.detectChanges();
+
+      const all = buttons();
+      expect(all[4].classList).toContain(
+        "tedi-calendar-year-grid__year--selected",
+      );
+      expect(all.flatMap(rangeClasses)).toEqual([]);
+    });
+
+    it("adds no range modifiers when both ends are in the same year", () => {
+      fixture.componentRef.setInput("range", {
+        from: new Date(PAGE_START + 4, 0, 1),
+        to: new Date(PAGE_START + 4, 8, 1),
+      });
+      fixture.detectChanges();
+
+      expect(buttons().flatMap(rangeClasses)).toEqual([]);
+    });
+  });
+
   describe("selectedYear highlighting", () => {
     it("highlights only the matching year with --selected", () => {
       fixture.componentRef.setInput(

@@ -11,6 +11,9 @@
             type="button"
             class="tedi-calendar-month-grid__month"
             [class.tedi-calendar-month-grid__month--selected]="isSelected(i)"
+            [class.tedi-calendar-month-grid__month--range-middle]="
+              isRangeMiddle(i)
+            "
             [class.tedi-calendar-month-grid__month--current]="isCurrent(i)"
             [class.tedi-calendar-month-grid__month--disabled]="isDisabled(i)"
             [attr.aria-label]="monthLongNames()[i]"
