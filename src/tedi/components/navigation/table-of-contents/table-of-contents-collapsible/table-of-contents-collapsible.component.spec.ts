@@ -16,6 +16,7 @@ import { TableOfContentsItemComponent } from "../table-of-contents-item/table-of
   imports: [TableOfContentsCollapsibleComponent, TableOfContentsItemComponent],
   template: `
     <tedi-table-of-contents-collapsible
+      [sticky]="sticky()"
       [heading]="heading()"
       [divided]="divided()"
       activeId="methods"
@@ -36,6 +37,7 @@ import { TableOfContentsItemComponent } from "../table-of-contents-item/table-of
   `,
 })
 class HostComponent {
+  readonly sticky = input(true);
   readonly heading = input<string | null | undefined>("Sisukord");
   readonly divided = input(false);
 }
@@ -43,11 +45,12 @@ class HostComponent {
 describe("TableOfContentsCollapsibleComponent", () => {
   let fixture: ComponentFixture<HostComponent>;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+  // Synchronous, so the fixture's zone is the test zone and `fakeAsync` controls the sheet's close timer.
+  beforeEach(() => {
+    TestBed.configureTestingModule({
       imports: [HostComponent],
       providers: [{ provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "en" }],
-    }).compileComponents();
+    });
 
     fixture = TestBed.createComponent(HostComponent);
     fixture.detectChanges();
@@ -74,8 +77,9 @@ describe("TableOfContentsCollapsibleComponent", () => {
   };
 
   afterEach(fakeAsync(() => {
+    if (fixture.componentRef.hostView.destroyed) return;
     const closeButton = document.querySelector<HTMLButtonElement>(
-      ".tedi-table-of-contents__sheet-header button[tedi-collapse-button]",
+      ".tedi-sheet-header button[tedi-collapse-button]",
     );
     closeButton?.click();
     fixture.detectChanges();
@@ -88,6 +92,8 @@ describe("TableOfContentsCollapsibleComponent", () => {
     ).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain("Sisukord");
     expect(barButton().getAttribute("aria-haspopup")).toBe("dialog");
+    expect(barButton().getAttribute("aria-expanded")).toBe("false");
+    expect(barButton().hasAttribute("aria-controls")).toBe(false);
     expect(sheet()).toBeNull();
   });
 
@@ -101,6 +107,35 @@ describe("TableOfContentsCollapsibleComponent", () => {
     );
     expect(links).toContain("Sissejuhatus");
     expect(links).toContain("Andmete kogumine");
+  }));
+
+  it("opens the list in a sheet labelled by the heading", fakeAsync(() => {
+    openSheet();
+
+    const dialog = document.querySelector<HTMLElement>(".tedi-sheet__panel")!;
+    expect(dialog.getAttribute("role")).toBe("dialog");
+    expect(barButton().getAttribute("aria-expanded")).toBe("true");
+    expect(barButton().getAttribute("aria-controls")).toBe(dialog.id);
+    const titleId = dialog.getAttribute("aria-labelledby")!;
+    expect(document.getElementById(titleId)?.textContent?.trim()).toBe(
+      "Sisukord",
+    );
+    expect(sheet()!.closest(".tedi-sheet-body")).toBeTruthy();
+  }));
+
+  it("points both chevrons up, as the list opens upwards", fakeAsync(() => {
+    const iconName = (button: Element) =>
+      button.querySelector(".tedi-collapse-button__icon")?.textContent?.trim();
+
+    expect(iconName(barButton())).toBe("expand_less");
+    openSheet();
+    expect(
+      iconName(
+        document.querySelector(
+          ".tedi-sheet-header button[tedi-collapse-button]",
+        )!,
+      ),
+    ).toBe("expand_less");
   }));
 
   it("does not apply the divided modifier to the sheet by default", fakeAsync(() => {
@@ -120,11 +155,12 @@ describe("TableOfContentsCollapsibleComponent", () => {
     expect(sheet()).toBeTruthy();
 
     const closeButton = document.querySelector<HTMLButtonElement>(
-      ".tedi-table-of-contents__sheet-header button[tedi-collapse-button]",
+      ".tedi-sheet-header button[tedi-collapse-button]",
     )!;
     closeButton.click();
     fixture.detectChanges();
     flush();
+    fixture.detectChanges();
 
     expect(sheet()).toBeNull();
   }));
@@ -135,6 +171,7 @@ describe("TableOfContentsCollapsibleComponent", () => {
     link.click();
     fixture.detectChanges();
     flush();
+    fixture.detectChanges();
 
     expect(sheet()).toBeNull();
   }));
@@ -146,6 +183,7 @@ describe("TableOfContentsCollapsibleComponent", () => {
     collapsible().toggle(false);
     fixture.detectChanges();
     flush();
+    fixture.detectChanges();
 
     expect(sheet()).toBeNull();
   }));
@@ -159,9 +197,242 @@ describe("TableOfContentsCollapsibleComponent", () => {
     );
     fixture.detectChanges();
     flush();
+    fixture.detectChanges();
 
     expect(sheet()).toBeNull();
   }));
+
+  it("returns focus to the bar button when it was focused on open", fakeAsync(() => {
+    barButton().focus();
+    openSheet();
+    expect(
+      document
+        .querySelector(".tedi-sheet__panel")!
+        .contains(document.activeElement),
+    ).toBe(true);
+
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    fixture.detectChanges();
+    flush();
+    fixture.detectChanges();
+
+    expect(document.activeElement === barButton()).toBe(true);
+  }));
+
+  it("returns focus to the bar button when nothing was focused on open", fakeAsync(() => {
+    // A tap in Safari opens the sheet without focusing the button.
+    (document.activeElement as HTMLElement | null)?.blur();
+    openSheet();
+    expect(
+      document
+        .querySelector(".tedi-sheet__panel")!
+        .contains(document.activeElement),
+    ).toBe(true);
+
+    document
+      .querySelector<HTMLButtonElement>(
+        ".tedi-sheet-header button[tedi-collapse-button]",
+      )!
+      .click();
+    fixture.detectChanges();
+    flush();
+    fixture.detectChanges();
+
+    expect(sheet()).toBeNull();
+    expect(document.activeElement === barButton()).toBe(true);
+  }));
+
+  describe("bar gestures", () => {
+    const bar = () => barButton().parentElement!;
+    const panel = () =>
+      sheet()!.closest<HTMLElement>(".tedi-table-of-contents__panel")!;
+
+    const capture: { target?: HTMLElement } = {};
+    let listHeight: number;
+    let barBottom: number;
+
+    // jsdom has no pointer capture. Dispatch moves to the capturing element.
+    beforeAll(() => {
+      HTMLElement.prototype.setPointerCapture ??= () => undefined;
+      HTMLElement.prototype.hasPointerCapture ??= () => false;
+      HTMLElement.prototype.releasePointerCapture ??= () => undefined;
+    });
+
+    beforeEach(() => {
+      capture.target = undefined;
+      listHeight = 312;
+      barBottom = 800;
+      // jsdom does not lay out the overlay, bar or navigation.
+      const rect = HTMLElement.prototype.getBoundingClientRect;
+      jest
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: HTMLElement) {
+          const bounds = rect.call(this);
+          if (this.matches(".tedi-sheet__overlay"))
+            return { ...bounds, right: 390, bottom: 800 };
+          if (this.matches(".tedi-table-of-contents__bar"))
+            return { ...bounds, left: 12, right: 378, bottom: barBottom };
+          if (this.matches(".tedi-table-of-contents__sheet"))
+            return { ...bounds, height: listHeight };
+          return bounds;
+        });
+      jest
+        .spyOn(HTMLElement.prototype, "setPointerCapture")
+        .mockImplementation(function (this: HTMLElement) {
+          capture.target = this;
+        });
+      jest
+        .spyOn(HTMLElement.prototype, "hasPointerCapture")
+        .mockImplementation(function (this: HTMLElement) {
+          return capture.target === this;
+        });
+      jest
+        .spyOn(HTMLElement.prototype, "releasePointerCapture")
+        .mockImplementation(() => {
+          capture.target = undefined;
+        });
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    function pointer(
+      type: string,
+      up = 0,
+      x = 0,
+      target = capture.target ?? bar(),
+    ) {
+      const event = new MouseEvent(type, {
+        bubbles: true,
+        clientY: 500 - up,
+        clientX: x,
+      });
+      Object.assign(event, {
+        pointerId: 1,
+        isPrimary: true,
+        pointerType: "touch",
+      });
+      target.dispatchEvent(event);
+      fixture.detectChanges();
+    }
+
+    it("transfers capture to the panel and stays open past 40px", fakeAsync(() => {
+      pointer("pointerdown");
+      expect(capture.target).toBe(bar());
+      pointer("pointermove", 156);
+      expect(
+        panel().style.getPropertyValue("--tedi-table-of-contents-row"),
+      ).toBe("0.5fr");
+      expect(capture.target).toBe(panel());
+      pointer("lostpointercapture", 156, 0, bar());
+      expect(panel().hasAttribute("data-swiping")).toBe(true);
+      pointer("pointermove", 41);
+      pointer("pointerup", 41);
+      flush();
+      expect(capture.target).toBeUndefined();
+      expect(panel().hasAttribute("data-swiping")).toBe(false);
+      expect(collapsible().open()).toBe(true);
+    }));
+
+    it.each([
+      ["short swipe", 40, "pointerup", 40],
+      ["reversal", 90, "pointerup", 10],
+      ["cancellation", 90, "pointercancel", 90],
+      ["lost capture", 90, "lostpointercapture", 90],
+    ] as const)(
+      "closes on %s",
+      fakeAsync((_: string, distance: number, end: string, release: number) => {
+        pointer("pointerdown");
+        pointer("pointermove", distance);
+        expect(sheet()).toBeTruthy();
+        pointer("pointermove", release);
+        pointer(end, release);
+        flush();
+        fixture.detectChanges();
+        expect(sheet()).toBeNull();
+        expect(capture.target).toBeUndefined();
+      }),
+    );
+
+    it.each([
+      [10, 70],
+      [-50, 0],
+    ])("ignores an off-axis or downward gesture (%i, %i)", (up, x) => {
+      pointer("pointerdown");
+      pointer("pointermove", up, x);
+      expect(capture.target).toBeUndefined();
+      expect(sheet()).toBeNull();
+    });
+
+    it("leaves the trigger to handle its own click", fakeAsync(() => {
+      pointer("pointerdown", 0, 0, barButton());
+      expect(capture.target).toBeUndefined();
+      openSheet();
+      expect(sheet()).toBeTruthy();
+    }));
+
+    it("releases capture and stops listening on destruction", () => {
+      const element = bar();
+      const toc = collapsible();
+      pointer("pointerdown");
+      fixture.destroy();
+      expect(capture.target).toBeUndefined();
+      element.dispatchEvent(
+        Object.assign(new MouseEvent("pointermove"), { pointerId: 1 }),
+      );
+      expect(toc.open()).toBe(false);
+    });
+
+    it("refreshes the inline offsets and drag limit before a downward drag", fakeAsync(() => {
+      fixture.componentRef.setInput("sticky", false);
+      fixture.detectChanges();
+      barBottom = 728;
+      openSheet();
+      const dialog = panel();
+      expect(
+        dialog.style.getPropertyValue("--tedi-table-of-contents-bar-left"),
+      ).toBe("12px");
+      expect(
+        dialog.style.getPropertyValue("--tedi-table-of-contents-bar-right"),
+      ).toBe("12px");
+      expect(
+        dialog.style.getPropertyValue("--tedi-table-of-contents-bar-bottom"),
+      ).toBe("72px");
+      expect(
+        dialog.style.getPropertyValue("--tedi-table-of-contents-travel"),
+      ).toBe("240px");
+      listHeight = 246;
+      pointer(
+        "pointerdown",
+        0,
+        0,
+        dialog.querySelector<HTMLElement>(".tedi-sheet-header")!,
+      );
+      expect(
+        dialog.style.getPropertyValue("--tedi-table-of-contents-travel"),
+      ).toBe("174px");
+    }));
+
+    it("opens on release when the inline bar is above the expanded header", fakeAsync(() => {
+      fixture.componentRef.setInput("sticky", false);
+      fixture.detectChanges();
+      barBottom = 440;
+      pointer("pointerdown");
+      pointer("pointermove", 90);
+      expect(
+        panel().style.getPropertyValue("--tedi-table-of-contents-travel"),
+      ).toBe("0px");
+      expect(
+        panel().style.getPropertyValue("--tedi-table-of-contents-row"),
+      ).toBe("0fr");
+      pointer("pointerup", 90);
+      flush();
+      expect(collapsible().open()).toBe(true);
+    }));
+  });
 
   it("falls back to the localized title when no heading is provided", () => {
     fixture.componentRef.setInput("heading", null);
@@ -204,6 +475,7 @@ describe("TableOfContentsCollapsibleComponent", () => {
   template: `
     <tedi-table-of-contents-collapsible
       heading="Sisukord"
+      [sticky]="sticky()"
       [hideOnScroll]="hideOnScroll()"
     >
       <tedi-table-of-contents-item itemId="intro">
@@ -213,6 +485,7 @@ describe("TableOfContentsCollapsibleComponent", () => {
   `,
 })
 class ScrollHostComponent {
+  readonly sticky = input(true);
   readonly hideOnScroll = input(true);
 }
 
@@ -263,6 +536,16 @@ describe("TableOfContentsCollapsibleComponent hideOnScroll", () => {
     scrollY = y;
     window.dispatchEvent(new Event("scroll"));
   };
+
+  it("does not tuck an inline bar on scroll", () => {
+    fixture.componentRef.setInput("sticky", false);
+    scrollTo(50);
+    fixture.detectChanges();
+    const bar = fixture.nativeElement.querySelector(
+      ".tedi-table-of-contents__bar",
+    );
+    expect(bar.classList).not.toContain("tedi-table-of-contents__bar--tucked");
+  });
 
   it("hides the bar when scrolling down", () => {
     scrollTo(50);

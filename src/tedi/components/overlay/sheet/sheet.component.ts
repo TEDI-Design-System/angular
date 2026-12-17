@@ -32,17 +32,17 @@ import { TediTranslationService } from "../../../services/translation/translatio
 import { SheetContentDirective } from "./sheet-content.directive";
 import { SHEET_GROUP, SheetNavigationDirection } from "./sheet-group.directive";
 import { SheetTriggerDirective } from "./sheet-trigger.directive";
+import {
+  DRAG_DISMISS_THRESHOLD,
+  DRAG_EXPAND_THRESHOLD,
+  dragStartThreshold,
+} from "./sheet-drag";
 
 export type SheetRole = "dialog" | "alertdialog";
 
 type SheetStatus = "closed" | "initial" | "open" | "close";
 
 const CLOSE_DURATION = 300;
-const DRAG_DISMISS_THRESHOLD = 120;
-const DRAG_EXPAND_THRESHOLD = 40;
-// A press only becomes a drag after moving this far, so a tap on the header stays a tap.
-const DRAG_START_THRESHOLD_TOUCH = 10;
-const DRAG_START_THRESHOLD_MOUSE = 2;
 const DRAG_ZONE_SELECTOR = ".tedi-sheet__handle-zone, .tedi-sheet-header";
 const NO_DRAG_SELECTOR = [
   "a[href]",
@@ -258,7 +258,7 @@ export class SheetComponent implements OnDestroy {
       }
 
       if (this.dragOffset() > 0) {
-        style["transform"] = `translateY(${this.dragOffset()}px)`;
+        style["--tedi-sheet-drag-offset"] = `${this.dragOffset()}px`;
         style["transition"] = "none";
       }
     }
@@ -659,12 +659,10 @@ export class SheetComponent implements OnDestroy {
 
     if (!this.dragging()) {
       const deltaX = event.clientX - drag.startX;
-      const threshold =
-        event.pointerType === "touch"
-          ? DRAG_START_THRESHOLD_TOUCH
-          : DRAG_START_THRESHOLD_MOUSE;
-
-      if (Math.max(Math.abs(delta), Math.abs(deltaX)) < threshold) return;
+      if (
+        Math.max(Math.abs(delta), Math.abs(deltaX)) < dragStartThreshold(event)
+      )
+        return;
 
       if (Math.abs(deltaX) > Math.abs(delta)) {
         this.resetDrag();

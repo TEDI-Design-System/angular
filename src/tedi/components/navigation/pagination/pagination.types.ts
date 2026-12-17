@@ -85,8 +85,8 @@ export interface PaginationLabels {
   pageSize: string;
   /** Announcement for the aria-live region when the page changes. @default (page, total) => 'Page {page} of {total}' */
   pageStatus: (page: number, pageCount: number) => string;
-  /** Title shown above the page-jump modal on mobile when `showModalTitle` is true. @default 'Select page' */
+  /** Title of the mobile page-jump sheet when `showModalTitle` is true. @default 'Select page' */
   pageTitle: string;
-  /** Title shown above the page-size modal on mobile when `showModalTitle` is true. @default 'Show per page' */
+  /** Title of the mobile page-size sheet when `showModalTitle` is true. @default 'Results per page' */
   pageSizeTitle: string;
 }

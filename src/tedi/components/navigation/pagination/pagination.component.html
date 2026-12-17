@@ -77,24 +77,40 @@
         </ul>
       }
       @if (useCompactPicker()) {
-        <button
-          type="button"
-          class="tedi-pagination__mobile-trigger"
-          aria-haspopup="dialog"
-          [attr.aria-expanded]="isMobileModalOpen()"
-          [attr.aria-label]="mobileTriggerAriaLabel()"
-          (click)="openMobilePicker()"
-        >
-          <span
-            class="tedi-pagination__mobile-trigger-label"
-            aria-hidden="true"
+        <tedi-sheet [(open)]="isPagePickerOpen">
+          <button
+            type="button"
+            tediSheetTrigger
+            class="tedi-pagination__mobile-trigger"
+            [attr.aria-label]="mobileTriggerAriaLabel()"
           >
-            <strong>{{ currentPage() }}</strong>
-            <span>/</span>
-            <span>{{ pageCount() }}</span>
-          </span>
-          <tedi-icon name="arrow_drop_down" />
-        </button>
+            <span
+              class="tedi-pagination__mobile-trigger-label"
+              aria-hidden="true"
+            >
+              <strong>{{ currentPage() }}</strong>
+              <span>/</span>
+              <span>{{ pageCount() }}</span>
+            </span>
+            <tedi-icon name="arrow_drop_down" />
+          </button>
+          <ng-template tediSheetContent [ariaLabel]="mergedLabels().ariaLabel">
+            <tedi-sheet-header
+              closeButton
+              [title]="showModalTitle() ? mergedLabels().pageTitle : undefined"
+            />
+            <tedi-sheet-body
+              padding="none"
+              class="tedi-pagination__picker-body"
+            >
+              <tedi-pagination-option-picker
+                [options]="pagePickerOptions()"
+                [selectedValue]="currentPage()"
+                (optionSelect)="selectPage($event)"
+              />
+            </tedi-sheet-body>
+          </ng-template>
+        </tedi-sheet>
       }
 
       @if (showNext()) {
@@ -127,17 +143,35 @@
         <span class="tedi-pagination__page-size-label">
           {{ mergedLabels().pageSize }}
         </span>
-        <button
-          type="button"
-          class="tedi-pagination__page-size-trigger"
-          aria-haspopup="dialog"
-          [attr.aria-expanded]="isPageSizeModalOpen()"
-          [attr.aria-label]="mobilePageSizeAriaLabel()"
-          (click)="openPageSizePicker()"
-        >
-          <span aria-hidden="true">{{ selectedPageSizeLabel() }}</span>
-          <tedi-icon name="arrow_drop_down" />
-        </button>
+        <tedi-sheet [(open)]="isPageSizePickerOpen">
+          <button
+            type="button"
+            tediSheetTrigger
+            class="tedi-pagination__page-size-trigger"
+            [attr.aria-label]="mobilePageSizeAriaLabel()"
+          >
+            <span aria-hidden="true">{{ selectedPageSizeLabel() }}</span>
+            <tedi-icon name="arrow_drop_down" />
+          </button>
+          <ng-template tediSheetContent [ariaLabel]="mergedLabels().pageSize">
+            <tedi-sheet-header
+              closeButton
+              [title]="
+                showModalTitle() ? mergedLabels().pageSizeTitle : undefined
+              "
+            />
+            <tedi-sheet-body
+              padding="none"
+              class="tedi-pagination__picker-body"
+            >
+              <tedi-pagination-option-picker
+                [options]="pageSizePickerOptions()"
+                [selectedValue]="pageSizePickerValue()"
+                (optionSelect)="selectPageSize($event)"
+              />
+            </tedi-sheet-body>
+          </ng-template>
+        </tedi-sheet>
       } @else {
         <span class="tedi-pagination__page-size-label" [id]="pageSizeLabelId">
           {{ mergedLabels().pageSize }}
