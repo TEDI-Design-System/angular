@@ -300,13 +300,6 @@ export class TopNavComponent {
     }
   }
 
-  /** A followed link closes the mobile menu, which would otherwise stay open over the new page. */
-  protected closeMobileMenuOnLink(event: MouseEvent) {
-    if ((event.target as Element | null)?.closest("a")) {
-      this.sidenavService.closeMobileDrawer();
-    }
-  }
-
   /** `clicked` of an item of the mobile menu, for a press on its own row and not on a subitem. */
   protected emitMobileClick(item: TopNavItemComponent, event: MouseEvent) {
     const target = event.target as HTMLElement | null;

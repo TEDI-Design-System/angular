@@ -6,7 +6,6 @@
     tedi-sidenav
     [ariaLabel]="ariaLabel()"
     [desktopBreakpoint]="mobileBreakpoint()"
-    (click)="closeMobileMenuOnLink($event)"
   >
     <ul tedi-sidenav-list>
       @for (item of items(); track item) {
