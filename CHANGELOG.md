@@ -1,3 +1,32 @@
+# [11.0.0-rc.2](https://github.com/TEDI-Design-System/angular/compare/angular-11.0.0-rc.1...angular-11.0.0-rc.2) (2026-12-17)
+
+
+### Features
+
+* **top-nav:** add new TEDI-Ready component [#233](https://github.com/TEDI-Design-System/angular/issues/233) ([#1022](https://github.com/TEDI-Design-System/angular/issues/1022)) ([108445c](https://github.com/TEDI-Design-System/angular/commit/108445caa7dc37c1b7a90cf4e691b1dc3f9dfe07)), closes [#307](https://github.com/TEDI-Design-System/angular/issues/307) [#307](https://github.com/TEDI-Design-System/angular/issues/307) [#307](https://github.com/TEDI-Design-System/angular/issues/307) [#307](https://github.com/TEDI-Design-System/angular/issues/307) [#307](https://github.com/TEDI-Design-System/angular/issues/307) [#307](https://github.com/TEDI-Design-System/angular/issues/307) [#307](https://github.com/TEDI-Design-System/angular/issues/307) [#307](https://github.com/TEDI-Design-System/angular/issues/307) [core#189](https://github.com/core/issues/189) [#307](https://github.com/TEDI-Design-System/angular/issues/307) [#307](https://github.com/TEDI-Design-System/angular/issues/307) [#307](https://github.com/TEDI-Design-System/angular/issues/307) [#307](https://github.com/TEDI-Design-System/angular/issues/307)
+
+
+### BREAKING CHANGES
+
+* **top-nav:** The <tedi-sidenav-*> element API is removed. Wrap items in
+<ul tedi-sidenav-list> and use the attribute forms instead:
+<tedi-sidenav-item> -> <li tedi-sidenav-item> (same for dropdown, dropdown-item,
+group-title). Dropdown groups now use [tedi-sidenav-dropdown-group-parent] +
+<ul tedi-sidenav-dropdown-group-list>.
+* **top-nav:** SideNavDropdownGroupComponent (tedi-sidenav-dropdown-group) and its
+[tedi-sidenav-dropdown-group-parent] and ul[tedi-sidenav-dropdown-group-list] parts are removed:
+nest ul[tedi-sidenav-dropdown-list] in li[tedi-sidenav-dropdown-item] instead. The dividers input
+is renamed to divided, and the class tedi-sidenav--dividers to tedi-sidenav--divided.
+SideNavToggleComponent.ariaLabel is replaced by label. The sidenav.toggle translation is the
+plain string "Menüü" instead of open and close texts, the collapse button uses the new
+sidenav.collapse key instead of toggle, and the Estonian sidenav.backToMainMenu text is
+"Peamenüüsse". Tooltip triggers have aria-describedby only while the tooltip is open.
+* **top-nav:** the `size` input of `nav[tedi-sidenav]` and the `SideNavItemSize` type are
+removed. Use `density` instead: `large` becomes `default`, `medium` stays `medium`, `small`
+becomes `compact`. `medium` and `small` used to set 14px text as well; add `textSize="small"`
+to keep it. The classes `tedi-sidenav--large` and `tedi-sidenav--small` are now
+`tedi-sidenav--default` and `tedi-sidenav--compact`.
+
 # [11.0.0-rc.1](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.17...angular-11.0.0-rc.1) (2026-12-17)
 
 
