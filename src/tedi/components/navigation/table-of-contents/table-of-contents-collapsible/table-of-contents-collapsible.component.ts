@@ -26,11 +26,12 @@ import { SheetTriggerDirective } from "../../../overlay/sheet/sheet-trigger.dire
 import { SheetContentDirective } from "../../../overlay/sheet/sheet-content.directive";
 import { SheetHeaderComponent } from "../../../overlay/sheet/sheet-header/sheet-header.component";
 import { SheetBodyComponent } from "../../../overlay/sheet/sheet-body/sheet-body.component";
+import {
+  DRAG_EXPAND_THRESHOLD,
+  dragStartThreshold,
+} from "../../../overlay/sheet/sheet-drag";
 import { TableOfContentsComponent } from "../table-of-contents.component";
 import { TableOfContentsItemComponent } from "../table-of-contents-item/table-of-contents-item.component";
-
-const SWIPE_START_THRESHOLD = 8;
-const SWIPE_EXPAND_THRESHOLD = 40;
 
 /**
  * Mobile variant of `tedi-table-of-contents`: a bottom bar that opens the list
@@ -92,7 +93,8 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
    */
   readonly divided = input<boolean>(false);
   /**
-   * Pin the bar to the bottom of the viewport. Set `false` to render it inline.
+   * Pin the bar to the bottom of the viewport. Set `false` to render it inline,
+   * e.g. at the bottom of a full-height layout.
    */
   readonly sticky = input<boolean>(true);
   /**
@@ -201,10 +203,19 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
     const bottom = bounds.bottom - bar.bottom;
     const travel = Math.max(0, nav.getBoundingClientRect().height - bottom);
 
-    panel.style.setProperty("--toc-left", bar.left - bounds.left + "px");
-    panel.style.setProperty("--toc-right", bounds.right - bar.right + "px");
-    panel.style.setProperty("--toc-bottom", bottom + "px");
-    panel.style.setProperty("--toc-travel", travel + "px");
+    panel.style.setProperty(
+      "--tedi-table-of-contents-bar-left",
+      bar.left - bounds.left + "px",
+    );
+    panel.style.setProperty(
+      "--tedi-table-of-contents-bar-right",
+      bounds.right - bar.right + "px",
+    );
+    panel.style.setProperty(
+      "--tedi-table-of-contents-bar-bottom",
+      bottom + "px",
+    );
+    panel.style.setProperty("--tedi-table-of-contents-travel", travel + "px");
     return travel;
   }
 
@@ -266,7 +277,7 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
 
     if (!this.open()) {
       const sideways = Math.abs(event.clientX - swipe.start.clientX);
-      if (Math.max(Math.abs(up), sideways) < SWIPE_START_THRESHOLD) return;
+      if (Math.max(Math.abs(up), sideways) < dragStartThreshold(event)) return;
       if (up <= sideways) return this.resetSwipe();
       this.open.set(true);
     }
@@ -283,8 +294,14 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
     const progress =
       swipe.travel > 0 ? Math.min(1, swipe.distance / swipe.travel) : 0;
 
-    swipe.panel.style.setProperty("--toc-row", progress + "fr");
-    swipe.panel.style.setProperty("--toc-remaining", String(1 - progress));
+    swipe.panel.style.setProperty(
+      "--tedi-table-of-contents-row",
+      progress + "fr",
+    );
+    swipe.panel.style.setProperty(
+      "--tedi-table-of-contents-remaining",
+      String(1 - progress),
+    );
     swipe.panel.setAttribute("data-swiping", "");
   }
 
@@ -305,7 +322,7 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
 
     if (
       event.type !== "pointerup" ||
-      up <= SWIPE_EXPAND_THRESHOLD ||
+      up <= DRAG_EXPAND_THRESHOLD ||
       up <= Math.abs(event.clientX - swipe.start.clientX)
     ) {
       this.close();
@@ -319,8 +336,8 @@ export class TableOfContentsCollapsibleComponent implements OnDestroy {
     this.swipe = undefined;
     listeners.abort();
 
-    panel?.style.removeProperty("--toc-row");
-    panel?.style.removeProperty("--toc-remaining");
+    panel?.style.removeProperty("--tedi-table-of-contents-row");
+    panel?.style.removeProperty("--tedi-table-of-contents-remaining");
     panel?.removeAttribute("data-swiping");
 
     const target = panel ?? this.bar().nativeElement;

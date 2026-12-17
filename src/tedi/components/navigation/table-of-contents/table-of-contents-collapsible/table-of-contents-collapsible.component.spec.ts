@@ -323,7 +323,9 @@ describe("TableOfContentsCollapsibleComponent", () => {
       pointer("pointerdown");
       expect(capture.target).toBe(bar());
       pointer("pointermove", 156);
-      expect(panel().style.getPropertyValue("--toc-row")).toBe("0.5fr");
+      expect(
+        panel().style.getPropertyValue("--tedi-table-of-contents-row"),
+      ).toBe("0.5fr");
       expect(capture.target).toBe(panel());
       pointer("lostpointercapture", 156, 0, bar());
       expect(panel().hasAttribute("data-swiping")).toBe(true);
@@ -390,10 +392,18 @@ describe("TableOfContentsCollapsibleComponent", () => {
       barBottom = 728;
       openSheet();
       const dialog = panel();
-      expect(dialog.style.getPropertyValue("--toc-left")).toBe("12px");
-      expect(dialog.style.getPropertyValue("--toc-right")).toBe("12px");
-      expect(dialog.style.getPropertyValue("--toc-bottom")).toBe("72px");
-      expect(dialog.style.getPropertyValue("--toc-travel")).toBe("240px");
+      expect(
+        dialog.style.getPropertyValue("--tedi-table-of-contents-bar-left"),
+      ).toBe("12px");
+      expect(
+        dialog.style.getPropertyValue("--tedi-table-of-contents-bar-right"),
+      ).toBe("12px");
+      expect(
+        dialog.style.getPropertyValue("--tedi-table-of-contents-bar-bottom"),
+      ).toBe("72px");
+      expect(
+        dialog.style.getPropertyValue("--tedi-table-of-contents-travel"),
+      ).toBe("240px");
       listHeight = 246;
       pointer(
         "pointerdown",
@@ -401,7 +411,9 @@ describe("TableOfContentsCollapsibleComponent", () => {
         0,
         dialog.querySelector<HTMLElement>(".tedi-sheet-header")!,
       );
-      expect(dialog.style.getPropertyValue("--toc-travel")).toBe("174px");
+      expect(
+        dialog.style.getPropertyValue("--tedi-table-of-contents-travel"),
+      ).toBe("174px");
     }));
 
     it("opens on release when the inline bar is above the expanded header", fakeAsync(() => {
@@ -410,8 +422,12 @@ describe("TableOfContentsCollapsibleComponent", () => {
       barBottom = 440;
       pointer("pointerdown");
       pointer("pointermove", 90);
-      expect(panel().style.getPropertyValue("--toc-travel")).toBe("0px");
-      expect(panel().style.getPropertyValue("--toc-row")).toBe("0fr");
+      expect(
+        panel().style.getPropertyValue("--tedi-table-of-contents-travel"),
+      ).toBe("0px");
+      expect(
+        panel().style.getPropertyValue("--tedi-table-of-contents-row"),
+      ).toBe("0fr");
       pointer("pointerup", 90);
       flush();
       expect(collapsible().open()).toBe(true);
