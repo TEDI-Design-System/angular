@@ -1,3 +1,10 @@
+# [11.0.0-rc.3](https://github.com/TEDI-Design-System/angular/compare/angular-11.0.0-rc.2...angular-11.0.0-rc.3) (2026-12-17)
+
+
+### Features
+
+* **file-dropzone,file-upload:** align stories with Figma and close parity gaps with React [#957](https://github.com/TEDI-Design-System/angular/issues/957) ([#970](https://github.com/TEDI-Design-System/angular/issues/970)) ([d08fe4a](https://github.com/TEDI-Design-System/angular/commit/d08fe4ad2c417f02832c43b4e31ca3a038ce0d22))
+
 # [11.0.0-rc.2](https://github.com/TEDI-Design-System/angular/compare/angular-11.0.0-rc.1...angular-11.0.0-rc.2) (2026-12-17)
 
 
