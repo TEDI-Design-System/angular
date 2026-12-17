@@ -6,6 +6,7 @@ import {
   FormFieldComponent,
   FormFieldIcon,
   InputSize,
+  InputState,
 } from "./form-field.component";
 import {
   TEDI_FORM_FIELD_CONTROL,
@@ -145,6 +146,7 @@ class BareClearableHostComponent {
       [showClearOnInteraction]="showClearOnInteraction"
       [inputClass]="inputClass"
       [characterLimit]="characterLimit"
+      [state]="state"
     >
       <mock-control #mockControl></mock-control>
       <tedi-feedback-text
@@ -168,6 +170,7 @@ class TestHostComponent {
   inputClass?: string;
   characterLimit?: number;
   feedbackType: "valid" | "error" | "hint" = "hint";
+  state: InputState = "default";
 }
 
 describe("FormFieldComponent", () => {
@@ -537,6 +540,30 @@ describe("FormFieldComponent", () => {
     fixture.detectChanges();
 
     expect(formField.invalid()).toBe(true);
+  });
+
+  it("should contribute the error state to the control's invalid state", () => {
+    host.state = "error";
+    fixture.detectChanges();
+
+    expect(formField.invalid()).toBe(true);
+    expect(formField.validationState()).toBe("invalid");
+  });
+
+  it("should be valid when the state is valid", () => {
+    host.state = "valid";
+    fixture.detectChanges();
+
+    expect(formField.invalid()).toBe(false);
+    expect(formField.validationState()).toBe("valid");
+  });
+
+  it("should let an invalid control win over the valid state", () => {
+    host.state = "valid";
+    host.mockControl.invalid.set(true);
+    fixture.detectChanges();
+
+    expect(formField.validationState()).toBe("invalid");
   });
 });
 

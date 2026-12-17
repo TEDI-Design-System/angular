@@ -234,6 +234,17 @@ export default {
         type: { summary: "ComponentInputs<FeedbackTextComponent>" },
       },
     },
+    state: {
+      description:
+        "Sets the validation state when the message is shown outside the field. Link external message to the input with `aria-describedby`.",
+      control: { type: "radio" },
+      options: ["default", "valid", "error"],
+      table: {
+        category: "inputs",
+        type: { summary: "InputState" },
+        defaultValue: { summary: "default" },
+      },
+    },
     ariaLabel: {
       description:
         "Accessible name for the search landmark. Unnamed by default; set it when the page has more than one search. It does not name the field.",

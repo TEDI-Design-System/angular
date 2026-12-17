@@ -114,6 +114,12 @@ export class FormFieldComponent implements FieldContext {
    * field enters an error state once the limit is exceeded.
    */
   characterLimit = input<number | undefined>();
+  /**
+   * Sets the validation state when the message is shown outside the field. Link external message
+   * to the input with `aria-describedby`.
+   * @default "default"
+   */
+  state = input<InputState>("default");
 
   readonly control = contentChild<FormFieldControl>(TEDI_FORM_FIELD_CONTROL, {
     descendants: true,
@@ -171,6 +177,7 @@ export class FormFieldComponent implements FieldContext {
 
   readonly invalid = computed(
     () =>
+      this.state() === "error" ||
       this.feedback()?.type() === "error" ||
       this.characterCountExceeded() ||
       (this.inputGroup?.invalid() ?? false),
@@ -217,12 +224,13 @@ export class FormFieldComponent implements FieldContext {
     const feedbackType = this.feedback()?.type();
 
     if (
+      this.state() === "error" ||
       (this.control()?.invalid() ?? false) ||
       feedbackType === "error" ||
       this.characterCountExceeded()
     )
       return "invalid";
-    if (feedbackType === "valid") return "valid";
+    if (this.state() === "valid" || feedbackType === "valid") return "valid";
 
     return "neutral";
   });
