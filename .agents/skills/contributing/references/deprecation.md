@@ -58,8 +58,11 @@ All in the same PR:
      with an optional group) does warn.
    - **Rendered by other library code?** Its warning then reaches consumers who never used it. Switch
      that code to the replacement where it is a drop-in; otherwise flag it in the PR. The only case
-     today is community `tedi-multiselect` rendering community `[tedi-input]`, `tedi-checkbox` and
-     `tedi-tag`, which is acceptable because it is deprecated itself.
+     today is community `tedi-multiselect` rendering community `tedi-checkbox`, which is acceptable
+     because it is deprecated itself.
+   - **Kept as an internal file after its own removal?** When step 3 leaves a file behind for a
+     component that goes later, drop its `@deprecated` JSDoc and warning: consumers can no longer
+     import it, so the warning names nothing they can act on.
    - The badge, JSDoc and warning always go together: a story badged `deprecated` without a
      `@deprecated` class and a warning is an incomplete step 1.
 3. **Storybook badge**: add `"deprecated"` to the story's status, next to its existing entries:

@@ -110,11 +110,10 @@ the part of this document worth maintaining by hand.
 
 ### The `/tedi` and `/community` entry points collide
 
-This is the highest-value trap in the Angular library and it has no React equivalent. **27 selectors
+This is the highest-value trap in the Angular library and it has no React equivalent. **25 selectors
 are declared in both entry points, under identical class names**, including `tedi-card`,
-`tedi-modal`, `tedi-accordion`, `tedi-tabs`, `tedi-dropdown`, `tedi-form-field`, `tedi-pagination`,
-`tedi-search`, `tedi-tag`, `[tedi-floating-button]`, `tedi-file-dropzone`, and the checkbox/radio
-group family.
+`tedi-modal`, `tedi-tabs`, `tedi-dropdown`, `tedi-form-field`, `tedi-pagination`, `tedi-search`,
+`[tedi-floating-button]`, `tedi-file-dropzone`, and the checkbox/radio group family.
 
 `CardComponent` from `/community` and `CardComponent` from `/tedi` are different components with
 different input APIs behind the same `<tedi-card>` tag. Consequences:

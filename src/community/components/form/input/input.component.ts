@@ -5,13 +5,12 @@ import {
   input,
   ViewEncapsulation,
 } from "@angular/core";
-import { warnDeprecated } from "@tedi-design-system/angular/tedi";
 
 export type InputSize = "small" | "default";
 export type InputState = "valid" | "error" | "default";
 
 /**
- * @deprecated Use TextField from TEDI-ready instead. This component will be removed from future versions.
+ * Internal, not exported. Kept only for community Select, Multiselect and Textarea.
  */
 @Component({
   selector: "[tedi-input]",
@@ -44,12 +43,4 @@ export class InputComponent {
     if (this.state()) modifiers.push(`tedi-input--${this.state()}`);
     return modifiers.join(" ");
   });
-
-  constructor() {
-    if (new.target !== InputComponent) return;
-    warnDeprecated(
-      "Community [tedi-input]",
-      "Use TextField from TEDI-ready instead.",
-    );
-  }
 }
