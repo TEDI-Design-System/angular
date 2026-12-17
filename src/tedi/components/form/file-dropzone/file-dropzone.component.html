@@ -2,6 +2,7 @@
   #zone
   role="button"
   class="tedi-file-dropzone__zone"
+  [class]="zoneClass()"
   [class.tedi-file-dropzone__zone--invalid]="isInvalid()"
   [class.tedi-file-dropzone__zone--valid]="isValid()"
   [class.tedi-file-dropzone__zone--drop-over]="isDragActive()"
@@ -81,7 +82,7 @@
             [name]="row.name"
             [fileSize]="row.size"
             [error]="row.file.error"
-            [invalid]="row.file.isValid === false"
+            [invalid]="row.isRejected"
           >
             <tedi-attachment-actions>
               <tedi-tooltip>
