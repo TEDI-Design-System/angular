@@ -105,7 +105,8 @@ export class SheetComponent implements OnDestroy {
   readonly collapsed = model(false);
 
   /**
-   * Close the sheet on a click outside it.
+   * Close the sheet on a click outside it. Ignored while the sheet is collapsed
+   * in a `tedi-sheet-group`.
    * @default true
    */
   readonly closeOnBackdropClick = input(true, { transform: booleanAttribute });

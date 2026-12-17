@@ -167,7 +167,8 @@ export default {
     },
     closeOnBackdropClick: {
       control: "boolean",
-      description: "Close the sheet on a click outside it.",
+      description:
+        "Close the sheet on a click outside it. Ignored while the sheet is collapsed in a `tedi-sheet-group`.",
       table: { category: "tedi-sheet", defaultValue: { summary: "true" } },
     },
     closeOnEscape: {
