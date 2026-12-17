@@ -1,3 +1,18 @@
+# [11.0.0-rc.4](https://github.com/TEDI-Design-System/angular/compare/angular-11.0.0-rc.3...angular-11.0.0-rc.4) (2026-12-17)
+
+
+### Features
+
+* **community:** remove Tag, StatusBadge and Accordion [#1029](https://github.com/TEDI-Design-System/angular/issues/1029) ([#1033](https://github.com/TEDI-Design-System/angular/issues/1033)) ([8ffbf7b](https://github.com/TEDI-Design-System/angular/commit/8ffbf7bdbe19e9621413690f6ad06d3c1e2f7b26))
+
+
+### BREAKING CHANGES
+
+* **community:** community Tag, StatusBadge and Accordion (with
+AccordionIcon, AccordionItem, AccordionItemHeader, AccordionItemContent)
+are removed from @tedi-design-system/angular/community. Use the TEDI-Ready
+tedi-tag, tedi-status-badge and tedi-accordion instead.
+
 # [11.0.0-rc.3](https://github.com/TEDI-Design-System/angular/compare/angular-11.0.0-rc.2...angular-11.0.0-rc.3) (2026-12-17)
 
 
