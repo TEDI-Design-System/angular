@@ -1,4 +1,9 @@
-import { Component, Injectable, signal } from "@angular/core";
+import {
+  Component,
+  Injectable,
+  provideZonelessChangeDetection,
+  signal,
+} from "@angular/core";
 import {
   ComponentFixture,
   discardPeriodicTasks,
@@ -1047,5 +1052,125 @@ describe("SheetComponent role", () => {
     const sheet = fixture.debugElement.query(By.directive(SheetComponent));
     expect(sheet.nativeElement.hasAttribute("role")).toBe(false);
     expect(sheet.componentInstance.role()).toBe("alertdialog");
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [
+    SheetComponent,
+    SheetContentDirective,
+    SheetHeaderComponent,
+    SheetBodyComponent,
+  ],
+  template: `
+    <button type="button" class="external" (click)="open.set(true)">
+      Open
+    </button>
+    <tedi-sheet [(open)]="open" [(collapsed)]="collapsed">
+      <ng-template
+        tediSheetContent
+        [showOverlay]="showOverlay()"
+        [trapFocus]="false"
+        [lockScroll]="false"
+      >
+        <tedi-sheet-header title="Settings" />
+        <tedi-sheet-body>Body</tedi-sheet-body>
+      </ng-template>
+    </tedi-sheet>
+  `,
+})
+class ExternalButtonHostComponent {
+  open = signal(false);
+  collapsed = signal(false);
+  showOverlay = signal(true);
+}
+
+describe("SheetComponent opened by an external button", () => {
+  let fixture: ComponentFixture<ExternalButtonHostComponent>;
+  let host: ExternalButtonHostComponent;
+  let sheet: SheetComponent;
+  let overlayElement: HTMLElement;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      imports: [ExternalButtonHostComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: TediTranslationService, useClass: TranslationMock },
+        { provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" },
+      ],
+    });
+
+    fixture = TestBed.createComponent(ExternalButtonHostComponent);
+    host = fixture.componentInstance;
+    sheet = fixture.debugElement
+      .query(By.directive(SheetComponent))
+      .injector.get(SheetComponent);
+    overlayElement = TestBed.inject(OverlayContainer).getContainerElement();
+    await fixture.whenStable();
+  });
+
+  afterEach(() => fixture.destroy());
+
+  const button = () =>
+    fixture.nativeElement.querySelector(".external") as HTMLButtonElement;
+  const panel = () =>
+    overlayElement.querySelector<HTMLElement>(".tedi-sheet__panel");
+
+  const clickButton = async () => {
+    button().click();
+    await fixture.whenStable();
+  };
+
+  const expectOpen = () => {
+    expect(host.open()).toBe(true);
+    expect(sheet.open()).toBe(true);
+    expect(panel()).not.toBeNull();
+  };
+
+  it("stays open when the button is clicked again without a backdrop", async () => {
+    host.showOverlay.set(false);
+    await clickButton();
+    expectOpen();
+
+    const statuses: (string | null)[] = [];
+    const observer = new MutationObserver((records) =>
+      statuses.push(...records.map((record) => record.oldValue)),
+    );
+    observer.observe(panel()!, {
+      attributeFilter: ["data-status"],
+      attributeOldValue: true,
+    });
+
+    await clickButton();
+    await Promise.resolve();
+    observer.disconnect();
+
+    expectOpen();
+    // It doesn't jump back to the closed position to slide in again.
+    expect(statuses).not.toContain("initial");
+  });
+
+  it("stays open when the button is clicked again while collapsed", async () => {
+    host.collapsed.set(true);
+    await clickButton();
+    expectOpen();
+
+    await clickButton();
+    expectOpen();
+  });
+
+  it("opens again from the button after a click on the page closed it", async () => {
+    host.showOverlay.set(false);
+    await clickButton();
+
+    document.body.click();
+    await fixture.whenStable();
+    expect(host.open()).toBe(false);
+    expect(sheet.open()).toBe(false);
+
+    await clickButton();
+    expectOpen();
   });
 });

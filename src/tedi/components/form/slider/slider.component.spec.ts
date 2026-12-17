@@ -3,6 +3,7 @@ import { Component } from "@angular/core";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { OverlayContainer } from "@angular/cdk/overlay";
 import { SliderComponent } from "./slider.component";
+import { TEDI_DESCRIBABLE_CONTROL } from "../form-field/control-described-by";
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../tokens/translation.token";
 
 describe("SliderComponent", () => {
@@ -216,6 +217,54 @@ describe("SliderComponent", () => {
 
       expect(label().classList).toContain("tedi-label--reserve-space");
       expect(label().classList).not.toContain("sr-only");
+    });
+  });
+  describe("aria-describedby", () => {
+    const describedBy = () => getInput().getAttribute("aria-describedby");
+
+    it("is provided as a describable control", () => {
+      expect(fixture.debugElement.injector.get(TEDI_DESCRIBABLE_CONTROL)).toBe(
+        component,
+      );
+    });
+
+    it("is absent without feedback text or external ids", () => {
+      expect(describedBy()).toBeNull();
+    });
+
+    it("includes ids passed to setDescribedBy", () => {
+      component.setDescribedBy(["external-error"]);
+      fixture.detectChanges();
+
+      expect(describedBy()).toBe("external-error");
+    });
+
+    it("lists external ids before the feedback text id", () => {
+      fixture.componentRef.setInput("feedbackText", {
+        text: "Required",
+        type: "error",
+      });
+      component.setDescribedBy(["external-error", "other"]);
+      fixture.detectChanges();
+
+      expect(describedBy()).toBe("external-error other slider-test-feedback");
+    });
+
+    it("removes the ids when cleared", () => {
+      component.setDescribedBy(["external-error"]);
+      fixture.detectChanges();
+      component.setDescribedBy([]);
+      fixture.detectChanges();
+
+      expect(describedBy()).toBeNull();
+    });
+
+    it("does not repeat an id that is also the feedback id", () => {
+      fixture.componentRef.setInput("feedbackText", { text: "Required" });
+      component.setDescribedBy(["slider-test-feedback"]);
+      fixture.detectChanges();
+
+      expect(describedBy()).toBe("slider-test-feedback");
     });
   });
 });

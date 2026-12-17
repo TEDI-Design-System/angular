@@ -217,12 +217,30 @@ export default {
     },
     minuteStep: {
       description:
-        "Minute step for the scroll variant — e.g. 5 renders 00, 05, 10…",
+        "Minute step for the scroll variant (5 renders 00, 05, 10…) and the native input's `step`.",
       control: { type: "number" },
       table: {
         category: "Time Field inputs",
         type: { summary: "number" },
         defaultValue: { summary: "1" },
+      },
+    },
+    minTime: {
+      description: "Earliest selectable time; earlier times are disabled.",
+      control: { type: "text" },
+      table: {
+        category: "Time Field inputs",
+        type: { summary: "string | null" },
+        defaultValue: { summary: "null" },
+      },
+    },
+    maxTime: {
+      description: "Latest selectable time; later times are disabled.",
+      control: { type: "text" },
+      table: {
+        category: "Time Field inputs",
+        type: { summary: "string | null" },
+        defaultValue: { summary: "null" },
       },
     },
     modal: {
@@ -273,6 +291,8 @@ export const Default: StoryObj = {
     timeSlots: ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30"],
     columns: 3,
     minuteStep: 1,
+    minTime: null,
+    maxTime: null,
     modal: "md",
     fullscreen: false,
   },
@@ -297,6 +317,8 @@ export const Default: StoryObj = {
               [timeSlots]="timeSlots"
               [columns]="columns"
               [minuteStep]="minuteStep"
+              [minTime]="minTime"
+              [maxTime]="maxTime"
               [modal]="modal"
               [fullscreen]="fullscreen"
               [clearable]="clearable"
@@ -574,9 +596,17 @@ export const CustomStep: StoryObj = {
     template: `
       <tedi-row cols="1" [md]="{ cols: 3 }">
         <tedi-col>
+          <p tedi-text>Scroll wheel</p>
           <tedi-form-field>
             <label tedi-label for="scroll-picker-step">Aeg</label>
             <tedi-time-field inputId="scroll-picker-step" value="14:30" pickerVariant="scroll" [minuteStep]="15" />
+          </tedi-form-field>
+        </tedi-col>
+        <tedi-col>
+          <p tedi-text>Native picker</p>
+          <tedi-form-field>
+            <label tedi-label for="native-picker-step">Aeg</label>
+            <tedi-time-field inputId="native-picker-step" value="14:30" [useNativePicker]="true" [minuteStep]="15" />
           </tedi-form-field>
         </tedi-col>
       </tedi-row>
@@ -587,7 +617,7 @@ export const CustomStep: StoryObj = {
     docs: {
       description: {
         story:
-          '`minuteStep` sets the increment between minute values on the scroll wheel. `[minuteStep]="15"` renders the minute wheel as `00, 15, 30, 45`. Any divisor of 60 works (`1`, `5`, `10`, `15`, `20`, `30`).',
+          '`minuteStep` sets the increment between minute values on the scroll wheel. `[minuteStep]="15"` renders the minute wheel as `00, 15, 30, 45`. Any divisor of 60 works (`1`, `5`, `10`, `15`, `20`, `30`). With the native picker it becomes the input\'s `step`.',
       },
     },
   },

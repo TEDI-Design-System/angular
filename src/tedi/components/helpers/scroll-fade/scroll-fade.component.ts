@@ -44,10 +44,10 @@ export class ScrollFadeComponent implements AfterViewInit, OnDestroy {
   /** Accessible label for the scrollable region. Falls back to a translated default. */
   readonly ariaLabel = input<string>();
 
-  /** Emitted when scrolled to the top. */
+  /** Emitted once each time the top edge is reached, including on init when content starts there. */
   readonly scrolledToTop = output<void>();
 
-  /** Emitted when scrolled to the bottom. */
+  /** Emitted once each time the bottom edge is reached, including on init when content fits without scrolling. */
   readonly scrolledToBottom = output<void>();
 
   private readonly translationService = inject(TediTranslationService);
@@ -57,6 +57,8 @@ export class ScrollFadeComponent implements AfterViewInit, OnDestroy {
   private readonly contentRef =
     viewChild.required<ElementRef<HTMLDivElement>>("content");
   private resizeObserver: ResizeObserver | null = null;
+  private wasAtTop = false;
+  private wasAtBottom = false;
 
   readonly _defaultLabel = this.translationService.track("scroll-fade.label");
 
@@ -118,17 +120,24 @@ export class ScrollFadeComponent implements AfterViewInit, OnDestroy {
     scrollHeight: number,
     clientHeight: number,
   ): void {
-    const atTop = scrollTop === 0;
-    const atBottom = Math.abs(scrollHeight - scrollTop - clientHeight) <= 1;
+    // 1px tolerance on both edges: zoomed or high-DPI screens can stop a
+    // fraction of a pixel away from the edge. Both checks are one-sided so
+    // rubber-band overscroll past an edge (WebKit) still counts as that edge.
+    const atTop = scrollTop <= 1;
+    const atBottom = scrollHeight - scrollTop - clientHeight <= 1;
 
-    if (atTop) {
+    // Emit only when an edge is reached, not on every scroll or resize while
+    // already there.
+    if (atTop && !this.wasAtTop) {
       this.scrolledToTop.emit();
     }
 
-    if (atBottom) {
+    if (atBottom && !this.wasAtBottom) {
       this.scrolledToBottom.emit();
     }
 
+    this.wasAtTop = atTop;
+    this.wasAtBottom = atBottom;
     this.fade.set({ top: !atTop, bottom: !atBottom });
   }
 }

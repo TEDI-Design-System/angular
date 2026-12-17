@@ -195,8 +195,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   the value: your control keeps its own binding, and `displayValue` has to be bound to the same
   source. `(editCancel)` only reports that Escape was pressed; restoring the previous value is
   yours to do. Give the editor its own accessible label. A projected `tedi-feedback-text` is linked to the
-  trigger, and to the control when it is a text field, textarea, select, date field, time field or
-  file upload; other controls are not linked automatically. Use `updateOn: "change"` or
+  trigger, and to the control when it is a text field, textarea, select, date field, time field,
+  file upload, number field, slider, toggle, search, radio group or checkbox group (or a
+  `tedi-form-field` around one); other controls, such as the time picker, are not linked
+  automatically. Use `updateOn: "change"` or
   `"blur"` when persisting the bound value in `editCommit`; `"submit"` remains the parent form's
   responsibility.
 - **`tedi-attachment` has no built-in action buttons.** Project neutral `tedi-button`s inside a single
@@ -290,6 +292,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   dropped rather than queued. Removal involves no dialog, so it needs neither. Announcements go through
   `ToastAnnouncerService`, whose regions live on `<body>`: a live region inside the component is
   silently dropped when the rows around it re-render, which is what happens on every selection.
+- **Footer parts belong inside `<tedi-footer>`.** `tedi-footer-body`, `-side`, `-section` and
+  `-bottom` read the footer's `mobileBreakpoint` through DI and fall back to `sm` outside one.
+  Template order doesn't position them: sides go where their `placement` says, and
+  `tedi-footer-bottom` always renders below the row.
 
 ### File upload
 
@@ -400,11 +406,17 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   becomes the card's own footer. The card and each of its groups can have one each.
 - **A `tedi-table-card-group` inherits every layout input it does not set itself.** Set one on the
   group only when it should differ from the card.
+- **Put `tedi-table-card`s directly inside `tedi-table-card-stack` to join them.** The stack merges
+  the borders of its direct child cards only, so a wrapper element around a card keeps it separate.
+  Do not add spacing between the children.
 
 ### Choosing the right component
 
 - **`tedi-date-field`, not `tedi-date-picker`.** DatePicker is deprecated; DateField wraps a typed
   input with a popover or modal calendar and supports `single`, `multiple` and `range`.
+- **`tedi-date-time-field` when the value needs a date *and* a time.** It pairs the same typed
+  input with a calendar plus a TimePicker (side by side, or as a two-step date-then-time flow), in
+  `single` or `range` mode. Don't compose a DateField and a TimeField by hand.
 - **`tedi-time-field`, not `tedi-time-picker`.** TimePicker is the bare picker surface behind
   TimeField. On its own, with no value, the `scroll` wheel parks on `12:00` as display only, and
   nothing is selected until the user picks.
@@ -461,6 +473,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
 - **Tabs activate differently depending on the host element.** `<button>` tabs use automatic
   activation (arrow keys select), anchor tabs use manual. Arrow Left/Right wrap, Home/End jump, only
   the active tab is in the tab order, and disabled tabs are skipped.
+- **A `tedi-button-group` that switches content needs `behavior="tabs"` and a panel you wire.**
+  Give each item an `id` and `controls="<panel id>"`, and the content a `role="tabpanel"` with that
+  `id` and `aria-labelledby` set to the selected item's `id`. Leave `enableMobileDropdown` off: the
+  dropdown hides the tabs the panel is named by.
 - **A dropdown of links belongs in `dropdownRole="list"`, not `menu`.** `menu` and `listbox` are
   composite widget roles, and the `menuitem` / `option` role replaces the role of the control it
   lands on, so a projected link stops being announced as a link. `list` adds no roles and no key

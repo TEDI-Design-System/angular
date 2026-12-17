@@ -25,6 +25,7 @@ component's `ɵɵComponentDeclaration` carries its real selector; see
 | RadioGroupComponent | `tedi-radio-group` | `string \| null` |
 | ToggleComponent | `tedi-toggle` | `boolean` |
 | DateFieldComponent | `tedi-date-field` | `Date \| Date[] \| DateRange \| null` |
+| DateTimeFieldComponent | `tedi-date-time-field` | `Date \| DateTimeRange \| null` (`{ from, to: Date \| null }`) |
 | FileUploadComponent | `tedi-file-upload` | `FileUploadFile[]` — also registers on `NG_VALIDATORS` |
 | DatePickerComponent | `tedi-date-picker` | `Date \| null` — **deprecated**, use `DateFieldComponent` |
 | TimeFieldComponent | `tedi-time-field` | `string \| null` (HH:mm) |
@@ -84,7 +85,7 @@ Controls that expose a `model()` input can be bound directly, no `FormControl` n
 <tedi-toggle [(checked)]="enabled" />
 ```
 
-Group controls (`tedi-checkbox-group`, `tedi-radio-group`) coordinate their children's selected state; they activate the full `ControlValueAccessor` behavior when bound to a form control, and expose a two-way model otherwise. Verify the exact model input name against the source.
+Group controls (`tedi-checkbox-group`, `tedi-radio-group`) coordinate their children's selected state; they activate the full `ControlValueAccessor` behavior when bound to a form control, and expose a two-way model otherwise. Verify the exact model input name against the source. To link a hint to the group, put its id in an `aria-describedby` on the group. It is read only once, when the group is created, so give it a static value: a `[attr.aria-describedby]` binding is overwritten.
 
 ## Validation States
 
@@ -190,6 +191,36 @@ Use `TimeFieldComponent` (`tedi-time-field`) for picking a time of day. Its valu
 Pick the picker style with `pickerVariant` (`"scroll" | "slots" | "dropdown" | "none"`), set the minute granularity with `minuteStep`, or supply explicit `timeSlots` (a `string[]` of `HH:mm` values) for the `"slots"` variant. Set `useNativePicker` to fall back to the OS `<input type="time">`. Sizing and validation styling come from the wrapping `tedi-form-field`, not from `tedi-time-field`. See the TimeField section in `references/components.md` for the full input list.
 
 `TimePickerComponent` (`tedi-time-picker`) is the standalone picker surface behind TimeField — most consumers should reach for `tedi-time-field` instead.
+
+## Date and Time Selection
+
+Use `DateTimeFieldComponent` (`tedi-date-time-field`) when one value carries both a date and a time
+— don't wire a DateField and a TimeField together by hand. It pairs the same typed input with a
+popover holding the calendar and a TimePicker, in `single` or `range` mode (a range carries a time
+on each end).
+
+```html
+<tedi-form-field>
+  <label tedi-label for="dt">Kuupäev ja kellaaeg</label>
+  <tedi-date-time-field inputId="dt" [formControl]="dateTimeControl" placeholder="pp.kk.aaaa tt:mm" />
+</tedi-form-field>
+```
+
+Only dates with a time reach the form control. A range emits `{ from, to: null }` once its start
+has a date and a time, and fills `to` once the end has both and doesn't fall before the start, so
+validate `to` yourself if the end is required (the input shows `start – ` until it is). A date without its time (a missing time reads
+`--:--`), or a time picked before a date the calendar disallows, is held in the picker and dropped
+if the picker closes first; there is no midnight default. An end time picked before the end date
+lands on the start day until an end date is picked. Typed or native input on a day the calendar
+disallows, or with a time that isn't one of the day's `availableTimes`, is ignored without an
+error: the control keeps its previous value. `[]` means the day has no times.
+
+```html
+<tedi-date-time-field inputId="dt-slots" [formControl]="dateTimeControl" layout="multi-step" [availableTimes]="slotsForDate" />
+```
+
+Like DateField it owns no label: compose it with `tedi-form-field` and `tedi-label`. Its `required`
+marks only the input; set `[required]` on the `tedi-label` too for the asterisk.
 
 ## Value and event conventions
 
