@@ -1,3 +1,187 @@
+# [11.0.0-rc.4](https://github.com/TEDI-Design-System/angular/compare/angular-11.0.0-rc.3...angular-11.0.0-rc.4) (2026-12-17)
+
+
+### Features
+
+* **community:** remove Tag, StatusBadge and Accordion [#1029](https://github.com/TEDI-Design-System/angular/issues/1029) ([#1033](https://github.com/TEDI-Design-System/angular/issues/1033)) ([8ffbf7b](https://github.com/TEDI-Design-System/angular/commit/8ffbf7bdbe19e9621413690f6ad06d3c1e2f7b26))
+
+
+### BREAKING CHANGES
+
+* **community:** community Tag, StatusBadge and Accordion (with
+AccordionIcon, AccordionItem, AccordionItemHeader, AccordionItemContent)
+are removed from @tedi-design-system/angular/community. Use the TEDI-Ready
+tedi-tag, tedi-status-badge and tedi-accordion instead.
+
+# [11.0.0-rc.3](https://github.com/TEDI-Design-System/angular/compare/angular-11.0.0-rc.2...angular-11.0.0-rc.3) (2026-12-17)
+
+
+### Features
+
+* **file-dropzone,file-upload:** align stories with Figma and close parity gaps with React [#957](https://github.com/TEDI-Design-System/angular/issues/957) ([#970](https://github.com/TEDI-Design-System/angular/issues/970)) ([d08fe4a](https://github.com/TEDI-Design-System/angular/commit/d08fe4ad2c417f02832c43b4e31ca3a038ce0d22))
+
+# [11.0.0-rc.2](https://github.com/TEDI-Design-System/angular/compare/angular-11.0.0-rc.1...angular-11.0.0-rc.2) (2026-12-17)
+
+
+### Features
+
+* **top-nav:** add new TEDI-Ready component [#233](https://github.com/TEDI-Design-System/angular/issues/233) ([#1022](https://github.com/TEDI-Design-System/angular/issues/1022)) ([108445c](https://github.com/TEDI-Design-System/angular/commit/108445caa7dc37c1b7a90cf4e691b1dc3f9dfe07))
+
+# [11.0.0-rc.1](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.17...angular-11.0.0-rc.1) (2026-12-17)
+
+
+### Features
+
+* **sheet:** use Sheet for mobile overlays [#828](https://github.com/TEDI-Design-System/angular/issues/828) ([#977](https://github.com/TEDI-Design-System/angular/issues/977)) ([001d54b](https://github.com/TEDI-Design-System/angular/commit/001d54be0255ac72b5a72a826e64e5539a72277b))
+* **side-nav:** restructure component api [#307](https://github.com/TEDI-Design-System/angular/issues/307) ([#564](https://github.com/TEDI-Design-System/angular/issues/564)) ([e0451ff](https://github.com/TEDI-Design-System/angular/commit/e0451ff4c8076f959a86205eb063961c103ded02))
+
+
+### BREAKING CHANGES
+
+* **side-nav:** The <tedi-sidenav-*> elements are removed. Wrap the items in
+<ul tedi-sidenav-list> and use <li tedi-sidenav-item>, <ul tedi-sidenav-dropdown>,
+<li tedi-sidenav-dropdown-item> and <li tedi-sidenav-group-title> instead.
+SideNavDropdownGroupComponent (tedi-sidenav-dropdown-group) is removed: nest
+<ul tedi-sidenav-dropdown-list> in <li tedi-sidenav-dropdown-item>.
+* **side-nav:** The `size` input of nav[tedi-sidenav] and the SideNavItemSize type are removed.
+Use `density`: `large` becomes `default`, `medium` stays `medium`, `small` becomes `compact`.
+`medium` and `small` used to set 14px text as well; add `textSize="small"` to keep it. The
+classes tedi-sidenav--large and tedi-sidenav--small are now tedi-sidenav--default and
+tedi-sidenav--compact.
+* **side-nav:** The `dividers` input is renamed to `divided`, and the class
+tedi-sidenav--dividers to tedi-sidenav--divided. SideNavToggleComponent.ariaLabel is replaced
+by `label`.
+* **side-nav:** The sidenav.toggle translation is the plain string "Menüü" instead of open and
+close texts, the collapse button uses the new sidenav.collapse key, and the Estonian
+sidenav.backToMainMenu text is "Peamenüüsse". Tooltip triggers have aria-describedby only while
+the tooltip is open.
+
+# [10.1.0-rc.17](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.16...angular-10.1.0-rc.17) (2026-12-17)
+
+
+### Features
+
+* **sheet:** add multi-sheet navigation [#926](https://github.com/TEDI-Design-System/angular/issues/926) ([#974](https://github.com/TEDI-Design-System/angular/issues/974)) ([fa2a3ac](https://github.com/TEDI-Design-System/angular/commit/fa2a3ac12e57cc9e948c490881877af1455c7b87))
+
+# [10.1.0-rc.16](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.15...angular-10.1.0-rc.16) (2026-12-16)
+
+
+### Features
+
+* **date-time-field:** new tedi-ready component [#507](https://github.com/TEDI-Design-System/angular/issues/507) ([#522](https://github.com/TEDI-Design-System/angular/issues/522)) ([59af44c](https://github.com/TEDI-Design-System/angular/commit/59af44c5a8be7302bb7699e62c8543ddc70933c5))
+
+# [10.1.0-rc.15](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.14...angular-10.1.0-rc.15) (2026-12-16)
+
+
+### Features
+
+* **table-card:** add table-card-stack for joined cards [#946](https://github.com/TEDI-Design-System/angular/issues/946) ([#980](https://github.com/TEDI-Design-System/angular/issues/980)) ([f5b8a91](https://github.com/TEDI-Design-System/angular/commit/f5b8a9154f2db487a6be29f78d6f5a9163141e93))
+
+# [10.1.0-rc.14](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.13...angular-10.1.0-rc.14) (2026-12-16)
+
+
+### Features
+
+* **accordion:** add backgroundColor input to accordion item header and content [#813](https://github.com/TEDI-Design-System/angular/issues/813) ([#952](https://github.com/TEDI-Design-System/angular/issues/952)) ([5a0d8ec](https://github.com/TEDI-Design-System/angular/commit/5a0d8ec70aacf12e649a9e2e328a84b8e5a8e4e8))
+
+# [10.1.0-rc.13](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.12...angular-10.1.0-rc.13) (2026-12-16)
+
+
+### Bug Fixes
+
+* **number-field:** describe stepper buttons by label and announce via own live region [#43](https://github.com/TEDI-Design-System/angular/issues/43) ([#1015](https://github.com/TEDI-Design-System/angular/issues/1015)) ([bbb2d04](https://github.com/TEDI-Design-System/angular/commit/bbb2d04df81ff1c8289f62160002d5163a2ef401))
+
+# [10.1.0-rc.12](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.11...angular-10.1.0-rc.12) (2026-12-15)
+
+
+### Features
+
+* **filter:** add maxHeight input [#954](https://github.com/TEDI-Design-System/angular/issues/954) ([#982](https://github.com/TEDI-Design-System/angular/issues/982)) ([d4dae59](https://github.com/TEDI-Design-System/angular/commit/d4dae5956f0d16762ed5f5dae41083e3270a65b3))
+
+# [10.1.0-rc.11](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.10...angular-10.1.0-rc.11) (2026-12-15)
+
+
+### Bug Fixes
+
+* **scroll-fade:** emit scrolledToTop and scrolledToBottom only when an edge is reached [#933](https://github.com/TEDI-Design-System/angular/issues/933) ([#978](https://github.com/TEDI-Design-System/angular/issues/978)) ([690e689](https://github.com/TEDI-Design-System/angular/commit/690e68952f3bc557124dfe761619d5d5befec76e))
+
+
+### Features
+
+* **collapse,footer:** support heading levels and place mobile footer toggles inside section headings [#941](https://github.com/TEDI-Design-System/angular/issues/941) ([#961](https://github.com/TEDI-Design-System/angular/issues/961)) ([9ef6578](https://github.com/TEDI-Design-System/angular/commit/9ef6578e9941c4a33f0a49868bb4491e33a27bcf))
+
+# [10.1.0-rc.10](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.9...angular-10.1.0-rc.10) (2026-12-15)
+
+
+### Features
+
+* **footer:** add tedi-footer-list and tedi-footer-list-item to expose link groups as lists [#940](https://github.com/TEDI-Design-System/angular/issues/940) ([#959](https://github.com/TEDI-Design-System/angular/issues/959)) ([4b59f00](https://github.com/TEDI-Design-System/angular/commit/4b59f0087a304c2ff91e75967fcf5cff25b9ce89))
+
+# [10.1.0-rc.9](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.8...angular-10.1.0-rc.9) (2026-12-15)
+
+
+### Features
+
+* **footer:** add responsive layout options, collapsible sections and configurable heading levels [#21](https://github.com/TEDI-Design-System/angular/issues/21) ([#841](https://github.com/TEDI-Design-System/angular/issues/841)) ([cb53c7a](https://github.com/TEDI-Design-System/angular/commit/cb53c7ae4377cf9ae56812d534eed93a1aa4ea9c))
+
+# [10.1.0-rc.8](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.7...angular-10.1.0-rc.8) (2026-12-15)
+
+
+### Bug Fixes
+
+* **feedback-text:** add print-grayscale mixin [#934](https://github.com/TEDI-Design-System/angular/issues/934) ([#983](https://github.com/TEDI-Design-System/angular/issues/983)) ([3283bff](https://github.com/TEDI-Design-System/angular/commit/3283bff74a796968d5c2d664ebf8b9adb729022a))
+* **sheet:** stay open when an external button is clicked again [#976](https://github.com/TEDI-Design-System/angular/issues/976) ([#979](https://github.com/TEDI-Design-System/angular/issues/979)) ([2e18235](https://github.com/TEDI-Design-System/angular/commit/2e18235daa5321ec444efd9b84c18a4ceee14a88))
+
+# [10.1.0-rc.7](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.6...angular-10.1.0-rc.7) (2026-12-15)
+
+
+### Bug Fixes
+
+* **tooltip:** stop marking router links in the trigger as buttons [#1001](https://github.com/TEDI-Design-System/angular/issues/1001) ([#1008](https://github.com/TEDI-Design-System/angular/issues/1008)) ([951cd7f](https://github.com/TEDI-Design-System/angular/commit/951cd7faf24db993632c0bd5d338536e1cd97177))
+
+# [10.1.0-rc.6](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.5...angular-10.1.0-rc.6) (2026-12-14)
+
+
+### Features
+
+* **form:** let form controls take external aria-describedby ids [#938](https://github.com/TEDI-Design-System/angular/issues/938) ([#984](https://github.com/TEDI-Design-System/angular/issues/984)) ([c23eb20](https://github.com/TEDI-Design-System/angular/commit/c23eb200c611b4df1908aa56f12d38f84adb6187))
+
+# [10.1.0-rc.5](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.4...angular-10.1.0-rc.5) (2026-12-14)
+
+
+### Features
+
+* **spinner:** support all figma sizes [#884](https://github.com/TEDI-Design-System/angular/issues/884) ([#989](https://github.com/TEDI-Design-System/angular/issues/989)) ([41439b1](https://github.com/TEDI-Design-System/angular/commit/41439b10d337666b248340205816f1ffcdecc5bd))
+
+# [10.1.0-rc.4](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.3...angular-10.1.0-rc.4) (2026-12-10)
+
+
+### Bug Fixes
+
+* **checkbox:** draw tick and dash with css mask instead of icon font [#992](https://github.com/TEDI-Design-System/angular/issues/992) ([#999](https://github.com/TEDI-Design-System/angular/issues/999)) ([f20d92f](https://github.com/TEDI-Design-System/angular/commit/f20d92f60e98473b2198634b5ea9f43e4b67930f))
+* **radio-group:** enter managed mode when [(value)] starts as null [#985](https://github.com/TEDI-Design-System/angular/issues/985) ([#987](https://github.com/TEDI-Design-System/angular/issues/987)) ([4fbdf57](https://github.com/TEDI-Design-System/angular/commit/4fbdf57fe19b912dcf477f4f37364eff21d0fa4c))
+
+# [10.1.0-rc.3](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.2...angular-10.1.0-rc.3) (2026-12-09)
+
+
+### Features
+
+* **card,icon,pagination,horizontal-stepper:** deprecate background for backgroundColor [#950](https://github.com/TEDI-Design-System/angular/issues/950) ([#951](https://github.com/TEDI-Design-System/angular/issues/951)) ([7e34da5](https://github.com/TEDI-Design-System/angular/commit/7e34da59d360af1f4a3400da20c89c2e8902d4a0))
+
+# [10.1.0-rc.2](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.1...angular-10.1.0-rc.2) (2026-12-09)
+
+
+### Features
+
+* **table-of-contents:** add scroll-spy helper for the active item [#963](https://github.com/TEDI-Design-System/angular/issues/963) ([#971](https://github.com/TEDI-Design-System/angular/issues/971)) ([9911a65](https://github.com/TEDI-Design-System/angular/commit/9911a6515fd0bba3a15661e59054174250c86dae))
+
+# [10.1.0-rc.1](https://github.com/TEDI-Design-System/angular/compare/angular-10.0.0...angular-10.1.0-rc.1) (2026-11-30)
+
+
+### Features
+
+* **collapse-button:** add expandDirection input [#932](https://github.com/TEDI-Design-System/angular/issues/932) ([d8f0fd9](https://github.com/TEDI-Design-System/angular/commit/d8f0fd9e74982924e4560cf4a805c1f420bbc550))
+
 # [10.0.0](https://github.com/TEDI-Design-System/angular/compare/angular-9.0.0...angular-10.0.0) (2026-11-26)
 
 

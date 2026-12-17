@@ -67,6 +67,24 @@ export default {
         defaultValue: { summary: "1" },
       },
     },
+    minTime: {
+      description: "Earliest selectable time; earlier times are disabled.",
+      control: { type: "text" },
+      table: {
+        category: "inputs",
+        type: { summary: "string | null" },
+        defaultValue: { summary: "null" },
+      },
+    },
+    maxTime: {
+      description: "Latest selectable time; later times are disabled.",
+      control: { type: "text" },
+      table: {
+        category: "inputs",
+        type: { summary: "string | null" },
+        defaultValue: { summary: "null" },
+      },
+    },
     timeSlots: {
       description:
         "Predefined HH:mm strings rendered by the slots and dropdown variants.",
@@ -136,6 +154,8 @@ export const Default: StoryObj = {
     columns: 3,
     showSlotIndicator: false,
     minuteStep: 1,
+    minTime: null,
+    maxTime: null,
     disabled: false,
     border: false,
     trapFocus: false,
@@ -151,6 +171,8 @@ export const Default: StoryObj = {
           [columns]="columns"
           [showSlotIndicator]="showSlotIndicator"
           [minuteStep]="minuteStep"
+          [minTime]="minTime"
+          [maxTime]="maxTime"
           [disabled]="disabled"
           [border]="border"
           [trapFocus]="trapFocus"
@@ -238,6 +260,39 @@ export const Slots: StoryObj = {
       },
     },
   },
+};
+
+/** Times outside `minTime` and `maxTime` can't be picked; the wheel moves back to the nearest allowed time. */
+export const TimeRange: StoryObj = {
+  render: () => ({
+    props: {
+      slots: ["09:30", "10:00", "11:30", "15:30", "18:30", "20:30"],
+    },
+    template: `
+      <tedi-row cols="1" [md]="{ cols: 2 }" [gapY]="3">
+        <tedi-col>
+          <p tedi-text modifiers="small bold">Slots from 11:00 to 18:30</p>
+          <tedi-time-picker
+            variant="slots"
+            [timeSlots]="slots"
+            [columns]="3"
+            minTime="11:00"
+            maxTime="18:30"
+            [border]="true"
+          />
+        </tedi-col>
+        <tedi-col>
+          <p tedi-text modifiers="small bold">Scroll wheel from 14:30</p>
+          <tedi-time-picker
+            value="15:00"
+            [minuteStep]="15"
+            minTime="14:30"
+            [border]="true"
+          />
+        </tedi-col>
+      </tedi-row>
+    `,
+  }),
 };
 
 export const Dropdown: StoryObj = {

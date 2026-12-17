@@ -1,5 +1,5 @@
 import {
-  AfterContentChecked,
+  AfterViewChecked,
   ChangeDetectionStrategy,
   Component,
   effect,
@@ -28,7 +28,7 @@ const FOCUSABLE_SELECTOR = "button, a[href], [tabindex]";
     "[class.tedi-tooltip-trigger--clickable]": "tooltip.openWith() === 'click'",
   },
 })
-export class TooltipTriggerComponent implements AfterContentChecked {
+export class TooltipTriggerComponent implements AfterViewChecked {
   /**
    * When `false`, the trigger is a pure positioning anchor: it skips making its
    * projected child focusable (no synthesized `tabindex`, focus ring or
@@ -43,6 +43,7 @@ export class TooltipTriggerComponent implements AfterContentChecked {
   private renderer = inject(Renderer2);
   readonly tooltip = inject(TooltipComponent);
   private interactiveElement = signal<HTMLElement | null>(null);
+  private fallbackRoleElement: HTMLElement | null = null;
 
   private isTouch = false;
 
@@ -51,7 +52,20 @@ export class TooltipTriggerComponent implements AfterContentChecked {
       const element = this.interactiveElement();
       if (!element) return;
 
-      element.setAttribute("aria-describedby", this.tooltip.descriptionId);
+      const id = this.tooltip.descriptionId;
+      const ids = (element.getAttribute("aria-describedby") ?? "")
+        .split(/\s+/)
+        .filter((token) => token && token !== id);
+
+      if (this.tooltip.isOpen()) {
+        ids.push(id);
+      }
+
+      if (ids.length) {
+        element.setAttribute("aria-describedby", ids.join(" "));
+      } else {
+        element.removeAttribute("aria-describedby");
+      }
     });
   }
 
@@ -141,7 +155,7 @@ export class TooltipTriggerComponent implements AfterContentChecked {
 
   @HostListener("keydown.enter", ["$event"])
   @HostListener("keydown.space", ["$event"])
-  onActivateKey(event: KeyboardEvent) {
+  onActivateKey(event: Event) {
     const element = this.interactiveElement();
 
     // Native buttons/anchors already synthesize a `click` from Enter/Space, so
@@ -159,7 +173,8 @@ export class TooltipTriggerComponent implements AfterContentChecked {
     }
   }
 
-  ngAfterContentChecked(): void {
+  // View hook: host bindings on projected children (RouterLink href) run after content hooks.
+  ngAfterViewChecked(): void {
     if (!this.interactive()) return;
 
     const element = this.host.nativeElement as HTMLElement;
@@ -197,6 +212,17 @@ export class TooltipTriggerComponent implements AfterContentChecked {
       this.renderer.addClass(interactive, "tedi-tooltip-trigger--focus");
       if (!interactive.getAttribute("role")) {
         this.renderer.setAttribute(interactive, "role", "button");
+        this.fallbackRoleElement = interactive;
+      }
+    } else {
+      // An anchor whose href arrived after an earlier check, e.g. a late [routerLink].
+      this.renderer.removeClass(interactive, "tedi-tooltip-trigger--focus");
+      if (this.fallbackRoleElement === interactive) {
+        // The consumer may have bound their own role since the fallback was added.
+        if (interactive.getAttribute("role") === "button") {
+          this.renderer.removeAttribute(interactive, "role");
+        }
+        this.fallbackRoleElement = null;
       }
     }
 

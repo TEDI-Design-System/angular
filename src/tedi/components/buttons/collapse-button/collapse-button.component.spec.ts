@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
 import { CollapseButtonComponent } from "./collapse-button.component";
+import { IconComponent } from "../../base/icon/icon.component";
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../tokens/translation.token";
 import { TediTranslationService } from "../../../services/translation/translation.service";
 
@@ -38,6 +40,48 @@ describe("CollapseButtonComponent", () => {
     expect(component.open()).toBe(false);
     expect(component.hideText()).toBe(false);
     expect(component.arrowType()).toBe("default");
+    expect(component.expandDirection()).toBe("down");
+  });
+
+  describe("expandDirection", () => {
+    const iconName = () =>
+      fixture.nativeElement
+        .querySelector(".tedi-collapse-button__icon")
+        .textContent.trim();
+
+    it("points the chevron down by default", () => {
+      expect(iconName()).toBe("expand_more");
+    });
+
+    it("points the chevron up when it expands upwards", () => {
+      fixture.componentRef.setInput("expandDirection", "up");
+      fixture.detectChanges();
+      expect(iconName()).toBe("expand_less");
+    });
+
+    it.each([
+      ["with text", {}],
+      ["icon only", { hideText: true }],
+      ["secondary icon only", { hideText: true, arrowType: "secondary" }],
+    ])("uses the direction %s", (_, inputs) => {
+      fixture.componentRef.setInput("expandDirection", "up");
+      Object.entries(inputs).forEach(([key, value]) =>
+        fixture.componentRef.setInput(key, value),
+      );
+      fixture.detectChanges();
+      expect(iconName()).toBe("expand_less");
+    });
+
+    it("keeps the icon and flips it with the open modifier", () => {
+      fixture.componentRef.setInput("expandDirection", "up");
+      fixture.componentRef.setInput("open", true);
+      fixture.detectChanges();
+      const button: HTMLButtonElement = fixture.nativeElement;
+      expect(button.classList.contains("tedi-collapse-button--open")).toBe(
+        true,
+      );
+      expect(iconName()).toBe("expand_less");
+    });
   });
 
   it("emits openChange with toggled value when clicked", () => {
@@ -108,6 +152,22 @@ describe("CollapseButtonComponent", () => {
     const button: HTMLButtonElement = fixture.nativeElement;
     expect(button.classList.contains("tedi-collapse-button--small")).toBe(true);
   });
+
+  it.each([
+    { size: "default", hideText: false, expected: 18 },
+    { size: "small", hideText: false, expected: 16 },
+    { size: "default", hideText: true, expected: 24 },
+  ] as const)(
+    "renders a $expected px chevron for size '$size' with hideText $hideText",
+    ({ size, hideText, expected }) => {
+      fixture.componentRef.setInput("size", size);
+      fixture.componentRef.setInput("hideText", hideText);
+      fixture.detectChanges();
+      const icon = fixture.debugElement.query(By.directive(IconComponent))
+        .componentInstance as IconComponent;
+      expect(icon.size()).toBe(expected);
+    },
+  );
 
   it("applies the --neutral modifier on the host when icon-only with arrowType 'default'", () => {
     fixture.componentRef.setInput("hideText", true);

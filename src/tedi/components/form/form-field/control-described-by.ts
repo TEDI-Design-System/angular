@@ -12,17 +12,24 @@ export interface ControlDescribedBy {
   set(ids: string[]): void;
 }
 
-export function controlDescribedBy(): ControlDescribedBy {
-  const own = inject(new HostAttributeToken("aria-describedby"), {
+/**
+ * Collects a control's `aria-describedby` ids: the ones set on its host
+ * element, those passed to `setDescribedBy`, and last the id of the control's
+ * own feedback text when `feedbackId` returns one.
+ */
+export function controlDescribedBy(
+  feedbackId?: () => string | null,
+): ControlDescribedBy {
+  const hostAttribute = inject(new HostAttributeToken("aria-describedby"), {
     optional: true,
   });
-  const ownIds = own?.split(/\s+/).filter(Boolean) ?? [];
+  const hostIds = hostAttribute?.split(/\s+/) ?? [];
   const pushed = signal<string[]>([]);
 
   return {
     attribute: computed(() => {
-      const ids = [...new Set([...ownIds, ...pushed()])];
-      return ids.length ? ids.join(" ") : null;
+      const ids = [...hostIds, ...pushed(), feedbackId?.()].filter(Boolean);
+      return ids.length ? [...new Set(ids)].join(" ") : null;
     }),
     set: (ids) => pushed.set(ids),
   };

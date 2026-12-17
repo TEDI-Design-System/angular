@@ -176,8 +176,19 @@ export class TimeFieldComponent
   readonly columns = input<number>(3);
   /** Show the radio indicator dot on each card in the `slots` variant. */
   readonly showSlotIndicator = input<boolean>(false);
-  /** Minute step for the `scroll` variant — e.g. `5` renders `00, 05, 10…`. */
+  /** Minute step for the `scroll` variant (e.g. `5` renders `00, 05, 10…`) and the native input's `step`. */
   readonly minuteStep = input<number>(1);
+  /** Earliest selectable time (`HH:mm`), applied to the picker and the native input's `min`; an earlier typed time is reverted on blur. */
+  readonly minTime = input<string | null>(null);
+  /** Latest selectable time (`HH:mm`), applied to the picker and the native input's `max`; a later typed time is reverted on blur. */
+  readonly maxTime = input<string | null>(null);
+  // Normalized once, so `9:00` reaches the picker and the native input as `09:00`.
+  protected readonly resolvedMinTime = computed(
+    () => normalizeTime(this.minTime() ?? "") || null,
+  );
+  protected readonly resolvedMaxTime = computed(
+    () => normalizeTime(this.maxTime() ?? "") || null,
+  );
   /** Open the picker in a modal: `true` always, `false` never, breakpoint name → modal below that breakpoint. */
   readonly modal = input<TimeFieldModal>("md");
   /** Make the mobile modal fullscreen: `true` always, `false` never, breakpoint name → fullscreen below that breakpoint. Only applies when the picker actually opens as a modal. */
@@ -252,6 +263,15 @@ export class TimeFieldComponent
   readonly customPickerVariant = computed(
     () => this.pickerVariant() as TimePickerVariant,
   );
+  // Native `step` counts from midnight, so a step that doesn't divide the hour would offer other minutes than the wheel.
+  readonly nativeStep = computed(() =>
+    this.useNativePickerResolved() &&
+    this.minuteStep() > 1 &&
+    60 % this.minuteStep() === 0
+      ? this.minuteStep() * 60
+      : null,
+  );
+
   readonly inputType = computed(() =>
     this.useNativePickerResolved() ? "time" : "text",
   );
@@ -327,6 +347,7 @@ export class TimeFieldComponent
 
     if (this.useNativePickerResolved()) {
       const next = value === "" ? null : value;
+      if (next !== null && !this.inBounds(next)) return;
       if (next !== this.value()) {
         this.value.set(next);
         this.onChange(next);
@@ -348,7 +369,7 @@ export class TimeFieldComponent
       return;
     }
 
-    if (normalized !== null) {
+    if (normalized !== null && this.inBounds(normalized)) {
       if (normalized !== this.value()) {
         this.value.set(normalized);
         this.onChange(normalized);
@@ -357,6 +378,14 @@ export class TimeFieldComponent
     } else {
       this.inputValue.set(this.value() ?? "");
     }
+  }
+
+  // The native input's `min`/`max` don't stop typing, so a time outside them is
+  // kept out of the value and reverted on blur.
+  private inBounds(time: string): boolean {
+    const min = this.resolvedMinTime();
+    const max = this.resolvedMaxTime();
+    return (!min || time >= min) && (!max || time <= max);
   }
 
   clearInput() {
@@ -454,6 +483,8 @@ export class TimeFieldComponent
       columns: this.columns(),
       showSlotIndicator: this.showSlotIndicator(),
       minuteStep: this.minuteStep(),
+      minTime: this.resolvedMinTime(),
+      maxTime: this.resolvedMaxTime(),
     };
 
     const ref = this.modalService.open<string | null, TimePickerModalData>(

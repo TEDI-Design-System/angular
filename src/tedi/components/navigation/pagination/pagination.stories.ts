@@ -17,7 +17,7 @@ import {
  * Navigation between paginated sets of content. Renders a row of page buttons
  * with optional results label and page-size selector.
  *
- * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.45.70?node-id=8478-72385&m=dev" target="_BLANK">Figma ↗</a><br/>
+ * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.115.107?node-id=8275-69709&m=dev" target="_BLANK">Figma ↗</a><br/>
  * <a href="https://www.tedi.ee/1ee8444b7/p/35aad8-pagination" target="_BLANK">Zeroheight ↗</a>
  */
 const meta = {
@@ -35,7 +35,7 @@ const meta = {
     chromatic: { disableSnapshot: true },
     design: {
       type: "figma",
-      url: "https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.45.70?node-id=8478-72385&m=dev",
+      url: "https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.115.107?node-id=8275-69709&m=dev",
     },
   },
   args: {
@@ -106,7 +106,7 @@ const meta = {
         type: { summary: "Partial<PaginationLabels>" },
       },
     },
-    background: {
+    backgroundColor: {
       description:
         "Background variant. `transparent` removes the surface fill and top border.",
       control: { type: "radio" },
@@ -118,6 +118,14 @@ const meta = {
           detail: "white \ntransparent",
         },
         defaultValue: { summary: "white" },
+      },
+    },
+    background: {
+      description: "**Deprecated.** Use `backgroundColor` instead.",
+      control: false,
+      table: {
+        category: "inputs",
+        type: { summary: "'white' | 'transparent'" },
       },
     },
     align: {
@@ -214,7 +222,7 @@ const meta = {
     },
     showModalTitle: {
       description:
-        "Show a heading inside the mobile page-jump / page-size picker modals.",
+        "Show a heading inside the mobile page-jump / page-size picker sheets.",
       control: "boolean",
       table: {
         category: "inputs",
@@ -364,7 +372,7 @@ export const HugePageCount: Story = {
     docs: {
       description: {
         story:
-          "Stress-test with a very large page count (5000 pages). The pager still renders a compact range with ellipses on both sides, and the mobile page-jump modal stays usable.",
+          "Stress-test with a very large page count (5000 pages). The pager still renders a compact range with ellipses on both sides, and the mobile page-jump sheet stays usable.",
       },
     },
   },
@@ -385,7 +393,7 @@ export const Transparent: Story = {
     totalItems: 97,
     pageSize: 10,
     pageSizeOptions: [10, 25, 50, 100],
-    background: "transparent",
+    backgroundColor: "transparent",
   },
   render: (args) => ({
     props: args,

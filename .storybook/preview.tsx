@@ -3,9 +3,14 @@ import "./fixed-date";
 // Importing its manifest here puts core in the preview's graph, so a core bump
 // forces a full Chromatic build instead of copying every baseline.
 import "@tedi-design-system/core/package.json";
+import { DestroyRef, inject, provideAppInitializer } from "@angular/core";
 import { applicationConfig, Preview, StoryContext } from "@storybook/angular";
 import { provideRouter, withDisabledInitialNavigation } from "@angular/router";
-import { Theme } from "../src/tedi/services/theme/theme.service";
+import {
+  Theme,
+  THEME_COOKIE_NAME,
+  ThemeService,
+} from "../src/tedi/services/theme/theme.service";
 import {
   Controls,
   Description,
@@ -35,8 +40,46 @@ export const globalTypes = {
   },
 };
 
+// `ThemeService` of every story on the page. A story that uses the service (the header logo does)
+// would otherwise set the page theme back to the service's own value, over the toolbar's.
+const themeServices = new Set<ThemeService>();
+
+const provideToolbarTheme = () =>
+  provideAppInitializer(() => {
+    const service = inject(ThemeService);
+
+    themeServices.add(service);
+    inject(DestroyRef).onDestroy(() => themeServices.delete(service));
+  });
+
+const THEME_PREFIX = "tedi-theme--";
+
+// A story shown in a frame inside another story page (docs `inline: false`, a framed story) has no
+// toolbar of its own, so it follows the theme of the page around it.
+const outerThemeRoot = ((): HTMLElement | null => {
+  try {
+    const outer = window.parent === window ? null : window.parent.document;
+
+    return outer?.getElementById("storybook-root")
+      ? outer.documentElement
+      : null;
+  } catch {
+    return null;
+  }
+})();
+
+const readTheme = (root: HTMLElement): Theme | undefined =>
+  Array.from(root.classList)
+    .find((cls) => cls.startsWith(THEME_PREFIX))
+    ?.slice(THEME_PREFIX.length);
+
+let followsOuterTheme = false;
+
 const themeDecorator = (storyFn: any, context: StoryContext) => {
-  const theme = (context.globals["theme"] as Theme) ?? "default";
+  const theme =
+    (outerThemeRoot && readTheme(outerThemeRoot)) ??
+    (context.globals["theme"] as Theme) ??
+    "default";
 
   const applyTheme = (newTheme: Theme) => {
     const html = document.documentElement;
@@ -52,7 +95,24 @@ const themeDecorator = (storyFn: any, context: StoryContext) => {
     }
   };
 
-  applyTheme(theme);
+  const setTheme = (next: Theme) => {
+    applyTheme(next);
+    // A service created after this starts from the cookie; the ones already running are set here.
+    document.cookie = `${THEME_COOKIE_NAME}=${encodeURIComponent(next)}; path=/`;
+    themeServices.forEach((service) => service.theme.set(next));
+  };
+
+  setTheme(theme);
+
+  if (outerThemeRoot && !followsOuterTheme) {
+    const outer = outerThemeRoot;
+
+    followsOuterTheme = true;
+    new MutationObserver(() => setTheme(readTheme(outer) ?? "default")).observe(
+      outer,
+      { attributes: true, attributeFilter: ["class"] },
+    );
+  }
 
   const story = storyFn();
   return story;
@@ -70,6 +130,7 @@ const preview: Preview = {
         { provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" },
         { provide: TEDI_THEME_DEFAULT_TOKEN, useValue: THEME_FALLBACK_VALUE },
         provideStorybookLocale(),
+        provideToolbarTheme(),
         // Replaces storybook-addon-angular-router (Storybook 8 only):
         // provides Router/ActivatedRoute for stories using routerLink.
         // Initial navigation must stay disabled — the router cannot match
