@@ -76,6 +76,7 @@
               type="button"
               variant="neutral"
               class="tedi-file-upload__clear"
+              [attr.aria-label]="clearLabel()"
               (click)="clearFiles()"
             >
               <tedi-icon name="close" [size]="18" color="inherit" />
@@ -88,7 +89,7 @@
               size="small"
               class="tedi-file-upload__clear"
               [iconSize]="18"
-              [ariaLabel]="removeLabel()"
+              [ariaLabel]="clearLabel()"
               (click)="clearFiles()"
             ></button>
           }

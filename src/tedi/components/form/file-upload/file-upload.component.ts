@@ -363,6 +363,9 @@ export class FileUploadComponent
 
   protected readonly addLabel = this.translations.track("file-upload.add");
   protected readonly removeLabel = this.translations.track("remove");
+  private readonly removeAllLabel = this.translations.track(
+    "file-upload.remove-all",
+  );
   protected readonly failedLabel =
     this.translations.track("file-upload.failed");
 
@@ -372,6 +375,11 @@ export class FileUploadComponent
    */
   protected readonly showTags = computed(
     () => this.multiple() || this.files().length > 1,
+  );
+
+  // Each tag has a remove button of its own, so the clear button says it takes all.
+  protected readonly clearLabel = computed(() =>
+    this.showTags() ? this.removeAllLabel() : this.removeLabel(),
   );
 
   protected readonly isEditable = computed(

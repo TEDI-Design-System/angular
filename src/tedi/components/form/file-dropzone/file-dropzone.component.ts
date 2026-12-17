@@ -565,7 +565,7 @@ export class FileDropzoneComponent
   // visibly broken files, which `keepRejectedFiles` leaves in the value.
   validate(control: AbstractControl): ValidationErrors | null {
     const rejected = ((control.value ?? []) as FileDropzoneFile[]).filter(
-      (file) => file.isValid === false,
+      isRejectedFile,
     );
 
     return rejected.length ? { rejectedFiles: rejected } : null;

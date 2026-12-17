@@ -356,6 +356,14 @@ export const translationsMap = {
     en: "All files removed",
     ru: "Все файлы удалены",
   },
+  "file-upload.remove-all": {
+    description:
+      "Accessible name of the clear button, which sits next to each file's own remove button",
+    components: ["FileUpload"],
+    et: "Eemalda kõik failid",
+    en: "Remove all files",
+    ru: "Удалить все файлы",
+  },
   "file-dropzone.required": {
     description:
       "Appended to the dropzone's accessible name when the field is required",

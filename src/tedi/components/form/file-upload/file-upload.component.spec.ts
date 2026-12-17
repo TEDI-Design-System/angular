@@ -1122,7 +1122,7 @@ describe("FileUploadComponent", () => {
       const clear = clearButton(fixture)!;
       // `tedi-closing-button` renders its label as `title` unless `showTitle`
       // is off, and the title names the button.
-      expect(clear.getAttribute("title")).toBe("remove");
+      expect(clear.getAttribute("title")).toBe("file-upload.remove-all");
 
       clear.click();
       await fixture.whenStable();
@@ -1162,7 +1162,27 @@ describe("FileUploadComponent", () => {
 
       expect(clear.classList).toContain("tedi-button");
       expect(clear.textContent).toContain("remove");
+      expect(clear.getAttribute("aria-label")).toBe("remove");
       expect(addButton(fixture).classList).toContain("tedi-button--default");
+    });
+
+    it("names the clear button apart from the tags' remove buttons", () => {
+      fixture.componentRef.setInput("multiple", true);
+      fixture.componentRef.setInput("files", [{ id: "1", name: "a.pdf" }]);
+      isBelowMd.set(true);
+      fixture.detectChanges();
+
+      const clear = clearButton(fixture)!;
+
+      expect(clear.textContent).toContain("remove");
+      expect(clear.getAttribute("aria-label")).toBe("file-upload.remove-all");
+
+      isBelowMd.set(false);
+      fixture.detectChanges();
+
+      expect(clearButton(fixture)!.getAttribute("title")).toBe(
+        "file-upload.remove-all",
+      );
     });
 
     it("does not remove while disabled", () => {

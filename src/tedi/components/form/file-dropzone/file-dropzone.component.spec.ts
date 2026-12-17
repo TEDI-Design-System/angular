@@ -2338,6 +2338,18 @@ describe("FileDropzoneComponent with reactive forms", () => {
     ]);
   });
 
+  it("fails the control on a file that only carries an error", () => {
+    host.control.setValue([
+      { id: "1", name: "ok.pdf" },
+      { id: "2", name: "bad.pdf", error: "Serveri viga" },
+    ]);
+    fixture.detectChanges();
+
+    expect(host.control.errors?.["rejectedFiles"]).toEqual([
+      expect.objectContaining({ name: "bad.pdf" }),
+    ]);
+  });
+
   it("passes once no rejected file is left", () => {
     host.control.setValue([{ id: "1", name: "ok.pdf" }]);
     fixture.detectChanges();

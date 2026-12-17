@@ -60,15 +60,15 @@ const uploadChange = (
   before: UploadState | undefined,
   now: UploadState,
 ): "failed" | "uploaded" | undefined => {
-  if (!before) return undefined;
-  if (!before.invalid && now.invalid) return "failed";
-  if (before.loading && !now.loading && !now.invalid) return "uploaded";
+  if (!before || now.loading) return undefined;
+  if (now.invalid && (before.loading || !before.invalid)) return "failed";
+  if (!now.invalid && before.loading) return "uploaded";
 
   return undefined;
 };
 
 /**
- * One message for the listed files that finished uploading or turned invalid
+ * One message for the listed files that finished loading or turned invalid
  * since `seen` was recorded, failures first. Updates `seen`. New files are
  * skipped: their selection announced them.
  */

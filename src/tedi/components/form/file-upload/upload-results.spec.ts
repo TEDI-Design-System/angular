@@ -72,18 +72,50 @@ describe("uploadResultsMessage", () => {
     ).toBe("file-upload.upload-failed:'b.pdf'. file-upload.uploaded:'a.pdf':1");
   });
 
-  it("stays silent while a file is still loading, or was invalid all along", () => {
+  it("stays silent while a file is still loading, or stays invalid without loading", () => {
     after([
       { id: "1", name: "a.pdf", isLoading: true },
-      { id: "2", name: "b.pdf", isValid: false, isLoading: true },
+      { id: "2", name: "b.pdf", isValid: false },
     ]);
 
     expect(
       after([
         { id: "1", name: "a.pdf", isLoading: true },
-        { id: "2", name: "b.pdf", isValid: false },
+        { id: "2", name: "b.pdf", isValid: false, error: "Viirus tuvastatud" },
       ]),
     ).toBeUndefined();
+  });
+
+  it("reports a retry that fails again, though the file was invalid already", () => {
+    after([{ id: "1", name: "a.pdf", isValid: false }]);
+
+    expect(
+      after([{ id: "1", name: "a.pdf", isValid: false, isLoading: true }]),
+    ).toBeUndefined();
+    expect(
+      after([
+        { id: "1", name: "a.pdf", isValid: false, error: "Serveri viga" },
+      ]),
+    ).toBe("file-upload.upload-failed:'a.pdf'. Serveri viga");
+  });
+
+  it("reports a file that turns invalid while loading once, when loading ends", () => {
+    after([{ id: "1", name: "a.pdf", isLoading: true }]);
+
+    expect(
+      after([{ id: "1", name: "a.pdf", isValid: false, isLoading: true }]),
+    ).toBeUndefined();
+    expect(after([{ id: "1", name: "a.pdf", isValid: false }])).toBe(
+      "file-upload.upload-failed:'a.pdf'",
+    );
+  });
+
+  it("reports a retry that succeeds", () => {
+    after([{ id: "1", name: "a.pdf", isValid: false, isLoading: true }]);
+
+    expect(after([{ id: "1", name: "a.pdf", isValid: true }])).toBe(
+      "file-upload.uploaded:'a.pdf':1",
+    );
   });
 
   it("counts a file that carries an error as failed, not as uploaded", () => {
