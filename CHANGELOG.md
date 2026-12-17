@@ -1,3 +1,32 @@
+# [11.0.0-rc.1](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.17...angular-11.0.0-rc.1) (2026-12-17)
+
+
+### Features
+
+* **sheet:** use Sheet for mobile overlays [#828](https://github.com/TEDI-Design-System/angular/issues/828) ([#977](https://github.com/TEDI-Design-System/angular/issues/977)) ([001d54b](https://github.com/TEDI-Design-System/angular/commit/001d54be0255ac72b5a72a826e64e5539a72277b))
+* **side-nav:** restructure component api [#307](https://github.com/TEDI-Design-System/angular/issues/307) ([#564](https://github.com/TEDI-Design-System/angular/issues/564)) ([e0451ff](https://github.com/TEDI-Design-System/angular/commit/e0451ff4c8076f959a86205eb063961c103ded02))
+
+
+### BREAKING CHANGES
+
+* **side-nav:** The <tedi-sidenav-*> elements are removed. Wrap the items in
+<ul tedi-sidenav-list> and use <li tedi-sidenav-item>, <ul tedi-sidenav-dropdown>,
+<li tedi-sidenav-dropdown-item> and <li tedi-sidenav-group-title> instead.
+SideNavDropdownGroupComponent (tedi-sidenav-dropdown-group) is removed: nest
+<ul tedi-sidenav-dropdown-list> in <li tedi-sidenav-dropdown-item>.
+* **side-nav:** The `size` input of nav[tedi-sidenav] and the SideNavItemSize type are removed.
+Use `density`: `large` becomes `default`, `medium` stays `medium`, `small` becomes `compact`.
+`medium` and `small` used to set 14px text as well; add `textSize="small"` to keep it. The
+classes tedi-sidenav--large and tedi-sidenav--small are now tedi-sidenav--default and
+tedi-sidenav--compact.
+* **side-nav:** The `dividers` input is renamed to `divided`, and the class
+tedi-sidenav--dividers to tedi-sidenav--divided. SideNavToggleComponent.ariaLabel is replaced
+by `label`.
+* **side-nav:** The sidenav.toggle translation is the plain string "Menüü" instead of open and
+close texts, the collapse button uses the new sidenav.collapse key, and the Estonian
+sidenav.backToMainMenu text is "Peamenüüsse". Tooltip triggers have aria-describedby only while
+the tooltip is open.
+
 # [10.1.0-rc.17](https://github.com/TEDI-Design-System/angular/compare/angular-10.1.0-rc.16...angular-10.1.0-rc.17) (2026-12-17)
 
 
