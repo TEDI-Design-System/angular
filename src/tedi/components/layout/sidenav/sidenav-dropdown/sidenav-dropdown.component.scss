@@ -10,5 +10,9 @@
     position: relative;
     z-index: 1;
     visibility: visible;
+
+    &:has(.tedi-sidenav-dropdown-parent__panel--open) {
+      z-index: 2;
+    }
   }
 }

@@ -1,7 +1,8 @@
 import {
-  afterNextRender,
   AfterContentInit,
+  afterNextRender,
   AfterViewInit,
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -17,6 +18,7 @@ import {
   Renderer2,
   signal,
   untracked,
+  viewChild,
   ViewEncapsulation,
 } from "@angular/core";
 import { IconComponent } from "../../../base/icon/icon.component";
@@ -42,6 +44,12 @@ const includesWord = (text: string, word: string) => {
       text,
     )
   );
+};
+
+/** What an item needs from the dropdown items under it. */
+type RegisteredDropdownItem = {
+  selected: () => boolean;
+  openSelectedLevel?: () => void;
 };
 
 @Component({
@@ -72,7 +80,7 @@ export class SideNavItemComponent
    * Is navigation item selected
    * @default false
    */
-  selected = input<boolean>(false);
+  selected = input(false, { transform: booleanAttribute });
   /**
    * Name of the item icon
    */
@@ -104,6 +112,7 @@ export class SideNavItemComponent
   private readonly dropdownRef = contentChild(
     forwardRef(() => SideNavDropdownComponent),
   );
+  private readonly tooltip = viewChild(TooltipComponent);
 
   get dropdown(): SideNavDropdownComponent | undefined {
     return this.dropdownRef();
@@ -119,15 +128,26 @@ export class SideNavItemComponent
   protected readonly panelId = `tedi-sidenav-item-panel-${nextId++}`;
   private textObserver?: MutationObserver;
 
-  private readonly dropdownItems = signal<{ selected: () => boolean }[]>([]);
+  private readonly dropdownItems = signal<RegisteredDropdownItem[]>([]);
   private readonly hasSelected = computed(
     () =>
       this.selected() || this.dropdownItems().some((item) => item.selected()),
   );
   private contentReady = false;
   private wasSelected = false;
+  private seededDropdown?: SideNavDropdownComponent;
 
   constructor() {
+    effect(() => {
+      const dropdown = this.dropdownRef();
+
+      untracked(() => {
+        if (this.contentReady && dropdown !== this.seededDropdown) {
+          this.seedOpen();
+        }
+      });
+    });
+
     effect(() => {
       const selected = this.hasSelected();
 
@@ -157,13 +177,21 @@ export class SideNavItemComponent
     }
   }
 
+  /** @internal Opens the levels down to the current page in the mobile drawer. */
+  openSelectedLevel() {
+    if (this.dropdown && this.dropdownItems().some((item) => item.selected())) {
+      this.dropdown.open.set(true);
+      this.dropdownItems().forEach((item) => item.openSelectedLevel?.());
+    }
+  }
+
   /** @internal */
-  registerDropdownItem(item: { selected: () => boolean }) {
+  registerDropdownItem(item: RegisteredDropdownItem) {
     this.dropdownItems.update((items) => [...items, item]);
   }
 
   /** @internal */
-  unregisterDropdownItem(item: { selected: () => boolean }) {
+  unregisterDropdownItem(item: RegisteredDropdownItem) {
     this.dropdownItems.update((items) => items.filter((i) => i !== item));
   }
 
@@ -186,17 +214,20 @@ export class SideNavItemComponent
   ngAfterContentInit(): void {
     // Seed the initial expanded state before the first render so the dropdown
     // paints open without changing a just-checked binding.
-    if (this.defaultOpen() ?? this.hasSelected()) {
-      this.openInline();
-    }
-
+    this.seedOpen();
     this.contentReady = true;
     this.wasSelected = this.hasSelected();
   }
 
-  ngAfterViewInit(): void {
-    const dropdown = this.dropdown;
+  private seedOpen() {
+    this.seededDropdown = this.dropdown;
 
+    if (this.defaultOpen() ?? this.hasSelected()) {
+      this.openInline();
+    }
+  }
+
+  ngAfterViewInit(): void {
     if (this.host.nativeElement) {
       const hostEl = this.host.nativeElement as Element;
       const titleElement = hostEl.querySelector(".tedi-sidenav-item__text");
@@ -223,13 +254,11 @@ export class SideNavItemComponent
       }
     }
 
-    if (!dropdown) {
-      return;
-    }
-
     this.eventListeners.push(
       this.renderer.listen("document", "click", (event: MouseEvent) => {
-        if (this.sidenavService.isCollapsed()) {
+        const dropdown = this.dropdown;
+
+        if (dropdown && this.sidenavService.isCollapsed()) {
           const target = event.target as HTMLElement;
 
           if (this.sidenavService.keepsSecondaryOpenOnClick(target)) {
@@ -248,10 +277,12 @@ export class SideNavItemComponent
 
     this.eventListeners.push(
       this.renderer.listen("document", "keydown", (event: KeyboardEvent) => {
+        const dropdown = this.dropdown;
+
         if (
           event.key === "Escape" &&
           this.sidenavService.isCollapsed() &&
-          dropdown.open()
+          dropdown?.open()
         ) {
           dropdown.open.set(false);
           setTimeout(() => this.focusTrigger(), 0);
@@ -298,6 +329,17 @@ export class SideNavItemComponent
       ?.focus();
   }
 
+  /** Following a link in the secondary sidenav closes it, as the page it covers changes. */
+  protected handlePanelClick(event: MouseEvent): void {
+    if (
+      this.isCollapsedSecondary() &&
+      this.dropdown?.open() &&
+      (event.target as Element).closest("a")
+    ) {
+      this.sidenavService.closeSecondary();
+    }
+  }
+
   toggleDropdown() {
     if (!this.dropdown) {
       return;
@@ -305,6 +347,10 @@ export class SideNavItemComponent
 
     const wasOpen = this.dropdown.open();
     const dropdown = this.dropdown;
+
+    if (!wasOpen) {
+      this.tooltip()?.hideTooltip();
+    }
 
     this.dropdown.open.update((prev) => !prev);
 

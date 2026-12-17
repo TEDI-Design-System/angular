@@ -20,6 +20,8 @@ describe("TimePickerModalComponent", () => {
     columns: 3,
     showSlotIndicator: false,
     minuteStep: 1,
+    minTime: null,
+    maxTime: null,
   };
 
   const setup = (data: Partial<TimePickerModalData> = {}) => {

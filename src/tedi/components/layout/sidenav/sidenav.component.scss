@@ -16,19 +16,19 @@
   --_sidenav-icons-only-width: 4rem;
   --_sidenav-transition-duration: 300ms;
 
-  // TODO(core#189): --general-effect-colors-focus-inset-outer-shadow and -inner-shadow, and
-  // --navigation-vertical-item-primary-border-focus, once core has them.
-  // The ring is drawn inside the item: items fill the width of the nav and of the secondary
-  // sidenav, which clip anything drawn outside them.
-  --_sidenav-focus-ring-inset:
-    inset 0 0 0 2px var(--general-effect-colors-focus-outset-outer-shadow),
-    inset 0 0 0 4px var(--general-effect-colors-focus-outset-inner-shadow);
-
-  // A single line, for the link and the arrow button of a parent with its own page.
-  --_sidenav-focus-ring-link: inset 0 0 0 var(--tedi-borders-02)
-    var(--navigation-vertical-item-text-focus);
-  --_sidenav-focus-ring-link-secondary: inset 0 0 0 var(--tedi-borders-02)
+  // TODO(core#189): use the focus-inset tokens once core has them.
+  // Drawn inside the item, as the nav clips anything outside it. The inner band is an outline:
+  // as a second shadow layer it shows through at rounded corners.
+  --_sidenav-focus-ring-inset: inset 0 0 0 var(--tedi-borders-02)
     var(--general-effect-colors-focus-outset-outer-shadow);
+  --_sidenav-focus-ring-band: var(--tedi-borders-02) solid
+    var(--general-effect-colors-focus-outset-inner-shadow);
+
+  // TODO(core#189): --navigation-group-title-padding-top, -padding-bottom and
+  // -padding-y-collapsed, once core has them.
+  --_sidenav-group-title-padding-top: var(--layout-grid-gutters-16);
+  --_sidenav-group-title-padding-bottom: var(--layout-grid-gutters-02);
+  --_sidenav-group-title-padding-y-collapsed: var(--layout-grid-gutters-02);
 
   @media (prefers-reduced-motion: reduce) {
     --_sidenav-transition-duration: 0ms;
@@ -116,9 +116,9 @@
     .tedi-sidenav-list
     > .tedi-sidenav-group-title
     .tedi-sidenav-group-title__text {
-    padding: var(--layout-grid-gutters-16)
+    padding: var(--_sidenav-group-title-padding-top)
       var(--navigation-vertical-item-padding-right)
-      var(--layout-grid-gutters-02)
+      var(--_sidenav-group-title-padding-bottom)
       var(--navigation-vertical-item-padding-left-level-1);
   }
 
@@ -198,8 +198,9 @@
     --_sidenav-item-caret-size: var(--navigation-vertical-item-icon);
     --_sidenav-item-link-padding-y: var(--layout-grid-gutters-08);
     --_sidenav-item-link-padding-right: var(--layout-grid-gutters-12);
-    --_sidenav-item-split-padding-right: var(--layout-grid-gutters-12);
-    --_sidenav-item-caret-button-size: 2rem;
+
+    // TODO(core#189): --navigation-vertical-arrow-button-width (and -width-sm below) once core has it.
+    --_sidenav-item-caret-button-size: 2.5rem;
   }
 
   &--medium {
@@ -222,10 +223,7 @@
     --_sidenav-item-caret-size: var(--navigation-vertical-item-icon);
     --_sidenav-item-link-padding-y: var(--layout-grid-gutters-04);
     --_sidenav-item-link-padding-right: var(--layout-grid-gutters-08);
-    --_sidenav-item-split-padding-right: var(
-      --navigation-vertical-item-padding-right
-    );
-    --_sidenav-item-caret-button-size: 1.5rem;
+    --_sidenav-item-caret-button-size: 2rem;
   }
 
   &--compact {
@@ -248,10 +246,7 @@
     --_sidenav-item-caret-size: var(--navigation-vertical-item-icon-sm);
     --_sidenav-item-link-padding-y: var(--layout-grid-gutters-04);
     --_sidenav-item-link-padding-right: var(--layout-grid-gutters-08);
-    --_sidenav-item-split-padding-right: var(
-      --navigation-vertical-item-padding-right
-    );
-    --_sidenav-item-caret-button-size: 1.5rem;
+    --_sidenav-item-caret-button-size: 2rem;
   }
 
   // The small arrow sits in the centre of a box of the default arrow's size.
@@ -307,6 +302,8 @@
     overflow-y: auto;
 
     .tedi-sidenav-item {
+      // The mobile menu swaps levels at once: no collapse animation on the way back.
+      .tedi-sidenav-dropdown-wrapper,
       .tedi-sidenav-dropdown {
         transition: none;
       }
@@ -368,9 +365,8 @@
       }
 
       &:focus-visible {
-        // Transparent, so it only shows in forced-colors mode, which drops the shadow.
-        outline: var(--tedi-borders-02) solid transparent;
-        outline-offset: calc(-1 * var(--tedi-borders-02));
+        outline: var(--_sidenav-focus-ring-band);
+        outline-offset: calc(-2 * var(--tedi-borders-02));
         box-shadow: var(--_sidenav-focus-ring-inset);
       }
     }
@@ -525,7 +521,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: var(--layout-grid-gutters-02)
+      padding: var(--_sidenav-group-title-padding-y-collapsed)
         var(--navigation-vertical-item-padding-x-sm);
 
       .tedi-sidenav-group-title__text {
@@ -582,8 +578,8 @@
         }
 
         &:focus-visible {
-          outline: var(--tedi-borders-02) solid transparent;
-          outline-offset: calc(-1 * var(--tedi-borders-02));
+          outline: var(--_sidenav-focus-ring-band);
+          outline-offset: calc(-2 * var(--tedi-borders-02));
           box-shadow: var(--_sidenav-focus-ring-inset);
         }
 
@@ -604,9 +600,7 @@
           gap: var(--layout-grid-gutters-04);
           align-content: center;
           min-height: var(--navigation-vertical-item-min-height-small);
-          padding: var(--layout-grid-gutters-04)
-            var(--navigation-vertical-item-padding-right)
-            var(--layout-grid-gutters-04) var(--layout-grid-gutters-08);
+          padding: var(--layout-grid-gutters-04) var(--layout-grid-gutters-08);
 
           &:not(.tedi-sidenav-dropdown-item--selected):hover {
             color: var(--dropdown-item-default-text);
@@ -626,16 +620,21 @@
             }
 
             &:focus-visible {
-              box-shadow: var(--_sidenav-focus-ring-link-secondary);
+              outline: var(--_sidenav-focus-ring-band);
+              outline-offset: calc(-2 * var(--tedi-borders-02));
+              box-shadow: var(--_sidenav-focus-ring-inset);
             }
           }
 
           > .tedi-sidenav-dropdown-parent__toggle {
             align-self: stretch;
+            width: 2rem;
             margin-right: 0;
 
             &:focus-visible {
-              box-shadow: var(--_sidenav-focus-ring-link-secondary);
+              outline: var(--_sidenav-focus-ring-band);
+              outline-offset: calc(-2 * var(--tedi-borders-02));
+              box-shadow: var(--_sidenav-focus-ring-inset);
             }
           }
 
@@ -649,9 +648,11 @@
             > .tedi-sidenav-dropdown-item__trigger:focus-visible,
           &.tedi-sidenav-dropdown-item--selected
             > .tedi-sidenav-dropdown-parent__toggle:focus-visible {
+            outline: var(--_sidenav-focus-ring-band);
+            outline-offset: calc(-2 * var(--tedi-borders-02));
             background: transparent;
             border-radius: var(--button-radius-sm);
-            box-shadow: var(--_sidenav-focus-ring-link);
+            box-shadow: var(--_sidenav-focus-ring-inset);
           }
 
           &.tedi-sidenav-dropdown-item--selected
@@ -698,7 +699,9 @@
         }
 
         &:focus-visible {
-          box-shadow: var(--_sidenav-focus-ring-link-secondary);
+          outline: var(--_sidenav-focus-ring-band);
+          outline-offset: calc(-2 * var(--tedi-borders-02));
+          box-shadow: var(--_sidenav-focus-ring-inset);
         }
       }
     }

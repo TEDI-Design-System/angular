@@ -49,6 +49,7 @@ describe("SideNavItemComponent", () => {
     registerItem: jest.Mock;
     unregisterItem: jest.Mock;
     handleGoToMainMenu: jest.Mock;
+    closeSecondary: jest.Mock;
     handleCollapse: jest.Mock;
     keepsSecondaryOpenOnClick: jest.Mock;
   };
@@ -68,6 +69,7 @@ describe("SideNavItemComponent", () => {
       registerItem: jest.fn(),
       unregisterItem: jest.fn(),
       handleGoToMainMenu: jest.fn(),
+      closeSecondary: jest.fn(),
       keepsSecondaryOpenOnClick: jest.fn(() => false),
       handleCollapse: jest.fn(),
     };
@@ -306,6 +308,30 @@ describe("SideNavItemComponent", () => {
     expect(dropdownStub.open()).toBe(false);
   });
 
+  it("closes a dropdown that was added or swapped after the view was ready", () => {
+    const stub = () => ({
+      open: signal(true),
+      element: () => document.createElement("div"),
+    });
+    const first = stub();
+    const second = stub();
+
+    sidenavService.isCollapsed.set(true);
+    setDropdown(first);
+    fixture.detectChanges();
+
+    document.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(first.open()).toBe(false);
+
+    first.open.set(true);
+    setDropdown(second);
+    fixture.detectChanges();
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(second.open()).toBe(false);
+    expect(first.open()).toBe(true);
+  });
+
   it("click on the page should leave the dropdown open when the nav has no secondary overlay", () => {
     const dropdownStub = {
       open: signal(true),
@@ -349,6 +375,30 @@ describe("SideNavItemComponent", () => {
       .componentInstance as TooltipComponent;
 
     expect(tooltip.delay()).toBe(100);
+  });
+
+  it("keeps the collapsed item's tooltip shut after its panel closes", () => {
+    const open = signal(false);
+    setDropdown({ open, element: () => document.createElement("div") });
+    sidenavService.isCollapsed.set(true);
+    sidenavService.tooltipEnabled.set(true);
+    fixture.detectChanges();
+
+    const tooltip = fixture.debugElement.query(By.directive(TooltipComponent))
+      .componentInstance as TooltipComponent;
+
+    expect(tooltip.openWith()).toBe("hover");
+
+    tooltip.showTooltip();
+    fixture.componentInstance.toggleDropdown();
+    sidenavService.tooltipEnabled.set(false);
+    fixture.detectChanges();
+
+    open.set(false);
+    sidenavService.tooltipEnabled.set(true);
+    fixture.detectChanges();
+
+    expect(tooltip.isOpen()).toBe(false);
   });
 
   it("toggleDropdown should do nothing when no dropdown", () => {
@@ -516,6 +566,26 @@ describe("SideNavItemComponent", () => {
       expect(open()).toBe(false);
 
       selected.set(true);
+      fixture.detectChanges();
+
+      expect(open()).toBe(true);
+    });
+
+    it("opens a dropdown that renders after the item", () => {
+      fixture.componentRef.setInput("selected", true);
+      fixture.detectChanges();
+
+      const open = withDropdown();
+      fixture.detectChanges();
+
+      expect(open()).toBe(true);
+    });
+
+    it("opens a later dropdown when defaultOpen is true", () => {
+      fixture.componentRef.setInput("defaultOpen", true);
+      fixture.detectChanges();
+
+      const open = withDropdown();
       fixture.detectChanges();
 
       expect(open()).toBe(true);
@@ -701,6 +771,37 @@ describe("SideNavItemComponent", () => {
       ).toContain("Minu tervise ajalugu");
     });
 
+    it("closes when a link in the open panel is followed", () => {
+      const link = document.createElement("a");
+      const text = document.createElement("span");
+      wrapper().append(link, text);
+
+      link.click();
+      expect(sidenavService.closeSecondary).not.toHaveBeenCalled();
+
+      openSignal.set(true);
+      fixture.detectChanges();
+
+      text.click();
+      expect(sidenavService.closeSecondary).not.toHaveBeenCalled();
+
+      link.click();
+      expect(sidenavService.closeSecondary).toHaveBeenCalledTimes(1);
+    });
+
+    it("is a named group only when the item has subitems", () => {
+      expect(wrapper().getAttribute("role")).toBe("group");
+      expect(wrapper().id).not.toBe("");
+
+      setDropdown(undefined);
+      fixture.detectChanges();
+
+      expect(wrapper().hasAttribute("role")).toBe(false);
+      expect(wrapper().hasAttribute("id")).toBe(false);
+      expect(wrapper().hasAttribute("aria-label")).toBe(false);
+      expect(wrapper().hasAttribute("aria-labelledby")).toBe(false);
+    });
+
     it("names the panel by its title", () => {
       const title = wrapper().querySelector(
         ".tedi-sidenav-item__panel-title",
@@ -770,6 +871,34 @@ describe("SideNavItemComponent", () => {
     fixture.detectChanges();
 
     fixture.componentInstance.openSelectedSection();
+
+    expect(open()).toBe(false);
+  });
+
+  it("openSelectedLevel opens the level that holds the current page, and the levels below it", () => {
+    const open = signal(false);
+    const openSelectedLevel = jest.fn();
+    setDropdown({ open, element: jest.fn() });
+    fixture.componentInstance.registerDropdownItem({
+      selected: () => true,
+      openSelectedLevel,
+    });
+
+    fixture.componentInstance.openSelectedLevel();
+
+    expect(open()).toBe(true);
+    expect(openSelectedLevel).toHaveBeenCalledTimes(1);
+  });
+
+  it("openSelectedLevel leaves a level without the current page closed", () => {
+    const open = signal(false);
+    setDropdown({ open, element: jest.fn() });
+    fixture.componentRef.setInput("selected", true);
+    fixture.componentInstance.registerDropdownItem({ selected: () => false });
+    fixture.detectChanges();
+    open.set(false);
+
+    fixture.componentInstance.openSelectedLevel();
 
     expect(open()).toBe(false);
   });

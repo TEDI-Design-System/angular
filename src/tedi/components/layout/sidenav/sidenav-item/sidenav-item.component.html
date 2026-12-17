@@ -44,7 +44,7 @@
   <tedi-tooltip
     position="right"
     [delay]="sidenavService.tooltipDelay()"
-    [openWith]="sidenavService.tooltipEnabled() ? 'both' : 'none'"
+    [openWith]="sidenavService.tooltipEnabled() ? 'hover' : 'none'"
     [open]="sidenavService.tooltipEnabled() ? undefined : false"
   >
     <tedi-tooltip-trigger class="tedi-sidenav-item__tooltip-trigger">
@@ -68,12 +68,11 @@
   [class.tedi-sidenav-dropdown-wrapper--open]="
     isCollapsedSecondary() && dropdown?.open()
   "
-  [attr.id]="isCollapsedSecondary() ? panelId : null"
-  [attr.role]="isCollapsedSecondary() ? 'group' : null"
+  [attr.id]="isCollapsedSecondary() && dropdown ? panelId : null"
+  [attr.role]="isCollapsedSecondary() && dropdown ? 'group' : null"
   [attr.aria-labelledby]="
     isCollapsedSecondary() && dropdown ? panelId + '-title' : null
   "
-  [attr.aria-label]="isCollapsedSecondary() && !dropdown ? textContent() : null"
   [style.top.px]="
     isCollapsedSecondary() ? sidenavService.secondaryPosition()?.top : null
   "
@@ -83,6 +82,7 @@
   [style.height.px]="
     isCollapsedSecondary() ? sidenavService.secondaryPosition()?.height : null
   "
+  (click)="handlePanelClick($event)"
 >
   @if (isCollapsedSecondary() && dropdown) {
     <div class="tedi-sidenav-item__panel-header">

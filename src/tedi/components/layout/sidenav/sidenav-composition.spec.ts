@@ -59,9 +59,14 @@ class NativeHost {}
     SideNavDropdownItemComponent,
   ],
   template: `
-    <nav tedi-sidenav aria-label="Peamenüü">
+    <nav tedi-sidenav aria-label="Peamenüü" [collapsible]="true">
       <ul tedi-sidenav-list>
-        <li tedi-sidenav-item icon="work" href="/clinical">
+        <li
+          tedi-sidenav-item
+          icon="work"
+          href="/clinical"
+          [selected]="selected()"
+        >
           Clinical
           <ul tedi-sidenav-dropdown showTitle="false">
             <li tedi-sidenav-dropdown-item href="/vitals">Vitals</li>
@@ -71,7 +76,25 @@ class NativeHost {}
     </nav>
   `,
 })
-class UntitledLinkParentHost {}
+class UntitledLinkParentHost {
+  selected = signal(false);
+}
+
+@Component({
+  standalone: true,
+  imports: [SideNavComponent, SideNavListComponent, SideNavItemComponent],
+  template: `
+    <nav tedi-sidenav aria-label="Peamenüü" collapsible defaultCollapsed>
+      <ul tedi-sidenav-list>
+        <li tedi-sidenav-item icon="home" href="/" selected>Home</li>
+        <li tedi-sidenav-item icon="work" href="/work" selected="false">
+          Work
+        </li>
+      </ul>
+    </nav>
+  `,
+})
+class BareAttributeHost {}
 
 const desktopService = () => {
   const isMobile = signal(false);
@@ -183,6 +206,27 @@ describe("SideNav native API", () => {
   });
 });
 
+describe("SideNav boolean inputs as bare attributes", () => {
+  it("reads a bare attribute as true and the string false as false", () => {
+    const service = desktopService();
+    TestBed.configureTestingModule({
+      imports: [BareAttributeHost],
+      providers: [
+        { provide: SideNavService, useValue: service },
+        { provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" },
+      ],
+    });
+    const fixture = TestBed.createComponent(BareAttributeHost);
+    fixture.detectChanges();
+    const items = fixture.nativeElement.querySelectorAll(".tedi-sidenav-item");
+
+    expect(service.collapsible()).toBe(true);
+    expect(service.isCollapsed()).toBe(true);
+    expect(items[0].classList).toContain("tedi-sidenav-item--selected");
+    expect(items[1].classList).not.toContain("tedi-sidenav-item--selected");
+  });
+});
+
 describe("SideNav secondary sidenav title", () => {
   it("hides the title from a plain showTitle attribute, still naming the panel by it", () => {
     const service = desktopService();
@@ -212,5 +256,37 @@ describe("SideNav secondary sidenav title", () => {
         '.tedi-sidenav-dropdown-item--parent a[href="/clinical"]',
       ),
     ).not.toBeNull();
+  });
+
+  it("marks the parent link in the panel as the current page when its item is selected", () => {
+    const service = desktopService();
+    service.isCollapsed.set(true);
+    TestBed.configureTestingModule({
+      imports: [UntitledLinkParentHost],
+      providers: [
+        { provide: SideNavService, useValue: service },
+        { provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" },
+      ],
+    });
+    const fixture = TestBed.createComponent(UntitledLinkParentHost);
+    fixture.detectChanges();
+    const parent = () =>
+      fixture.nativeElement.querySelector(
+        ".tedi-sidenav-dropdown-item--parent",
+      ) as HTMLElement;
+
+    expect(parent().querySelector("a")?.hasAttribute("aria-current")).toBe(
+      false,
+    );
+
+    fixture.componentInstance.selected.set(true);
+    fixture.detectChanges();
+
+    expect(parent().querySelector("a")?.getAttribute("aria-current")).toBe(
+      "page",
+    );
+    expect(parent().classList).toContain(
+      "tedi-sidenav-dropdown-item--selected",
+    );
   });
 });

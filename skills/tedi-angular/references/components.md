@@ -216,6 +216,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   `icon` input, not from projection, so you cannot swap in your own `tedi-icon` or add trailing
   content. It is decorative and `aria-hidden`, which means the projected text is the whole accessible
   name — if the icon carries meaning the text doesn't, compose a heading and an icon yourself.
+- **`tediSheetGroup` lets descendant sheets share navigation.** Headers gain arrows and a position
+  indicator when at least two sheets are open. Arrows wrap in opening order. Closing the active sheet
+  selects the next sheet, or the previous one if it was last. Switching preserves each open sheet's
+  content and collapsed state. A docked sheet in a group leaves the page interactive.
 - **`tedi-sheet` content goes in `<ng-template tediSheetContent>`.** The sheet renders it into an
   overlay only while open, so content placed directly in `<tedi-sheet>` stays on the page. The
   header, body, footer, `tediSheetTrigger` and `tediSheetClose` find the sheet through DI and must be
@@ -330,6 +334,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   `iconRight="arrow_outward"` for an external link.
 - **Content before or after a top nav item's label** is an element marked `tediTopNavItemStart` or
   `tediTopNavItemEnd` inside the item, e.g. a `tedi-tag` or `tedi-status-badge`.
+- **Footer parts belong inside `<tedi-footer>`.** `tedi-footer-body`, `-side`, `-section` and
+  `-bottom` read the footer's `mobileBreakpoint` through DI and fall back to `sm` outside one.
+  Template order doesn't position them: sides go where their `placement` says, and
+  `tedi-footer-bottom` always renders below the row.
 
 ### File upload
 
@@ -440,11 +448,17 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   becomes the card's own footer. The card and each of its groups can have one each.
 - **A `tedi-table-card-group` inherits every layout input it does not set itself.** Set one on the
   group only when it should differ from the card.
+- **Put `tedi-table-card`s directly inside `tedi-table-card-stack` to join them.** The stack merges
+  the borders of its direct child cards only, so a wrapper element around a card keeps it separate.
+  Do not add spacing between the children.
 
 ### Choosing the right component
 
 - **`tedi-date-field`, not `tedi-date-picker`.** DatePicker is deprecated; DateField wraps a typed
   input with a popover or modal calendar and supports `single`, `multiple` and `range`.
+- **`tedi-date-time-field` when the value needs a date *and* a time.** It pairs the same typed
+  input with a calendar plus a TimePicker (side by side, or as a two-step date-then-time flow), in
+  `single` or `range` mode. Don't compose a DateField and a TimeField by hand.
 - **`tedi-time-field`, not `tedi-time-picker`.** TimePicker is the bare picker surface behind
   TimeField. On its own, with no value, the `scroll` wheel parks on `12:00` as display only, and
   nothing is selected until the user picks.
@@ -501,6 +515,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
 - **Tabs activate differently depending on the host element.** `<button>` tabs use automatic
   activation (arrow keys select), anchor tabs use manual. Arrow Left/Right wrap, Home/End jump, only
   the active tab is in the tab order, and disabled tabs are skipped.
+- **A `tedi-button-group` that switches content needs `behavior="tabs"` and a panel you wire.**
+  Give each item an `id` and `controls="<panel id>"`, and the content a `role="tabpanel"` with that
+  `id` and `aria-labelledby` set to the selected item's `id`. Leave `enableMobileDropdown` off: the
+  dropdown hides the tabs the panel is named by.
 - **A dropdown of links belongs in `dropdownRole="list"`, not `menu`.** `menu` and `listbox` are
   composite widget roles, and the `menuitem` / `option` role replaces the role of the control it
   lands on, so a projected link stops being announced as a link. `list` adds no roles and no key

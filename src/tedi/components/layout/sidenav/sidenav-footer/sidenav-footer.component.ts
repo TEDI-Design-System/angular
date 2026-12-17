@@ -2,9 +2,16 @@ import {
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
+  computed,
+  inject,
   input,
   ViewEncapsulation,
 } from "@angular/core";
+import {
+  breakpointInput,
+  BreakpointInput,
+  BreakpointService,
+} from "../../../../services/breakpoint/breakpoint.service";
 
 /**
  * Footer of `nav[tedi-sidenav]`, pinned below the menu (e.g. account or language actions).
@@ -32,13 +39,29 @@ import {
   encapsulation: ViewEncapsulation.None,
   host: {
     class: "tedi-sidenav-footer",
-    "[class.tedi-sidenav-footer--sticky]": "sticky()",
+    "[class.tedi-sidenav-footer--sticky]": "isSticky()",
   },
 })
 export class SideNavFooterComponent {
+  private readonly breakpointService = inject(BreakpointService);
+
   /**
-   * Keeps the footer in view at the bottom while a long menu scrolls.
+   * Keeps the footer in view at the bottom while a long menu scrolls. Accepts a
+   * `BreakpointInput<boolean>`, e.g. `{ xs: false, lg: true }` for a footer that is sticky on
+   * desktop only.
    * @default true
    */
-  sticky = input(true, { transform: booleanAttribute });
+  sticky = input(
+    { xs: true },
+    {
+      transform: (value: BreakpointInput<boolean> | string) =>
+        typeof value === "object"
+          ? breakpointInput(value)
+          : { xs: booleanAttribute(value) },
+    },
+  );
+
+  protected readonly isSticky = computed(() =>
+    this.breakpointService.resolveBreakpointInput(this.sticky()),
+  );
 }

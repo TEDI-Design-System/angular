@@ -86,7 +86,7 @@ describe("SideNavService", () => {
   });
 
   describe("closeMobileDrawer", () => {
-    it("should close the drawer, close open submenus and focus the toggle", () => {
+    it("should close the drawer and focus the toggle", () => {
       const toggle = document.createElement("button");
       document.body.appendChild(toggle);
       service.registerToggle(toggle);
@@ -99,7 +99,6 @@ describe("SideNavService", () => {
       service.closeMobileDrawer();
 
       expect(service.isMobileOpen()).toBe(false);
-      expect(open()).toBe(false);
       expect(document.activeElement).toBe(toggle);
       toggle.remove();
     });
@@ -122,6 +121,44 @@ describe("SideNavService", () => {
       service.handleCollapse();
       expect(service.isCollapsed()).toBe(false);
     });
+  });
+
+  it("opens the mobile drawer on the level of the current page, or on the main menu", () => {
+    const open = signal(true);
+    const openSelectedLevel = jest.fn();
+    service.registerItem({
+      dropdown: { open },
+      openSelectedLevel,
+    } as unknown as SideNavItemComponent);
+    isBelowBreakpointSignal.set(true);
+    TestBed.tick();
+
+    service.isMobileOpen.set(true);
+    TestBed.tick();
+
+    expect(open()).toBe(false);
+    expect(openSelectedLevel).toHaveBeenCalledTimes(1);
+
+    open.set(true);
+    service.isMobileOpen.set(false);
+    TestBed.tick();
+    expect(open()).toBe(false);
+    expect(openSelectedLevel).toHaveBeenCalledTimes(1);
+  });
+
+  it("reopens the current page's section when the nav goes from mobile to desktop", () => {
+    const openSelectedSection = jest.fn();
+    service.registerItem({
+      openSelectedSection,
+    } as unknown as SideNavItemComponent);
+
+    isBelowBreakpointSignal.set(true);
+    TestBed.tick();
+    expect(openSelectedSection).not.toHaveBeenCalled();
+
+    isBelowBreakpointSignal.set(false);
+    TestBed.tick();
+    expect(openSelectedSection).toHaveBeenCalledTimes(1);
   });
 
   describe("isMobileItemOpen", () => {

@@ -7,6 +7,7 @@ import {
   Injector,
   PLATFORM_ID,
   signal,
+  untracked,
 } from "@angular/core";
 import { isPlatformBrowser } from "@angular/common";
 import {
@@ -140,6 +141,39 @@ export class SideNavService {
       if (this.isMobile() && this.isCollapsed()) {
         this.isCollapsed.set(false);
       }
+    });
+
+    // The mobile drawer opens on the level of the current page, or on the main menu. A closed
+    // drawer leaves no level open, so none shows up as an open section on desktop.
+    let wasDrawerOpen = false;
+    effect(() => {
+      const isOpen = this.isMobileDrawerOpen();
+
+      untracked(() => {
+        if (isOpen !== wasDrawerOpen) {
+          this.handleGoToMainMenu();
+        }
+
+        if (isOpen && !wasDrawerOpen) {
+          this.items().forEach((item) => item.openSelectedLevel());
+        }
+
+        wasDrawerOpen = isOpen;
+      });
+    });
+
+    // Going from mobile to desktop (e.g. rotating a tablet) shows the current page's section again.
+    let wasMobile = false;
+    effect(() => {
+      const isMobile = this.isMobile();
+
+      untracked(() => {
+        if (wasMobile && !isMobile) {
+          this.items().forEach((item) => item.openSelectedSection());
+        }
+
+        wasMobile = isMobile;
+      });
     });
 
     if (!isPlatformBrowser(this.platformId)) {
@@ -285,7 +319,6 @@ export class SideNavService {
 
   closeMobileDrawer() {
     this.isMobileOpen.set(false);
-    this.handleGoToMainMenu();
     this.toggle()?.focus();
   }
 

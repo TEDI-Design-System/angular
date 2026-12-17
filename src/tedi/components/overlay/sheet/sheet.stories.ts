@@ -9,6 +9,7 @@ import { SheetComponent } from "./sheet.component";
 import { SheetContentDirective } from "./sheet-content.directive";
 import { SheetTriggerDirective } from "./sheet-trigger.directive";
 import { SheetCloseDirective } from "./sheet-close.directive";
+import { SheetGroupDirective } from "./sheet-group.directive";
 import { SheetHeaderComponent } from "./sheet-header/sheet-header.component";
 import { SheetBodyComponent } from "./sheet-body/sheet-body.component";
 import { SheetFooterComponent } from "./sheet-footer/sheet-footer.component";
@@ -112,6 +113,7 @@ export default {
         SheetContentDirective,
         SheetTriggerDirective,
         SheetCloseDirective,
+        SheetGroupDirective,
         SheetHeaderComponent,
         SheetBodyComponent,
         SheetFooterComponent,
@@ -165,7 +167,8 @@ export default {
     },
     closeOnBackdropClick: {
       control: "boolean",
-      description: "Close the sheet on a click outside it.",
+      description:
+        "Close the sheet on a click outside it. Ignored while the sheet is collapsed in a `tedi-sheet-group`.",
       table: { category: "tedi-sheet", defaultValue: { summary: "true" } },
     },
     closeOnEscape: {
@@ -379,6 +382,23 @@ export default {
       description: "Show the close button.",
       table: {
         category: "tedi-sheet-header",
+        defaultValue: { summary: "false" },
+      },
+    },
+    dockedCloseButton: {
+      control: "boolean",
+      description:
+        "Keep the close button while the sheet is docked in a group.",
+      table: {
+        category: "tedi-sheet-header",
+        defaultValue: { summary: "false" },
+      },
+    },
+    toggle: {
+      control: "boolean",
+      description: "Let the trigger close the active sheet on a second click.",
+      table: {
+        category: "tediSheetTrigger",
         defaultValue: { summary: "true" },
       },
     },
@@ -428,6 +448,8 @@ export const Default: Story = {
     titlePosition: "start",
     collapsible: false,
     closeButton: false,
+    dockedCloseButton: false,
+    toggle: true,
     align: "left",
     fullWidth: true,
     trapFocus: true,
@@ -441,12 +463,12 @@ export const Default: Story = {
     props: args,
     template: `
 <tedi-sheet ${argsToTemplate(args, { include: ["closeOnBackdropClick", "closeOnEscape", "role"] })}>
-  <button tedi-button variant="neutral" tediSheetTrigger>
+  <button tedi-button variant="neutral" tediSheetTrigger ${argsToTemplate(args, { include: ["toggle"] })}>
     <tedi-icon name="tune" />
     Filtreeri
   </button>
   <ng-template tediSheetContent ${argsToTemplate(args, { include: ["showHandle", "padding", "radius", "trapFocus", "returnFocus", "showOverlay", "lockScroll", "keepMounted", "visuallyHiddenDismiss", "snapPoints", "defaultSnapPoint", "minHeight", "maxHeight"] })}>
-    <tedi-sheet-header ${argsToTemplate(args, { include: ["title", "headingLevel", "variant", "titlePosition", "collapsible", "closeButton"] })} />
+    <tedi-sheet-header ${argsToTemplate(args, { include: ["title", "headingLevel", "variant", "titlePosition", "collapsible", "closeButton", "dockedCloseButton"] })} />
     <tedi-sheet-body>
       <tedi-radio-group direction="vertical" ariaLabel="Kirjade olek" value="option-1">
         <label tedi-label color="primary" class="flex align-items-center gap-2">
@@ -992,6 +1014,153 @@ export const DockedPeek: Story = {
   }),
 };
 
+type MultiSheetVariant = {
+  caption: string;
+  variant: "default" | "brand";
+  titlePosition: "start" | "center";
+};
+
+const multiSheetVariants: MultiSheetVariant[] = [
+  {
+    caption: "Default, heading left",
+    variant: "default",
+    titlePosition: "start",
+  },
+  {
+    caption: "Default, heading center",
+    variant: "default",
+    titlePosition: "center",
+  },
+  { caption: "Brand, heading left", variant: "brand", titlePosition: "start" },
+  {
+    caption: "Brand, heading center",
+    variant: "brand",
+    titlePosition: "center",
+  },
+];
+
+const measurementBody = `
+      <tedi-sheet-body>
+        <tedi-radio-group direction="vertical" label="Mõõtmise tüüp" value="length">
+          <label tedi-label><input tedi-radio type="radio" value="length" /> Mõõda joone pikkust</label>
+          <label tedi-label><input tedi-radio type="radio" value="area" /> Mõõda pindala</label>
+          <label tedi-label><input tedi-radio type="radio" value="circle" /> Mõõda ringina</label>
+        </tedi-radio-group>
+      </tedi-sheet-body>`;
+
+const drawingBody = `
+      <tedi-sheet-body>
+        <tedi-radio-group direction="vertical" label="Joonise tüüp" value="line">
+          <label tedi-label><input tedi-radio type="radio" value="line" /> Joon</label>
+          <label tedi-label><input tedi-radio type="radio" value="circle" /> Ring</label>
+          <label tedi-label><input tedi-radio type="radio" value="polygon" /> Polügon</label>
+          <label tedi-label><input tedi-radio type="radio" value="arrow" /> Nool</label>
+        </tedi-radio-group>
+      </tedi-sheet-body>`;
+
+const sheetFooter = `
+      <tedi-sheet-footer fullWidth>
+        <button type="button" tedi-button variant="secondary" tediSheetClose>Tühista</button>
+        <button type="button" tedi-button>Rakenda</button>
+      </tedi-sheet-footer>`;
+
+const openGroup = (
+  { caption, variant, titlePosition }: MultiSheetVariant,
+  n: number,
+) => `
+<div class="flex flex-column gap-1">
+  <p tedi-text modifiers="small" color="secondary">${caption}</p>
+  <div tediSheetGroup class="flex flex-wrap gap-3">
+    <button type="button" tedi-button (click)="measurementOpen${n} = true; drawingOpen${n} = true">
+      Ava mõlemad paneelid
+    </button>
+    <tedi-sheet [(open)]="measurementOpen${n}">
+      <button type="button" tedi-button variant="secondary" tediSheetTrigger>Mõõda</button>
+      <ng-template tediSheetContent>
+        <tedi-sheet-header title="Mõõtmine" variant="${variant}" titlePosition="${titlePosition}" />${measurementBody}${sheetFooter}
+      </ng-template>
+    </tedi-sheet>
+    <tedi-sheet [(open)]="drawingOpen${n}">
+      <button type="button" tedi-button variant="secondary" tediSheetTrigger>Joonista</button>
+      <ng-template tediSheetContent>
+        <tedi-sheet-header title="Joonistamine" variant="${variant}" titlePosition="${titlePosition}" />${drawingBody}${sheetFooter}
+      </ng-template>
+    </tedi-sheet>
+  </div>
+</div>`;
+
+const dockedGroup = (
+  { caption, variant, titlePosition }: MultiSheetVariant,
+  n: number,
+) => `
+<div class="flex flex-column gap-1">
+  <p tedi-text modifiers="small" color="secondary">${caption}</p>
+  <div tediSheetGroup class="flex flex-wrap gap-3">
+    <button
+      type="button"
+      tedi-button
+      (click)="measurementCollapsed${n} = true; drawingCollapsed${n} = true; measurementOpen${n} = true; drawingOpen${n} = true"
+    >
+      Ava mõlemad paneelid
+    </button>
+    <tedi-sheet [(open)]="measurementOpen${n}" [(collapsed)]="measurementCollapsed${n}">
+      <button type="button" tedi-button variant="secondary" tediSheetTrigger [toggle]="false" (click)="measurementCollapsed${n} = false">
+        Mõõda
+      </button>
+      <ng-template tediSheetContent>
+        <tedi-sheet-header title="Mõõtmine" variant="${variant}" titlePosition="${titlePosition}" collapsible closeButton />${measurementBody}
+      </ng-template>
+    </tedi-sheet>
+    <tedi-sheet [(open)]="drawingOpen${n}" [(collapsed)]="drawingCollapsed${n}">
+      <button type="button" tedi-button variant="secondary" tediSheetTrigger [toggle]="false" (click)="drawingCollapsed${n} = false">
+        Joonista
+      </button>
+      <ng-template tediSheetContent>
+        <tedi-sheet-header title="Joonistamine" variant="${variant}" titlePosition="${titlePosition}" collapsible closeButton />${drawingBody}
+      </ng-template>
+    </tedi-sheet>
+  </div>
+</div>`;
+
+// Each group gets its own numbered state, so the groups open independently.
+const multiSheetExample = (
+  docked: boolean,
+  variants: MultiSheetVariant[] = multiSheetVariants,
+  initiallyOpen = false,
+) => ({
+  props: Object.fromEntries(
+    variants.flatMap((_, index) => [
+      [`measurementOpen${index + 1}`, initiallyOpen],
+      [`drawingOpen${index + 1}`, initiallyOpen],
+      [`measurementCollapsed${index + 1}`, docked],
+      [`drawingCollapsed${index + 1}`, docked],
+    ]),
+  ),
+  template: `
+<div class="flex flex-column gap-4">${variants
+    .map((variant, index) =>
+      (docked ? dockedGroup : openGroup)(variant, index + 1),
+    )
+    .join("")}
+</div>
+`,
+});
+
+/** Select an option, switch sheets using the arrows, and return to the same selection. */
+export const MultipleSheets: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => multiSheetExample(false),
+};
+
+/**
+ * Docked sheets leave the page usable. The close button appears once a sheet is expanded; set `dockedCloseButton` on
+ * `tedi-sheet-header` to keep it while docked. Mõõda and Joonista expand their sheet.
+ */
+export const MultipleSheetsDocked: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => multiSheetExample(true),
+};
+
 /**
  * Drag the handle or header and release to snap to 40% or 90% of the viewport height.
  * Dragging below the lowest point closes the sheet.
@@ -1515,6 +1684,30 @@ export const CollapsedForVisualTest: Story = {
 </tedi-sheet>
 `,
   }),
+};
+
+export const MultipleSheetsForVisualTest: Story = {
+  ...visualTest,
+  tags: ["!dev", "!autodocs"],
+  render: () => multiSheetExample(false, [multiSheetVariants[0]], true),
+};
+
+export const MultipleSheetsDockedForVisualTest: Story = {
+  ...visualTest,
+  tags: ["!dev", "!autodocs"],
+  render: () => multiSheetExample(true, [multiSheetVariants[0]], true),
+};
+
+export const MultipleSheetsBrandCenterForVisualTest: Story = {
+  ...visualTest,
+  tags: ["!dev", "!autodocs"],
+  render: () => multiSheetExample(false, [multiSheetVariants[3]], true),
+};
+
+export const MultipleSheetsDockedBrandCenterForVisualTest: Story = {
+  ...visualTest,
+  tags: ["!dev", "!autodocs"],
+  render: () => multiSheetExample(true, [multiSheetVariants[3]], true),
 };
 
 export const OpenSnapPointForVisualTest: Story = {

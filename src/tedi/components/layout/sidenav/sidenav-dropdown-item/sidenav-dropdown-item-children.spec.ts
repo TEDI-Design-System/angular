@@ -101,6 +101,25 @@ class SelectedLinkParentHost {}
   standalone: true,
   imports,
   template: `
+    <li tedi-sidenav-dropdown-item [href]="href()">
+      Haiguslugu
+      <ul tedi-sidenav-dropdown-list>
+        <li tedi-sidenav-dropdown-item href="#2026" [selected]="current()">
+          2026
+        </li>
+      </ul>
+    </li>
+  `,
+})
+class CurrentChildHost {
+  href = signal<string | undefined>(undefined);
+  current = signal(true);
+}
+
+@Component({
+  standalone: true,
+  imports,
+  template: `
     <li tedi-sidenav-dropdown-item route="/treatments">
       Treatments
       <ul tedi-sidenav-dropdown-list>
@@ -477,6 +496,65 @@ describe("SideNavDropdownItemComponent with children", () => {
           .querySelector(".tedi-sidenav-dropdown-item__trigger")
           ?.hasAttribute("aria-current"),
       ).toBe(false);
+    });
+
+    describe("with the current page in its secondary sidenav", () => {
+      const host = (fixture: ComponentFixture<unknown>) =>
+        fixture.componentInstance as CurrentChildHost;
+
+      it("marks a non-link parent selected and as holding the current page", () => {
+        const fixture = setup(CurrentChildHost);
+
+        expect(parent(fixture).classList).toContain(selectedClass);
+        expect(parent(fixture).getAttribute("aria-current")).toBe("true");
+
+        host(fixture).current.set(false);
+        fixture.detectChanges();
+
+        expect(parent(fixture).classList).not.toContain(selectedClass);
+        expect(parent(fixture).hasAttribute("aria-current")).toBe(false);
+      });
+
+      it("marks a link parent's link as holding the current page", () => {
+        const fixture = setup(CurrentChildHost);
+        host(fixture).href.set("#haiguslugu");
+        fixture.detectChanges();
+
+        expect(parent(fixture).classList).toContain(selectedClass);
+        expect(
+          parent(fixture).querySelector("a")?.getAttribute("aria-current"),
+        ).toBe("true");
+      });
+
+      it("openSelectedLevel drills into its view on mobile", () => {
+        const fixture = setup(CurrentChildHost, { mobile: true });
+        const service = TestBed.inject(SideNavService);
+
+        group(fixture).openSelectedLevel();
+
+        expect(group(fixture).open()).toBe(true);
+        expect(service.openDropdownItem()).toBe(group(fixture));
+      });
+
+      it("openSelectedLevel does nothing on desktop or without the current page", () => {
+        const desktop = setup(CurrentChildHost);
+        group(desktop).openSelectedLevel();
+        expect(group(desktop).open()).toBe(false);
+
+        TestBed.resetTestingModule();
+        const mobile = setup(CurrentChildHost, { mobile: true });
+        host(mobile).current.set(false);
+        mobile.detectChanges();
+        group(mobile).openSelectedLevel();
+        expect(group(mobile).open()).toBe(false);
+      });
+
+      it("leaves the mark to the page itself where it shows, e.g. on mobile", () => {
+        const fixture = setup(CurrentChildHost, { mobile: true });
+
+        expect(parent(fixture).classList).not.toContain(selectedClass);
+        expect(parent(fixture).hasAttribute("aria-current")).toBe(false);
+      });
     });
 
     it("marks a link parent selected and the current page", () => {

@@ -57,12 +57,11 @@ event handlers. Declare the template in the host component and assign it to
 ```
 
 ```ts
-@Component({ /* ... */ })
+@Component({/* ... */})
 class HostComponent {
   data = people;
-  personNameTpl = viewChild<TemplateRef<CellContext<Person, unknown>>>(
-    "personNameTpl",
-  );
+  personNameTpl =
+    viewChild<TemplateRef<CellContext<Person, unknown>>>("personNameTpl");
 
   columns = computed<TediColumnDef<Person>[]>(() => [
     {
@@ -190,14 +189,14 @@ confuse the user.
 ### Footer actions
 
 `filterActions` sets the footer buttons of every filter popover (and of the
-filter modal on small screens), in display order. The default is
+filter sheet on small screens), in display order. The default is
 `["clear", "apply"]`.
 
-| Action   | Applied filter      | Draft                      |
-| -------- | ------------------- | -------------------------- |
-| `apply`  | set to the draft    | kept                       |
-| `clear`  | removed             | emptied                    |
-| `cancel` | unchanged           | reset to the applied value |
+| Action   | Applied filter   | Draft                      |
+| -------- | ---------------- | -------------------------- |
+| `apply`  | set to the draft | kept                       |
+| `clear`  | removed          | emptied                    |
+| `cancel` | unchanged        | reset to the applied value |
 
 ```html
 <tedi-table
@@ -248,7 +247,11 @@ Set `meta.label` so both buttons can name the column for screen readers
 <ng-template #statusHeader>
   Staatus
   <tedi-popover>
-    <button tedi-info-button tedi-popover-trigger aria-label="Staatuse selgitus"></button>
+    <button
+      tedi-info-button
+      tedi-popover-trigger
+      aria-label="Staatuse selgitus"
+    ></button>
     <tedi-popover-content>…</tedi-popover-content>
   </tedi-popover>
 </ng-template>
