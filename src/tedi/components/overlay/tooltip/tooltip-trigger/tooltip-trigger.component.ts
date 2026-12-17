@@ -2,11 +2,13 @@ import {
   AfterViewChecked,
   ChangeDetectionStrategy,
   Component,
+  effect,
   ElementRef,
   HostListener,
   inject,
   input,
   Renderer2,
+  signal,
   ViewEncapsulation,
 } from "@angular/core";
 import { CdkOverlayOrigin } from "@angular/cdk/overlay";
@@ -40,10 +42,32 @@ export class TooltipTriggerComponent implements AfterViewChecked {
   readonly overlayOrigin = inject(CdkOverlayOrigin, { self: true });
   private renderer = inject(Renderer2);
   readonly tooltip = inject(TooltipComponent);
-  private interactiveElement: HTMLElement | null = null;
+  private interactiveElement = signal<HTMLElement | null>(null);
   private fallbackRoleElement: HTMLElement | null = null;
 
   private isTouch = false;
+
+  constructor() {
+    effect(() => {
+      const element = this.interactiveElement();
+      if (!element) return;
+
+      const id = this.tooltip.descriptionId;
+      const ids = (element.getAttribute("aria-describedby") ?? "")
+        .split(/\s+/)
+        .filter((token) => token && token !== id);
+
+      if (this.tooltip.isOpen()) {
+        ids.push(id);
+      }
+
+      if (ids.length) {
+        element.setAttribute("aria-describedby", ids.join(" "));
+      } else {
+        element.removeAttribute("aria-describedby");
+      }
+    });
+  }
 
   @HostListener("touchstart")
   onTouchStart() {
@@ -131,8 +155,8 @@ export class TooltipTriggerComponent implements AfterViewChecked {
 
   @HostListener("keydown.enter", ["$event"])
   @HostListener("keydown.space", ["$event"])
-  onActivateKey(event: KeyboardEvent) {
-    const element = this.interactiveElement;
+  onActivateKey(event: Event) {
+    const element = this.interactiveElement();
 
     // Native buttons/anchors already synthesize a `click` from Enter/Space, so
     // handling the key here as well would toggle twice. Only the non-native
@@ -171,7 +195,7 @@ export class TooltipTriggerComponent implements AfterViewChecked {
       this.renderer.setAttribute(span, "role", "button");
       this.renderer.insertBefore(element, span, firstChild);
       this.renderer.appendChild(span, firstChild);
-      this.setInteractiveElement(span);
+      this.interactiveElement.set(span);
       return;
     }
 
@@ -206,17 +230,7 @@ export class TooltipTriggerComponent implements AfterViewChecked {
       this.renderer.setAttribute(interactive, "tabindex", "0");
     }
 
-    this.setInteractiveElement(interactive);
-  }
-
-  private setInteractiveElement(element: HTMLElement): void {
-    if (this.interactiveElement === element) return;
-    this.renderer.setAttribute(
-      element,
-      "aria-describedby",
-      this.tooltip.descriptionId,
-    );
-    this.interactiveElement = element;
+    this.interactiveElement.set(interactive);
   }
 
   /**

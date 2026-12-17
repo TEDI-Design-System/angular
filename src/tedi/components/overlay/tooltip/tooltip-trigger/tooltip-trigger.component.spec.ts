@@ -7,6 +7,7 @@ import { provideRouter, RouterLink } from "@angular/router";
 
 class MockTooltipComponent {
   descriptionId = "mock-tooltip-id";
+  isOpen = signal(false);
   isContentHovered = jest.fn(() => false);
   timeoutDelay = jest.fn(() => 100);
   hideTimeout?: ReturnType<typeof setTimeout>;
@@ -351,12 +352,33 @@ describe("TooltipTriggerComponent", () => {
       expect(btn.getAttribute("tabindex")).toBe("2");
     });
 
-    it("should set aria-describedby on interactive element", () => {
+    it("describes the interactive element by the tooltip only while it is open", () => {
       hostEl.innerHTML = `<button>Click me</button>`;
       const btn = hostEl.querySelector("button")!;
       component.ngAfterViewChecked();
 
+      expect(btn.hasAttribute("aria-describedby")).toBe(false);
+
+      tooltip.isOpen.set(true);
+      fixture.detectChanges();
       expect(btn.getAttribute("aria-describedby")).toBe("mock-tooltip-id");
+
+      tooltip.isOpen.set(false);
+      fixture.detectChanges();
+      expect(btn.hasAttribute("aria-describedby")).toBe(false);
+    });
+
+    it("keeps the element's own aria-describedby ids", () => {
+      hostEl.innerHTML = `<button aria-describedby="hint">Click me</button>`;
+      const btn = hostEl.querySelector("button")!;
+      component.ngAfterViewChecked();
+      tooltip.isOpen.set(true);
+      fixture.detectChanges();
+      expect(btn.getAttribute("aria-describedby")).toBe("hint mock-tooltip-id");
+
+      tooltip.isOpen.set(false);
+      fixture.detectChanges();
+      expect(btn.getAttribute("aria-describedby")).toBe("hint");
     });
 
     it("should resolve the first focusable descendant when the child is a non-focusable wrapper", () => {
@@ -367,6 +389,8 @@ describe("TooltipTriggerComponent", () => {
 
       expect(btn.classList.contains("tedi-tooltip-trigger--focus")).toBe(false);
       expect(btn.getAttribute("tabindex")).toBe("0");
+      tooltip.isOpen.set(true);
+      fixture.detectChanges();
       expect(btn.getAttribute("aria-describedby")).toBe("mock-tooltip-id");
       expect(wrapper.getAttribute("tabindex")).toBeNull();
       expect(wrapper.classList.contains("tedi-tooltip-trigger--focus")).toBe(
@@ -414,6 +438,13 @@ describe("TooltipTriggerComponent with a RouterLink child", () => {
 
     expect(anchor.getAttribute("href")).toBe("/details");
     expect(anchor.getAttribute("role")).toBeNull();
+    expect(anchor.hasAttribute("aria-describedby")).toBe(false);
+
+    const tooltip = TestBed.inject(
+      TooltipComponent,
+    ) as unknown as MockTooltipComponent;
+    tooltip.isOpen.set(true);
+    fixture.detectChanges();
     expect(anchor.getAttribute("aria-describedby")).toBe("mock-tooltip-id");
     expect(anchor.classList.contains("tedi-tooltip-trigger--focus")).toBe(
       false,
