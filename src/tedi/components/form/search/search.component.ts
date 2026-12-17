@@ -5,6 +5,7 @@ import {
   computed,
   contentChild,
   DestroyRef,
+  DoCheck,
   effect,
   ElementRef,
   forwardRef,
@@ -13,6 +14,7 @@ import {
   input,
   model,
   numberAttribute,
+  OnInit,
   output,
   Renderer2,
   signal,
@@ -38,6 +40,7 @@ import { IconComponent } from "../../base/icon/icon.component";
 import { TextComponent } from "../../base/text/text.component";
 import { SpinnerComponent } from "../../loader/spinner/spinner.component";
 import { FIELD_OVERLAY_GAP } from "../form-field/field-overlay";
+import { deriveControlState } from "../form-field/derive-control-state";
 import {
   controlDescribedBy,
   TEDI_DESCRIBABLE_CONTROL,
@@ -49,6 +52,7 @@ import {
   FormFieldComponent,
   FormFieldIcon,
   InputSize,
+  InputState,
 } from "../form-field/form-field.component";
 import { TextFieldComponent } from "../text-field/text-field.component";
 import { LabelComponent } from "../../content/label/label.component";
@@ -149,7 +153,9 @@ const SEARCH_OVERLAY_POSITIONS: ConnectedPosition[] = [
     "[class.tedi-search--has-button]": "!!button()",
   },
 })
-export class SearchComponent<T = unknown> implements ControlValueAccessor {
+export class SearchComponent<T = unknown>
+  implements OnInit, DoCheck, ControlValueAccessor
+{
   /**
    * Unique identifier for the input element, used to associate the label.
    */
@@ -205,6 +211,12 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
    * FeedbackText component inputs (hint / validation message).
    */
   feedbackText = input<ComponentInputs<FeedbackTextComponent>>();
+  /**
+   * Sets the validation state when the message is shown outside the field. Link external message
+   * to the input with `aria-describedby`.
+   * @default "default"
+   */
+  state = input<InputState>("default");
   /**
    * Accessible name for the search landmark. Unnamed by default; set it when the
    * page has more than one search. It does not name the field.
@@ -291,6 +303,7 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
   private readonly suggestionRows = viewChildren(SearchSuggestionComponent);
 
   private readonly formDisabled = signal(false);
+  private readonly derived = deriveControlState();
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly translationService = inject(TediTranslationService);
   private readonly renderer = inject(Renderer2);
@@ -323,6 +336,8 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
   readonly panelOrigin = signal<Element>(this.hostElement.nativeElement);
 
   readonly isDisabled = computed(() => this.disabled() || this.formDisabled());
+
+  readonly controlInvalid = this.derived.invalid;
 
   readonly fieldIcon = computed(() =>
     this.button() ? undefined : this.searchIcon(),
@@ -722,6 +737,14 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
 
   focus(): void {
     this.inputRef().nativeElement.focus();
+  }
+
+  ngOnInit(): void {
+    this.derived.connect();
+  }
+
+  ngDoCheck(): void {
+    this.derived.sync();
   }
 
   writeValue(value: string | null): void {

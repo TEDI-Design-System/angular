@@ -8,6 +8,9 @@ import { FormFieldComponent } from "./form-field.component";
 import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
 import { LabelComponent } from "../../content/label/label.component";
 import { TextFieldComponent } from "../text-field/text-field.component";
+import { TextComponent } from "../../base/text/text.component";
+import { ColComponent } from "../../helpers/grid/col/col.component";
+import { RowComponent } from "../../helpers/grid/row/row.component";
 
 /**
  * Groups a label and a form control, and provides shared field features such as
@@ -23,6 +26,9 @@ export default {
         FeedbackTextComponent,
         LabelComponent,
         TextFieldComponent,
+        TextComponent,
+        RowComponent,
+        ColComponent,
       ],
     }),
   ],
@@ -53,6 +59,12 @@ export default {
       control: "number",
       description:
         "Shows a live character counter and marks excess text as invalid.",
+    },
+    state: {
+      control: "radio",
+      options: ["default", "valid", "error"],
+      description:
+        "Sets the validation state when the message is shown outside the field. Link external message to the input with `aria-describedby`.",
     },
   },
 } as Meta<FormFieldComponent>;
@@ -132,6 +144,59 @@ export const WithFeedback: Story = {
         <input tedi-text-field id="form-field-feedback" />
         <tedi-feedback-text text="Helpful information about this field" />
       </tedi-form-field>
+    `,
+  }),
+};
+
+/**
+ * With a feedback text inside the field, the state follows its type. Set `state` only when the
+ * message is shown outside the field, and link that message to the input with `aria-describedby`.
+ */
+export const States: Story = {
+  render: () => ({
+    template: `
+      <tedi-row cols="1" gapY="3">
+        <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center">
+          <tedi-col width="1"><p tedi-text modifiers="bold">Success</p></tedi-col>
+          <tedi-col width="1" [sm]="{ width: 5 }">
+            <tedi-form-field>
+              <label tedi-label for="form-field-states-success">Label</label>
+              <input tedi-text-field id="form-field-states-success" />
+              <tedi-feedback-text text="Feedback text" type="valid" />
+            </tedi-form-field>
+          </tedi-col>
+        </tedi-row>
+        <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center">
+          <tedi-col width="1"><p tedi-text modifiers="bold">Error</p></tedi-col>
+          <tedi-col width="1" [sm]="{ width: 5 }">
+            <tedi-form-field>
+              <label tedi-label for="form-field-states-error">Label</label>
+              <input tedi-text-field id="form-field-states-error" />
+              <tedi-feedback-text text="Feedback text" type="error" />
+            </tedi-form-field>
+          </tedi-col>
+        </tedi-row>
+        <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center">
+          <tedi-col width="1"><p tedi-text modifiers="bold">External success</p></tedi-col>
+          <tedi-col width="1" [sm]="{ width: 5 }">
+            <tedi-form-field state="valid">
+              <label tedi-label for="form-field-states-external-success">Label</label>
+              <input tedi-text-field id="form-field-states-external-success" aria-describedby="form-field-states-external-success-message" />
+            </tedi-form-field>
+            <tedi-feedback-text id="form-field-states-external-success-message" text="Message shown outside the field" type="valid" />
+          </tedi-col>
+        </tedi-row>
+        <tedi-row cols="1" [sm]="{ cols: 6 }" alignItems="center">
+          <tedi-col width="1"><p tedi-text modifiers="bold">External error</p></tedi-col>
+          <tedi-col width="1" [sm]="{ width: 5 }">
+            <tedi-form-field state="error">
+              <label tedi-label for="form-field-states-external-error">Label</label>
+              <input tedi-text-field id="form-field-states-external-error" aria-describedby="form-field-states-external-error-message" />
+            </tedi-form-field>
+            <tedi-feedback-text id="form-field-states-external-error-message" text="Message shown outside the field" type="error" />
+          </tedi-col>
+        </tedi-row>
+      </tedi-row>
     `,
   }),
 };

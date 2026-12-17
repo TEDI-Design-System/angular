@@ -1,6 +1,7 @@
 <tedi-form-field
   class="tedi-search__field"
   [size]="size()"
+  [state]="state()"
   [icon]="fieldIcon()"
   [clearable]="clearable() && !isDisabled()"
   [showClearOnInteraction]="showClearOnInteraction()"
@@ -24,6 +25,7 @@
     [value]="value()"
     [placeholder]="placeholder()"
     [disabled]="isDisabled()"
+    [invalid]="controlInvalid()"
     [attr.aria-label]="inputAriaLabel()"
     (valueChange)="onInputValue($event)"
     (clear)="onClear()"

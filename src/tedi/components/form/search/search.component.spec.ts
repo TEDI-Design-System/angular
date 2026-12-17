@@ -297,6 +297,65 @@ describe("SearchComponent", () => {
     expect(getInput().getAttribute("aria-describedby")).toBeNull();
   });
 
+  describe("state", () => {
+    const getBox = () =>
+      el.querySelector(".tedi-form-field__box") as HTMLElement;
+
+    it("should show neither state by default", () => {
+      expect(getBox().classList).not.toContain("tedi-field-surface--invalid");
+      expect(getBox().classList).not.toContain("tedi-field-surface--valid");
+      expect(getInput().getAttribute("aria-invalid")).toBeNull();
+    });
+
+    it("should show the error state", () => {
+      fixture.componentRef.setInput("state", "error");
+      fixture.detectChanges();
+
+      expect(getBox().classList).toContain("tedi-field-surface--invalid");
+      expect(getInput().getAttribute("aria-invalid")).toBe("true");
+    });
+
+    it("should show the valid state", () => {
+      fixture.componentRef.setInput("state", "valid");
+      fixture.detectChanges();
+
+      expect(getBox().classList).toContain("tedi-field-surface--valid");
+      expect(getInput().getAttribute("aria-invalid")).toBeNull();
+    });
+
+    it("should link an external message to the input in the error state", () => {
+      fixture.componentRef.setInput("state", "error");
+      component.setDescribedBy(["external-error"]);
+      fixture.detectChanges();
+
+      expect(getInput().getAttribute("aria-describedby")).toContain(
+        "external-error",
+      );
+    });
+
+    it("should keep the error from an error feedback text by default", () => {
+      fixture.componentRef.setInput("feedbackText", {
+        text: "Viga",
+        type: "error",
+      });
+      fixture.detectChanges();
+
+      expect(getBox().classList).toContain("tedi-field-surface--invalid");
+    });
+
+    it("should let the error state win over a valid feedback text", () => {
+      fixture.componentRef.setInput("state", "error");
+      fixture.componentRef.setInput("feedbackText", {
+        text: "Korras",
+        type: "valid",
+      });
+      fixture.detectChanges();
+
+      expect(getBox().classList).toContain("tedi-field-surface--invalid");
+      expect(getBox().classList).not.toContain("tedi-field-surface--valid");
+    });
+  });
+
   describe("ControlValueAccessor", () => {
     it("writeValue() should set the value (and default null to empty)", () => {
       component.writeValue("abc");
@@ -1257,17 +1316,37 @@ describe("SearchComponent with reactive forms", () => {
     expect(host.control.value).toBe("typed");
   });
 
-  it("should keep the search's own control off the input it renders", () => {
-    // The inner `input[tedi-text-field]` holds no control of its own; picking up
-    // the search's would have it claim an error state for a value it never sees.
-    host.control.setValidators(Validators.required);
-    host.control.markAsTouched();
-    host.control.updateValueAndValidity();
-    hostFixture.detectChanges();
+  describe("control state", () => {
+    const getBox = () =>
+      hostEl.querySelector(".tedi-form-field__box") as HTMLElement;
 
-    const input = getInput();
-    expect(input.getAttribute("aria-invalid")).toBeNull();
-    expect(input.classList.contains("tedi-field-surface--invalid")).toBe(false);
+    beforeEach(() => {
+      host.control.setValidators(Validators.required);
+      host.control.updateValueAndValidity();
+      hostFixture.detectChanges();
+    });
+
+    it("should not show an error while the control is untouched", () => {
+      expect(getInput().getAttribute("aria-invalid")).toBeNull();
+      expect(getBox().classList).not.toContain("tedi-field-surface--invalid");
+    });
+
+    it("should show an error once the invalid control is touched", () => {
+      host.control.markAsTouched();
+      hostFixture.detectChanges();
+
+      expect(getInput().getAttribute("aria-invalid")).toBe("true");
+      expect(getBox().classList).toContain("tedi-field-surface--invalid");
+    });
+
+    it("should clear the error once the control becomes valid", () => {
+      host.control.markAsTouched();
+      host.control.setValue("query");
+      hostFixture.detectChanges();
+
+      expect(getInput().getAttribute("aria-invalid")).toBeNull();
+      expect(getBox().classList).not.toContain("tedi-field-surface--invalid");
+    });
   });
 });
 
