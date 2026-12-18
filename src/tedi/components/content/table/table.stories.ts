@@ -3020,7 +3020,7 @@ export const CollapsibleRowsExpandedByDefault: Story = {
       [columns]="columns"
       [renderSubComponent]="nestedTable"
       [getRowCanExpand]="getRowCanExpand"
-      [defaultState]="{ expanded: true }"
+      [defaultState]="{ expanded: { '0': true } }"
       [pagination]="pagination"
       ${TABLE_APPEARANCE_BINDINGS}
     />
@@ -3072,6 +3072,7 @@ export const NestedTable: Story = {
   [columns]="columns"
   [renderSubComponent]="nestedTable"
   [getRowCanExpand]="getRowCanExpand"
+  [defaultState]="{ expanded: { '0': true } }"
   striped
   verticalBorders
   size="small"

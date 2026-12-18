@@ -198,6 +198,7 @@ $own-rows: ":where(.tedi-table__scroll) > :where(.tedi-table__table) > * > *";
 }
 
 .tedi-table__body .tedi-table__row--sub-component>.tedi-table__cell {
+  padding: 0;
   background: var(--table-striped);
   border-bottom: 0;
 }
@@ -208,10 +209,6 @@ $own-rows: ":where(.tedi-table__scroll) > :where(.tedi-table__table) > * > *";
 
 .tedi-table__row--sub-row>.tedi-table__cell {
   background: var(--table-striped);
-}
-
-.tedi-table__cell--sub-component {
-  padding: 0;
 }
 
 // Not transitioned — tree sub-rows are real `<tr>`s that can't animate, so
