@@ -81,7 +81,9 @@ afterAll(() => {
         [printVisibility]="printVisibility()"
       >
         <button tedi-tabs-trigger id="tab-1">Tab 1</button>
-        <button tedi-tabs-trigger id="tab-2">Tab 2</button>
+        <button tedi-tabs-trigger id="tab-2">
+          <span [class.highlight]="highlight()">Ready ({{ count() }})</span>
+        </button>
         <button tedi-tabs-trigger id="tab-3" [disabled]="true">Tab 3</button>
       </tedi-tabs-list>
       <tedi-tabs-content id="tab-1">Content 1</tedi-tabs-content>
@@ -91,6 +93,8 @@ afterAll(() => {
   `,
 })
 class HostComponent {
+  count = input(0);
+  highlight = input(false);
   value = input<string>();
   defaultValue = input("tab-1");
   overflowMode = input<TabsOverflowMode>("dropdown");
@@ -546,6 +550,34 @@ describe("Tabs", () => {
       expect(
         fixture.debugElement.query(By.css(".tedi-tabs-list__more-btn")),
       ).toBeTruthy();
+    });
+
+    it("updates the overflow item's content and accessible name when counts change", async () => {
+      const fixture = setup();
+      simulateOverflow(fixture);
+      fixture.componentRef.setInput("count", 3);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      fixture.nativeElement.querySelector(".tedi-tabs-list__more-btn").click();
+      fixture.detectChanges();
+
+      const item = document.querySelector<HTMLElement>('[role="menuitem"]')!;
+      expect(item.textContent?.trim()).toBe("Ready (3)");
+      expect(item.getAttribute("aria-label")).toBe("Ready (3)");
+
+      fixture.componentRef.setInput("count", 5);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(item.textContent?.trim()).toBe("Ready (5)");
+      expect(item.getAttribute("aria-label")).toBe("Ready (5)");
+
+      fixture.componentRef.setInput("highlight", true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(item.querySelector(".highlight")).not.toBeNull();
     });
 
     it("excludes the active tab from the dropdown items", () => {
