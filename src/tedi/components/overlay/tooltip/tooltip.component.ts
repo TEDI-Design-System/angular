@@ -67,6 +67,12 @@ export class TooltipComponent {
   readonly openWith = input<TooltipOpenWith>("both");
 
   /**
+   * Hides the tooltip from assistive technology when it repeats the trigger's accessible name.
+   * @default false
+   */
+  readonly ariaHidden = input(false);
+
+  /**
    * Controlled open state. When set (not `undefined`), it overrides the built-in
    * trigger behavior; typically paired with `openWith="none"`. Leave unset for the
    * default trigger-driven behavior.

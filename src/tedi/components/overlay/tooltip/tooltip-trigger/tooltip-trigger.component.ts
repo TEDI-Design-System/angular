@@ -57,7 +57,7 @@ export class TooltipTriggerComponent implements AfterViewChecked {
         .split(/\s+/)
         .filter((token) => token && token !== id);
 
-      if (this.tooltip.isOpen()) {
+      if (this.tooltip.isOpen() && !this.tooltip.ariaHidden()) {
         ids.push(id);
       }
 

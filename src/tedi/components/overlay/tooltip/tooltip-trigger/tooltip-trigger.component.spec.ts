@@ -8,6 +8,7 @@ import { provideRouter, RouterLink } from "@angular/router";
 class MockTooltipComponent {
   descriptionId = "mock-tooltip-id";
   isOpen = signal(false);
+  ariaHidden = signal(false);
   isContentHovered = jest.fn(() => false);
   timeoutDelay = jest.fn(() => 100);
   hideTimeout?: ReturnType<typeof setTimeout>;

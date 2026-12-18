@@ -64,8 +64,7 @@ export default {
     },
     ariaLabel: {
       control: "text",
-      description:
-        'Accessible label of the button, rendered as `title` or `aria-label` depending on `showTitle`. Overrides the translated default label "close".',
+      description: 'Overrides the translated "close" label.',
       table: {
         defaultValue: { summary: "close" },
       },
@@ -78,14 +77,7 @@ export default {
         defaultValue: { summary: "close" },
       },
     },
-    showTitle: {
-      control: "boolean",
-      description:
-        "Render the label as a native `title` attribute, which also names the button. When `false`, the label is set as `aria-label` instead. Set to `false` when the button is wrapped in a `tedi-tooltip` so the native tooltip does not double the custom one.",
-      table: {
-        defaultValue: { summary: "true" },
-      },
-    },
+    showTitle: { table: { disable: true } },
   },
   parameters: {
     status: {
@@ -102,7 +94,6 @@ export const Default: Story = {
     size: "default",
     iconSize: 24,
     icon: "close",
-    showTitle: true,
   },
   render: (args) => ({
     props: args,
@@ -181,27 +172,22 @@ export const CustomIcon: Story = {
   }),
 };
 
-/**
- * Wrap the button in a `tedi-tooltip` to show a custom tooltip on hover.
- * Set `[showTitle]="false"` so the native browser tooltip (the `title`
- * attribute) does not double the custom one: the label then moves to `aria-label`.
- */
+/** When the tooltip repeats the button label, set `ariaHidden` to avoid a second announcement. */
 export const WithTooltip: Story = {
   render: () => ({
     template: `
       <div class="flex gap-2">
-        <tedi-tooltip>
+        <tedi-tooltip [ariaHidden]="true">
           <tedi-tooltip-trigger>
-            <button tedi-closing-button [showTitle]="false"></button>
+            <button tedi-closing-button></button>
           </tedi-tooltip-trigger>
           <tedi-tooltip-content>Sulge</tedi-tooltip-content>
         </tedi-tooltip>
-        <tedi-tooltip>
+        <tedi-tooltip [ariaHidden]="true">
           <tedi-tooltip-trigger>
             <button
               tedi-closing-button
               icon="delete"
-              [showTitle]="false"
               ariaLabel="Kustuta"
             ></button>
           </tedi-tooltip-trigger>

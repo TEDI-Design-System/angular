@@ -90,6 +90,12 @@ export default {
         },
       },
     },
+    ariaHidden: {
+      control: "boolean",
+      description:
+        "Hide the tooltip from assistive technology when it repeats the trigger's accessible name.",
+      table: { category: "tooltip", defaultValue: { summary: "false" } },
+    },
     openWith: {
       control: "radio",
       description:
@@ -238,13 +244,14 @@ export const Default: Story = {
     timeoutDelay: 100,
     offset: 4,
     interactive: true,
+    ariaHidden: false,
     maxWidth: "medium",
     openWith: "both",
   },
   render: (args) => ({
     props: args,
     template: `
-      <tedi-tooltip [position]="position" [delay]="delay" [timeoutDelay]="timeoutDelay" [offset]="offset" [preventOverflow]="preventOverflow" [openWith]="openWith">
+      <tedi-tooltip [position]="position" [delay]="delay" [timeoutDelay]="timeoutDelay" [offset]="offset" [preventOverflow]="preventOverflow" [openWith]="openWith" [ariaHidden]="ariaHidden">
         <tedi-tooltip-trigger [interactive]="interactive">
           <button tedi-info-button></button>
         </tedi-tooltip-trigger>

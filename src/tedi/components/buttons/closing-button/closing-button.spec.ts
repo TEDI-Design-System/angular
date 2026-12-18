@@ -55,20 +55,30 @@ describe("ClosingButtonComponent", () => {
     expect(buttonElement.classList).toContain("tedi-closing-button--small");
   });
 
-  it("should name the button once through title by default", () => {
-    expect(buttonElement.getAttribute("title")).toBe("Sulge");
-    expect(buttonElement.hasAttribute("aria-label")).toBe(false);
+  it("should name the button through aria-label by default", () => {
+    expect(buttonElement.getAttribute("aria-label")).toBe("Sulge");
+    expect(buttonElement.hasAttribute("title")).toBe(false);
     expect(
       buttonElement.querySelector(".tedi-icon")?.getAttribute("aria-hidden"),
     ).toBe("true");
   });
 
-  it("should use ariaLabel as the title when provided", () => {
+  it("should override the translated aria-label", () => {
     fixture.componentRef.setInput("ariaLabel", "Eemalda");
     fixture.detectChanges();
 
-    expect(buttonElement.getAttribute("title")).toBe("Eemalda");
-    expect(buttonElement.hasAttribute("aria-label")).toBe(false);
+    expect(buttonElement.getAttribute("aria-label")).toBe("Eemalda");
+    expect(buttonElement.hasAttribute("title")).toBe(false);
+  });
+
+  it("keeps a fallback label without adding a title description alongside aria-labelledby", () => {
+    buttonElement.setAttribute("aria-labelledby", "tag-1");
+    fixture.componentRef.setInput("showTitle", true);
+    fixture.detectChanges();
+
+    expect(buttonElement.getAttribute("aria-labelledby")).toBe("tag-1");
+    expect(buttonElement.getAttribute("aria-label")).toBe("Sulge");
+    expect(buttonElement.hasAttribute("title")).toBe(false);
   });
 
   it("should set only aria-label when showTitle=false", () => {

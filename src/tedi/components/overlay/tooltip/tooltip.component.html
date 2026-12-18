@@ -9,6 +9,7 @@
 >
   <div
     class="tedi-tooltip__container"
+    [attr.aria-hidden]="ariaHidden() || null"
     [attr.data-placement]="currentPlacement()"
   >
     <div
