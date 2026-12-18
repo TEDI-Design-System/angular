@@ -47,7 +47,7 @@ $own-rows: ":where(.tedi-table__scroll) > :where(.tedi-table__table) > * > *";
   font-weight: var(--body-regular-weight);
   color: var(--general-text-tertiary);
   text-align: left;
-  white-space: nowrap;
+  white-space: normal;
   background: var(--table-default);
 
   // Border on the cell (not the <thead>) so it spans the full scroll width —
@@ -566,24 +566,9 @@ $own-rows: ":where(.tedi-table__scroll) > :where(.tedi-table__table) > * > *";
       inset 0 -1px 0 var(--table-border-th);
   }
 
-  // The pinned header casts a full-width downward elevation shadow over the
-  // scrolled body once scrolled down. Drawn with a gradient pseudo (a
-  // drop-shadow on a border-collapse cell would be clipped) on the row rather
-  // than on each cell: a per-cell pseudo is redrawn by every header cell that
-  // scrolls underneath a frozen column, and the two gradients composite there
-  // into a visibly darker band. The row spans the table's full scroll width, so
-  // one strip covers the viewport at any horizontal offset. The column
-  // side-shadow (::after, defined with the sticky columns) already spans full
-  // height, header included.
-  > .tedi-table__scroll--shadow-header > :where(.tedi-table__table) > .tedi-table__head > .tedi-table__row::after {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    left: 0;
-    height: var(--tedi-dimensions-03);
-    pointer-events: none;
-    content: "";
-    background: linear-gradient(to bottom, var(--tedi-alpha-10), transparent);
+  // A row pseudo-element creates an anonymous table cell that takes up spare column width.
+  > .tedi-table__scroll--shadow-header > :where(.tedi-table__table) > .tedi-table__head > .tedi-table__row {
+    filter: drop-shadow(0 var(--tedi-dimensions-02) var(--tedi-dimensions-02) var(--tedi-alpha-10));
   }
 }
 
