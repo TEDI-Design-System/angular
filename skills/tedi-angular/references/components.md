@@ -500,8 +500,9 @@ Controls projected into `[item-title]` own their events, routing, disabled state
   TimeField. On its own, with no value, the `scroll` wheel parks on `12:00` as display only, and
   nothing is selected until the user picks.
 - **`tedi-timeline`, not `tedi-vertical-stepper`, for a read-only status display.** Stepper steps
-  are navigation: a step without a `route` still renders as a button. Timeline is the
-  non-interactive component for showing progress, such as an application's processing status.
+  are navigation: each step is a link or a button, and a parent step toggles its sub-steps.
+  Timeline is the non-interactive component for showing progress, such as an application's
+  processing status.
 - **`tedi-table`, not `tedi-table-styles`.** The Community `tedi-table-styles` only paints a
   hand-rolled `<table>`; the TEDI-Ready `tedi-table` brings TanStack sorting, filtering and
   pagination.
