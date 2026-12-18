@@ -41,10 +41,7 @@ export class CardStepperStepComponent {
    */
   error = input(false, { transform: booleanAttribute });
   /**
-   * Remove the step from the stepper's own navigation: the arrows skip it and
-   * the step list renders it as non-selectable. Setting `activeStep` to it
-   * still works, so the app can place the user here deliberately — the arrows
-   * then navigate away from it as usual.
+   * Makes the step unreachable from the arrows and the step list.
    * @default false
    */
   disabled = input(false, { transform: booleanAttribute });

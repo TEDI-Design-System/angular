@@ -2,7 +2,6 @@ import {
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
-  computed,
   input,
   output,
   ViewEncapsulation,
@@ -54,17 +53,4 @@ export class CardStepperSubStepComponent {
    * Disabled and informative sub-steps render as text and cannot be picked.
    */
   itemSelect = output<void>();
-
-  /** @internal Completed wins over error, as in `tedi-vertical-stepper-item`. */
-  readonly progressState = computed(() => {
-    if (this.completed()) {
-      return "completed";
-    }
-
-    if (this.error()) {
-      return "error";
-    }
-
-    return "default";
-  });
 }
