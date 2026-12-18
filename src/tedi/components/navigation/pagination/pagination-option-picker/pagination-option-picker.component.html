@@ -1,0 +1,34 @@
+<cdk-virtual-scroll-viewport
+  class="tedi-pagination-option-picker__viewport"
+  [class.tedi-pagination-option-picker__viewport--ready]="ready()"
+  [itemSize]="itemSize"
+  [style.--_tedi-pagination-option-picker-count]="options().length"
+  minBufferPx="240"
+  maxBufferPx="480"
+>
+  <button
+    *cdkVirtualFor="
+      let option of options();
+      trackBy: trackByValue;
+      let last = last
+    "
+    type="button"
+    class="tedi-pagination-option-picker__item"
+    [class.tedi-pagination-option-picker__item--selected]="
+      option.value === selectedValue()
+    "
+    [class.tedi-pagination-option-picker__item--last]="last"
+    [attr.aria-current]="option.value === selectedValue() ? 'true' : null"
+    [attr.aria-label]="option.ariaLabel"
+    (click)="optionSelect.emit(option.value)"
+  >
+    <span
+      class="tedi-pagination-option-picker__radio"
+      [class.tedi-pagination-option-picker__radio--selected]="
+        option.value === selectedValue()
+      "
+      aria-hidden="true"
+    ></span>
+    <span class="tedi-pagination-option-picker__label">{{ option.label }}</span>
+  </button>
+</cdk-virtual-scroll-viewport>

@@ -23,7 +23,13 @@
         (keydown)="handleDropdownKeydown($event)"
       >
         @if (hasCustomContent()) {
-          <div class="tedi-filter-dropdown__custom-content">
+          <div
+            class="tedi-filter-dropdown__custom-content"
+            [class.tedi-filter-dropdown__custom-content--scrollable]="
+              resolvedMaxHeight() !== null
+            "
+            [style.max-height]="resolvedMaxHeight()"
+          >
             <ng-content select="[tediFilterContent]" />
           </div>
           @if (showClear()) {
@@ -49,6 +55,7 @@
           <div
             #optionsList
             class="tedi-filter-dropdown__options"
+            [style.max-height]="resolvedMaxHeight()"
             role="listbox"
             [attr.aria-label]="text()"
             [attr.aria-activedescendant]="activeDescendantId()"
@@ -142,6 +149,7 @@
           <div
             #optionsList
             class="tedi-filter-dropdown__options"
+            [style.max-height]="resolvedMaxHeight()"
             role="listbox"
             aria-multiselectable="true"
             [attr.aria-label]="text()"

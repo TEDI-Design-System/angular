@@ -2,10 +2,19 @@ import { formatFileSize } from "./file.util";
 
 describe("formatFileSize", () => {
   it("steps up through the units as the count grows", () => {
-    expect(formatFileSize(512, "en")).toBe("512B");
+    expect(formatFileSize(512, "en")).toBe("512\u00a0B");
     expect(formatFileSize(1024, "en")).toBe("1 kB");
     expect(formatFileSize(1024 ** 2, "en")).toBe("1 MB");
     expect(formatFileSize(1024 ** 3, "en")).toBe("1 GB");
+    expect(formatFileSize(1024 ** 4, "en")).toBe("1 TB");
+  });
+
+  it("formats terabytes in every language", () => {
+    const bytes = 1.5 * 1024 ** 4;
+
+    expect(formatFileSize(bytes, "et")).toBe("1,5 TB");
+    expect(formatFileSize(bytes, "en")).toBe("1.5 TB");
+    expect(formatFileSize(bytes, "ru")).toBe("1,5 ТБ");
   });
 
   it("writes the units and the decimal mark the way the language does", () => {
@@ -21,6 +30,12 @@ describe("formatFileSize", () => {
     // `short` would read "100 baiti" beside the `kB` one magnitude up.
     expect(formatFileSize(100, "et")).toBe("100 B");
     expect(formatFileSize(100, "ru")).toBe("100 Б");
+  });
+
+  it("puts a no-break space before the English byte unit", () => {
+    // The narrow pattern has none: "512B", beside "1.5 kB" and "2 GB".
+    expect(formatFileSize(512, "en")).toBe("512\u00a0B");
+    expect(formatFileSize(1023, "en")).toBe("1,023\u00a0B");
   });
 
   it("falls back to Estonian, like the translation service", () => {

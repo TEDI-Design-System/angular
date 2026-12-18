@@ -54,7 +54,11 @@ class MultiselectHostComponent {
   standalone: true,
   imports: [FilterComponent, FilterContentDirective],
   template: `
-    <tedi-filter text="Aeg alates" [selected]="selected">
+    <tedi-filter
+      text="Aeg alates"
+      [selected]="selected"
+      [maxHeight]="maxHeight"
+    >
       <div tediFilterContent class="custom-datepicker">
         <p>Custom datepicker content</p>
       </div>
@@ -63,6 +67,7 @@ class MultiselectHostComponent {
 })
 class FilterWithCustomContentHostComponent {
   selected = false;
+  maxHeight: number | undefined = undefined;
 }
 
 @Component({
@@ -606,6 +611,47 @@ describe("FilterComponent", () => {
 
       component.onSearchClear();
       expect(component.searchTerm()).toBe("");
+    });
+  });
+
+  describe("maxHeight", () => {
+    const getOptionsList = (): HTMLElement =>
+      fixture.debugElement.query(By.css(".tedi-filter-dropdown__options"))
+        .nativeElement;
+
+    it("leaves the option list on the default token cap when not set", () => {
+      fixture.componentRef.setInput("options", TEST_OPTIONS);
+      fixture.detectChanges();
+      component.dropdown()?.showDropdown();
+      fixture.detectChanges();
+
+      expect(getOptionsList().style.maxHeight).toBe("");
+    });
+
+    it("treats a number as pixels on the single-select option list", () => {
+      fixture.componentRef.setInput("options", TEST_OPTIONS);
+      fixture.componentRef.setInput("maxHeight", 280);
+      fixture.detectChanges();
+      component.dropdown()?.showDropdown();
+      fixture.detectChanges();
+
+      expect(getOptionsList().style.maxHeight).toBe("280px");
+    });
+
+    it("uses a string as-is on the multiselect option list, outside search and clear", () => {
+      fixture.componentRef.setInput("options", TEST_OPTIONS);
+      fixture.componentRef.setInput("allowMultiple", true);
+      fixture.componentRef.setInput("showSearch", true);
+      fixture.componentRef.setInput("showClear", true);
+      fixture.componentRef.setInput("maxHeight", "20rem");
+      fixture.detectChanges();
+      component.dropdown()?.showDropdown();
+      fixture.detectChanges();
+
+      const list = getOptionsList();
+      expect(list.style.maxHeight).toBe("20rem");
+      expect(list.querySelector(".tedi-filter-dropdown__search")).toBeNull();
+      expect(list.querySelector(".tedi-filter-dropdown__clear")).toBeNull();
     });
   });
 
@@ -1521,6 +1567,30 @@ describe("FilterComponent", () => {
         By.css(".tedi-filter__button"),
       );
       expect(button.nativeElement.hasAttribute("aria-haspopup")).toBe(true);
+    });
+
+    it("caps custom content with maxHeight and makes it scrollable", () => {
+      const content = (): HTMLElement =>
+        hostFixture.debugElement.query(
+          By.css(".tedi-filter-dropdown__custom-content"),
+        ).nativeElement;
+
+      expect(content().style.maxHeight).toBe("");
+      expect(
+        content().classList.contains(
+          "tedi-filter-dropdown__custom-content--scrollable",
+        ),
+      ).toBe(false);
+
+      hostFixture.componentInstance.maxHeight = 200;
+      hostFixture.detectChanges();
+
+      expect(content().style.maxHeight).toBe("200px");
+      expect(
+        content().classList.contains(
+          "tedi-filter-dropdown__custom-content--scrollable",
+        ),
+      ).toBe(true);
     });
   });
 

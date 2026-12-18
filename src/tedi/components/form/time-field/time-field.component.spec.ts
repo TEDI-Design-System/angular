@@ -52,6 +52,52 @@ describe("TimeFieldComponent", () => {
     expect(component.value()).toBeNull();
   });
 
+  describe("min and max time", () => {
+    it.each([
+      ["09:00", "17:00"],
+      ["9:00", "17:00"],
+    ])(
+      "passes min %p and max %p to the native input normalized",
+      (min, max) => {
+        fixture.componentRef.setInput("useNativePicker", true);
+        fixture.componentRef.setInput("minTime", min);
+        fixture.componentRef.setInput("maxTime", max);
+        fixture.detectChanges();
+        const input = el.querySelector("input")!;
+        expect(input.getAttribute("min")).toBe("09:00");
+        expect(input.getAttribute("max")).toBe("17:00");
+      },
+    );
+
+    it("keeps a typed native time outside the bounds out of the value and reverts it on blur", () => {
+      fixture.componentRef.setInput("useNativePicker", true);
+      fixture.componentRef.setInput("minTime", "10:00");
+      fixture.componentRef.setInput("value", "11:00");
+      fixture.detectChanges();
+      const input = el.querySelector("input")!;
+      input.value = "09:00";
+      input.dispatchEvent(new Event("input"));
+      expect(component.value()).toBe("11:00");
+      component.handleBlur();
+      expect(component.value()).toBe("11:00");
+      expect(component.inputValue()).toBe("11:00");
+    });
+
+    it("keeps a typed time past maxTime out of the value on blur", () => {
+      fixture.componentRef.setInput("maxTime", "17:00");
+      fixture.detectChanges();
+      component.inputValue.set("18:00");
+      component.handleBlur();
+      expect(component.value()).toBeNull();
+    });
+
+    it("leaves min and max off the text input", () => {
+      fixture.componentRef.setInput("minTime", "09:00");
+      fixture.detectChanges();
+      expect(el.querySelector("input")!.hasAttribute("min")).toBe(false);
+    });
+  });
+
   describe("input", () => {
     it("should have correct id", () => {
       const input = el.querySelector("input");
@@ -359,13 +405,6 @@ describe("TimeFieldComponent", () => {
       expect(component.invalid()).toBe(true);
     });
 
-    it("should expose invalid signal driven by the invalid input", () => {
-      expect(component.invalid()).toBe(false);
-      fixture.componentRef.setInput("invalid", true);
-      fixture.detectChanges();
-      expect(component.invalid()).toBe(true);
-    });
-
     it("should provide focus method that focuses the input", () => {
       const input = el.querySelector(
         ".tedi-time-field__input",
@@ -410,6 +449,19 @@ describe("TimeFieldComponent", () => {
       ) as HTMLInputElement;
       expect(input).toBeTruthy();
       expect(input.type).toBe("time");
+    });
+
+    it("should set the native step from minuteStep", () => {
+      const input = el.querySelector(
+        ".tedi-time-field__input",
+      ) as HTMLInputElement;
+      expect(input.hasAttribute("step")).toBe(false);
+      fixture.componentRef.setInput("minuteStep", 15);
+      fixture.detectChanges();
+      expect(input.getAttribute("step")).toBe("900");
+      fixture.componentRef.setInput("minuteStep", 7);
+      fixture.detectChanges();
+      expect(input.hasAttribute("step")).toBe(false);
     });
 
     it("should render trigger button without popover", () => {
@@ -663,6 +715,8 @@ describe("TimeFieldComponent", () => {
           timeSlots: ["09:00", "09:30"],
           columns: 2,
           minuteStep: 5,
+          minTime: null,
+          maxTime: null,
         }),
       );
     });

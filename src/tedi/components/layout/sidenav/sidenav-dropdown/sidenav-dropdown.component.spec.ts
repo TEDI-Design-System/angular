@@ -50,17 +50,11 @@ describe("SideNavDropdownComponent", () => {
 
     fixture = TestBed.createComponent(SideNavDropdownComponent);
     fixture.detectChanges();
-    dropdownElement = fixture.nativeElement.querySelector("ul");
+    dropdownElement = fixture.nativeElement;
   });
 
   it("should create the component", () => {
     expect(fixture.componentInstance).toBeTruthy();
-  });
-
-  it("should have wrapper class on host element", () => {
-    expect(
-      fixture.nativeElement.classList.contains("tedi-sidenav-dropdown-wrapper"),
-    ).toBe(true);
   });
 
   it("should have the base CSS class on ul element", () => {
@@ -75,6 +69,19 @@ describe("SideNavDropdownComponent", () => {
     expect(
       dropdownElement.classList.contains("tedi-sidenav-dropdown--open"),
     ).toBe(true);
+  });
+
+  it("is default-sized and undivided by default, with textSize and divided as modifier classes", () => {
+    expect(dropdownElement.className).not.toMatch(/--small|--divided/);
+
+    fixture.componentRef.setInput("textSize", "small");
+    fixture.componentRef.setInput("divided", true);
+    fixture.detectChanges();
+
+    expect(dropdownElement.classList).toContain("tedi-sidenav-dropdown--small");
+    expect(dropdownElement.classList).toContain(
+      "tedi-sidenav-dropdown--divided",
+    );
   });
 
   it("ngAfterViewInit should set the `element` signal to the host element", () => {

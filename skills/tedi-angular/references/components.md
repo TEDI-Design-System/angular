@@ -110,11 +110,10 @@ the part of this document worth maintaining by hand.
 
 ### The `/tedi` and `/community` entry points collide
 
-This is the highest-value trap in the Angular library and it has no React equivalent. **27 selectors
+This is the highest-value trap in the Angular library and it has no React equivalent. **25 selectors
 are declared in both entry points, under identical class names**, including `tedi-card`,
-`tedi-modal`, `tedi-accordion`, `tedi-tabs`, `tedi-dropdown`, `tedi-form-field`, `tedi-pagination`,
-`tedi-search`, `tedi-tag`, `[tedi-floating-button]`, `tedi-file-dropzone`, and the checkbox/radio
-group family.
+`tedi-modal`, `tedi-tabs`, `tedi-dropdown`, `tedi-form-field`, `tedi-pagination`, `tedi-search`,
+`[tedi-floating-button]`, `tedi-file-dropzone`, and the checkbox/radio group family.
 
 `CardComponent` from `/community` and `CardComponent` from `/tedi` are different components with
 different input APIs behind the same `<tedi-card>` tag. Consequences:
@@ -216,6 +215,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   `icon` input, not from projection, so you cannot swap in your own `tedi-icon` or add trailing
   content. It is decorative and `aria-hidden`, which means the projected text is the whole accessible
   name — if the icon carries meaning the text doesn't, compose a heading and an icon yourself.
+- **`tediSheetGroup` lets descendant sheets share navigation.** Headers gain arrows and a position
+  indicator when at least two sheets are open. Arrows wrap in opening order. Closing the active sheet
+  selects the next sheet, or the previous one if it was last. Switching preserves each open sheet's
+  content and collapsed state. A docked sheet in a group leaves the page interactive.
 - **`tedi-sheet` content goes in `<ng-template tediSheetContent>`.** The sheet renders it into an
   overlay only while open, so content placed directly in `<tedi-sheet>` stays on the page. The
   header, body, footer, `tediSheetTrigger` and `tediSheetClose` find the sheet through DI and must be
@@ -234,21 +237,28 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   the component owns the rule. No `registerOnValidatorChange` is needed — `validate()` is a pure
   function of the control value, which Angular already revalidates on every change.
 - **`tedi-file-dropzone` emits `fileRemove` alongside `filesChange`.** `filesChange` gives the new list;
-  `fileRemove` gives the single entry the user deleted, so an in-flight upload can be aborted or a blob
-  URL revoked without diffing the two arrays.
+  `fileRemove` gives each entry that left it — one the user deleted, the file a single-file zone
+  replaced, or one `duplicates="replace"` swapped out — so an in-flight upload can be aborted or a blob
+  URL revoked without diffing the two arrays. It fires after the list change.
 - **`tedi-file-dropzone` selects files, it does not upload them.** It validates against `accept` and
   `maxSize` and hands you the list; the upload, and setting each file's `isLoading` / `isValid` as it
-  progresses, is yours. A `validator` input adds a rule of your own on top, run on every selected file;
+  progresses, is yours. It does announce the result you report back: a listed file whose `isLoading`
+  ends is announced as uploaded, and one that turns invalid (`isValid: false`, or an `error`) as
+  failed, with its `error` as the reason. A file is followed by its `id`, so give every file one and
+  keep it unchanged in the array you set. Without an `id` a file is followed by its name, and files that
+  share a name may not be announced. A `validator` input adds a rule of your own on top, run on every selected file;
   the reason it returns lands on that file's `error` after the built-in ones and joins the summary,
   with the files it rejected named after it. Describe the rule in `hint`, which follows the allowed
   types and size in the one hint. `keepRejectedFiles` decides what happens to a file that fails
   `accept`, `maxSize` or `validator`: off (the default) discards it and summarises every rejection in
   one message under the dropzone, which paints the border red. On keeps it in the list with its
-  reason in that file's `error` and writes no summary of its own — so the form value holds it with
+  reason in that file's `error` and summarises only the files it did not list — a single-file zone
+  keeps a valid file over a rejected one — so the form value holds a listed one with
   `isValid: false`, and you must drop the files marked `isValid: false` before uploading. Filter on
   that, not on a truthy `isValid`: a preloaded file leaves it unset, and such a file is eligible. The
-  dropzone's own border stays neutral, but a bound control fails on that file, so the border turns
-  red once the control is touched or dirty. `error` is writable, so a failure the upload came back
+  dropzone's own border stays neutral for a listed rejected file, but a bound control fails on it, so
+  the border turns red once the control is touched or dirty; a rejected file it could not list turns
+  it red at once. `error` is writable, so a failure the upload came back
   with lands on the file it belongs to.
 - **`tedi-file-dropzone` shows at most one hint and one validation message, error first.** Pass your
   own text through `hint`, `error` and `success`, not projected `tedi-feedback-text`. `error` joins
@@ -258,7 +268,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   — so two different files sharing a name still both land. `duplicates` changes that: `rename` keeps
   both with the newcomer as `scan (1).pdf`, `replace` swaps the listed file for it. Those two match on
   the name alone, since that is the collision the user sees, and only a file that passes displaces its
-  namesake. Project an `*tediFileDropzoneFile` template to replace the built-in `tedi-attachment` row
+  namesake. A single-file zone has no second row to rename into, so it treats `rename` as `skip`:
+  the same file picked again is left alone, and any other file replaces the one held under its own
+  name. Under `replace` it swaps in the same file too and emits `fileRemove` for the old one, so a
+  failed upload can be retried. A single-file `tedi-file-upload` always replaces this way. Project an `*tediFileDropzoneFile` template to replace the built-in `tedi-attachment` row
   when a file needs a progress bar, an icon or its own feedback.
 - **`accept`, `maxSize` and `validator` apply to what is picked next.** Files already listed keep the
   verdict they were given, so clear them yourself if you tighten a restriction while they are listed.
@@ -277,7 +290,9 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   required dropzone is marked in two places: `[required]` on the label draws the asterisk, which is
   `aria-hidden`, and `[required]` on the dropzone adds the word to the zone's accessible name. The
   zone is a button, which ARIA gives no `aria-required`, and the file input behind it is hidden from
-  assistive technology, so the name is the only carrier left. Don't wrap it in `tedi-form-field` —
+  assistive technology, so the name is the only carrier left. A required dropzone therefore always
+  needs a visible label marked `[required]`; without one no asterisk is shown and a warning is logged
+  in dev mode. Only an optional dropzone can go without a label. Don't wrap it in `tedi-form-field` —
   that would place projected feedback after the file list rather than under the dropzone.
 - **The drop zone is a `div[role="button"]`, not a `<label>` or a native `<button>`** — the same shape
   React and react-dropzone use, and the reason is screen readers, not styling. The file input is
@@ -287,11 +302,53 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   activation, Enter and Space are wired by hand in `handleKeydown`, and `disabled` is `aria-disabled`
   plus `tabindex="-1"` with both the click and key paths guarded. Carbon, USWDS, GOV.UK and Polaris all
   avoid making the file input the focus target for the same reason.
-- **Selections are announced assertively and on a delay; removals are polite and immediate.** Closing
+- **Selections are announced politely after a delay; removals are polite and immediate.** Closing
   the file dialog leaves the screen reader busy for a moment, and a message inserted during it is
-  dropped rather than queued. Removal involves no dialog, so it needs neither. Announcements go through
+  dropped rather than queued. Removal involves no dialog, so it needs no delay. Announcements go through
   `ToastAnnouncerService`, whose regions live on `<body>`: a live region inside the component is
   silently dropped when the rows around it re-render, which is what happens on every selection.
+- **The sidenav is native lists with attribute selectors, nested in a fixed order.**
+  `nav[tedi-sidenav]` > optional `div[tedi-sidenav-header]`, then `ul[tedi-sidenav-list]` >
+  `li[tedi-sidenav-item]` > `ul[tedi-sidenav-dropdown]` > `li[tedi-sidenav-dropdown-item]`, then
+  optional `div[tedi-sidenav-footer]`. An element selector (`<tedi-sidenav-item>`) is a build error
+  (NG8001).
+- **A group title goes in three places:** `li[tedi-sidenav-group-title]` between the items of
+  `ul[tedi-sidenav-list]` or of `ul[tedi-sidenav-dropdown]`, and `div[tedi-sidenav-group-title]`
+  above the actions in the footer.
+- **A `li[tedi-sidenav-dropdown-item]` becomes a 3rd-level parent with a nested
+  `ul[tedi-sidenav-dropdown-list]`.** Its `href` or `route` picks the desktop behaviour: a link
+  parent stays a link and gets a separate toggle, a parent without them makes the whole row the
+  toggle. On mobile every parent drills from its whole row; a link parent leads its drilled view.
+  There is no separate group component or parent element.
+- **One sidenav per page.** `tedi-sidenav-overlay` and `button[tedi-sidenav-toggle]` sit outside the
+  nav and reach it through the root `SideNavService`, which is also where a layout reads
+  `isCollapsed()`; the nav has no collapse output.
+- **On the collapsed rail the footer shows only its `[tedi-sidenav-footer-collapsed]` child.**
+- **The footer item's `caret` is visual only.** On a menu or popover trigger, `aria-haspopup` and
+  `aria-expanded` still have to come from that trigger.
+- **The mobile nav has no secondary sidenav**, and subitems (2nd and 3rd level) have no icon.
+- **The top nav is elements, not lists:** `tedi-top-nav` > `tedi-top-nav-item` or
+  `tedi-top-nav-separator`, and for a submenu `tedi-top-nav-item` > `tedi-top-nav-group` >
+  `tedi-top-nav-subitem`. An item with groups is a button that opens them, and its `href` / `route`
+  are not used.
+- **`tedi-top-nav` renders its parts itself, so their host elements are not in the DOM.** A
+  `class`, `id`, directive or native `(click)` on `tedi-top-nav-item`, `tedi-top-nav-group` or
+  `tedi-top-nav-subitem` does nothing. Use `(clicked)` on an item or subitem; one with no `href` or
+  `route` (and no groups) renders as a button for it.
+- **Below `mobileBreakpoint` the top nav is the sidenav's mobile menu**, built from the same items;
+  separators are left out, and so is `iconRight` on an item with groups. A group with a `title` becomes a
+  parent row that opens its subitems as the next level (its `icon` is not shown); a group without one
+  lists its subitems directly. The menu opens from a `button[tedi-sidenav-toggle]` you place
+  in the page header, and renders its own `tedi-sidenav-overlay`. Use either a top nav or a sidenav
+  on a page, not both: they share the root `SideNavService`.
+- **A top nav link with `target="_blank"`** adds a visually hidden "opens in a new tab" text; pair it with
+  `iconRight="arrow_outward"` for an external link.
+- **Content before or after a top nav item's label** is an element marked `tediTopNavItemStart` or
+  `tediTopNavItemEnd` inside the item, e.g. a `tedi-tag` or `tedi-status-badge`.
+- **Footer parts belong inside `<tedi-footer>`.** `tedi-footer-body`, `-side`, `-section` and
+  `-bottom` read the footer's `mobileBreakpoint` through DI and fall back to `sm` outside one.
+  Template order doesn't position them: sides go where their `placement` says, and
+  `tedi-footer-bottom` always renders below the row.
 
 ### File upload
 
@@ -314,8 +371,9 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
 - **`tedi-file-upload` validates itself.** It registers on `NG_VALIDATORS`, so a bound control fails
   with a `rejectedFiles` error while any `isValid: false` file is listed. By default a file that
   fails `accept`, `maxSize` or `validator` is discarded and only the summary under the field remains;
-  `keepRejectedFiles` keeps it in the list, marked invalid, instead. It shows as a danger tag; only a
-  single file in a field without `multiple` shows just its name. Drop the files marked
+  `keepRejectedFiles` keeps it in the list, marked invalid, as a danger tag; only a single file in a
+  field without `multiple` shows just its name. A field without `multiple` keeps a valid file over a
+  rejected pick and names the pick in the summary. Drop the files marked
   `isValid: false` before uploading either way; a preloaded file leaves `isValid` unset and is
   eligible. `accept`, `maxSize` and `validator` apply to the next selection; files already
   listed keep their verdict, so clear them yourself if you tighten a rule.
@@ -328,7 +386,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   whether removed, cleared or replaced by the next pick in a single-file field, so an in-flight upload can be aborted without diffing
   `filesChange`. Set `isLoading` on a file yourself while it uploads: its tag shows a spinner and
   loses its remove button. The clear button still removes it, so a stuck upload is
-  never stranded; clear `isLoading` and set `isValid: false` on failure or timeout.
+  never stranded; clear `isLoading` and set `isValid: false` on failure or timeout. The field
+  announces either outcome: uploaded when `isLoading` ends, failed when the file turns invalid. It
+  follows a file by its `id`, so give every file one and keep it unchanged; without one a file is followed
+  by its name, and files that share a name may not be announced.
 - **Below `md` it stacks**: files above a full-width button row, and the clear button becomes a text
   button. There is no input for this.
 - **`readOnly` renders the files as a list named by the label**, even a single file, which is a list of
@@ -402,11 +463,17 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   becomes the card's own footer. The card and each of its groups can have one each.
 - **A `tedi-table-card-group` inherits every layout input it does not set itself.** Set one on the
   group only when it should differ from the card.
+- **Put `tedi-table-card`s directly inside `tedi-table-card-stack` to join them.** The stack merges
+  the borders of its direct child cards only, so a wrapper element around a card keeps it separate.
+  Do not add spacing between the children.
 
 ### Choosing the right component
 
 - **`tedi-date-field`, not `tedi-date-picker`.** DatePicker is deprecated; DateField wraps a typed
   input with a popover or modal calendar and supports `single`, `multiple` and `range`.
+- **`tedi-date-time-field` when the value needs a date *and* a time.** It pairs the same typed
+  input with a calendar plus a TimePicker (side by side, or as a two-step date-then-time flow), in
+  `single` or `range` mode. Don't compose a DateField and a TimeField by hand.
 - **`tedi-time-field`, not `tedi-time-picker`.** TimePicker is the bare picker surface behind
   TimeField. On its own, with no value, the `scroll` wheel parks on `12:00` as display only, and
   nothing is selected until the user picks.
@@ -463,6 +530,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
 - **Tabs activate differently depending on the host element.** `<button>` tabs use automatic
   activation (arrow keys select), anchor tabs use manual. Arrow Left/Right wrap, Home/End jump, only
   the active tab is in the tab order, and disabled tabs are skipped.
+- **A `tedi-button-group` that switches content needs `behavior="tabs"` and a panel you wire.**
+  Give each item an `id` and `controls="<panel id>"`, and the content a `role="tabpanel"` with that
+  `id` and `aria-labelledby` set to the selected item's `id`. Leave `enableMobileDropdown` off: the
+  dropdown hides the tabs the panel is named by.
 - **A dropdown of links belongs in `dropdownRole="list"`, not `menu`.** `menu` and `listbox` are
   composite widget roles, and the `menuitem` / `option` role replaces the role of the control it
   lands on, so a projected link stops being announced as a link. `list` adds no roles and no key

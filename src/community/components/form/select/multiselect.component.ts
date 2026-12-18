@@ -38,7 +38,7 @@ import {
   warnDeprecated,
 } from "@tedi-design-system/angular/tedi";
 import { DropdownItemComponent } from "../../../components/overlay";
-import { TagComponent } from "../../../components/tags";
+import { TagComponent } from "../../tags/tag/tag.component";
 
 export enum specialOptionControls {
   SELECT_ALL = "SELECT_ALL",
