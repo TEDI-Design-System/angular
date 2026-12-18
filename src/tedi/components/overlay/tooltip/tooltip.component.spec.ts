@@ -18,6 +18,7 @@ import { TooltipContentComponent } from "./tooltip-content/tooltip-content.compo
       [preventOverflow]="preventOverflow()"
       [timeoutDelay]="timeoutDelay()"
       [delay]="delay()"
+      [ariaHidden]="ariaHidden()"
     >
       <tedi-tooltip-trigger>Trigger</tedi-tooltip-trigger>
       <tedi-tooltip-content>Content</tedi-tooltip-content>
@@ -29,6 +30,7 @@ class TestTooltipComponent {
   preventOverflow = input(true);
   timeoutDelay = input(100);
   delay = input<TooltipDelay>(0);
+  ariaHidden = input(false);
 
   tooltip = viewChild.required(TooltipComponent);
 }
@@ -61,6 +63,28 @@ describe("TooltipComponent", () => {
     expect(component.position()).toBe("top");
     expect(component.preventOverflow()).toBe(true);
     expect(component.timeoutDelay()).toBe(100);
+  });
+
+  it("shows a visual-only tooltip on focus and preserves existing descriptions", () => {
+    fixture.componentRef.setInput("ariaHidden", true);
+    fixture.detectChanges();
+    const trigger = fixture.nativeElement.querySelector("[tabindex]");
+    trigger.setAttribute("aria-describedby", "context");
+    trigger.focus();
+    fixture.detectChanges();
+
+    const overlay = overlayContainer.getContainerElement();
+    expect(
+      overlay.querySelector('[aria-hidden="true"] [role="tooltip"]')
+        ?.textContent,
+    ).toBe("Content");
+    expect(trigger.getAttribute("aria-describedby")).toBe("context");
+
+    fixture.componentRef.setInput("ariaHidden", false);
+    fixture.detectChanges();
+    expect(trigger.getAttribute("aria-describedby")).toBe(
+      `context ${component.tooltip().descriptionId}`,
+    );
   });
 
   it("should have isOpen initially false", () => {
