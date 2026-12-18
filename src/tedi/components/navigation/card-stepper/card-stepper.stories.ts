@@ -4,14 +4,21 @@ import {
   Meta,
   StoryObj,
   argsToTemplate,
+  componentWrapperDecorator,
   moduleMetadata,
 } from "@storybook/angular";
+import { Component, ViewEncapsulation } from "@angular/core";
 import { AlertComponent } from "../../notifications/alert/alert.component";
 import { ButtonComponent } from "../../buttons/button/button.component";
 import { IconComponent } from "../../base/icon/icon.component";
 import { CollapseComponent } from "../../content/collapse/collapse.component";
 import { StatusBadgeComponent } from "../../tags/status-badge/status-badge.component";
 import { LinkComponent } from "../link/link.component";
+import { VerticalSpacingDirective } from "../../../directives/vertical-spacing/vertical-spacing.directive";
+import {
+  VISUAL_TEST_VIEWPORTS,
+  visualTest,
+} from "../../../../../.storybook/visual-test-story";
 import { CardStepperComponent } from "./card-stepper.component";
 import { CardStepperStepComponent } from "./card-stepper-step/card-stepper-step.component";
 import { CardStepperStepContentDirective } from "./card-stepper-step/card-stepper-step-content.directive";
@@ -91,7 +98,20 @@ const subStepArgTypes: ArgTypes = {
   },
 };
 
-const FRAME = "max-width: 377px;";
+@Component({
+  selector: "story-card-stepper-frame",
+  standalone: true,
+  host: { class: "story-card-stepper-frame" },
+  template: `<ng-content />`,
+  styles: `
+    .story-card-stepper-frame {
+      display: block;
+      max-width: 377px;
+    }
+  `,
+  encapsulation: ViewEncapsulation.None,
+})
+class CardStepperFrameComponent {}
 
 /**
  * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.75.92?node-id=52291-184823&m=dev" target="_blank">Figma ↗</a><br>
@@ -112,7 +132,9 @@ export default {
     CardStepperSubStep: CardStepperSubStepComponent,
   },
   parameters: {
+    chromatic: { disableSnapshot: true },
     docs: {
+      source: { excludeDecorators: true },
       // Compodoc does not cover library sources, so Storybook cannot generate
       // argTypes for the subcomponents; keep their API tables here.
       extractArgTypes: (component: unknown) => {
@@ -123,8 +145,14 @@ export default {
     },
   },
   decorators: [
+    componentWrapperDecorator(
+      (story) =>
+        `<story-card-stepper-frame>${story}</story-card-stepper-frame>`,
+    ),
     moduleMetadata({
       imports: [
+        CardStepperFrameComponent,
+        VerticalSpacingDirective,
         CardStepperComponent,
         CardStepperStepComponent,
         CardStepperStepContentDirective,
@@ -277,7 +305,7 @@ export const Default: Story = {
   render: (args) => ({
     props: { ...args },
     template: `
-      <tedi-card-stepper style="${FRAME}" ${argsToTemplate(args)}>
+      <tedi-card-stepper ${argsToTemplate(args)}>
         <tedi-card-stepper-step title="Taotleja andmed" completed />
         <tedi-card-stepper-step title="Dokumendid" completed />
         <tedi-card-stepper-step title="Elukoht" />
@@ -290,7 +318,7 @@ export const Default: Story = {
 export const WithoutStepNumber: Story = {
   render: () => ({
     template: `
-      <tedi-card-stepper style="${FRAME}" ariaLabel="Tervisetõendi taotlemine" [activeStep]="2" [showStepNumber]="false">
+      <tedi-card-stepper ariaLabel="Tervisetõendi taotlemine" [activeStep]="2" [showStepNumber]="false">
         <tedi-card-stepper-step title="Taotleja andmed" completed />
         <tedi-card-stepper-step title="Dokumendid" completed />
         <tedi-card-stepper-step title="Elukoht" />
@@ -303,14 +331,14 @@ export const WithoutStepNumber: Story = {
 export const WithStatusIcon: Story = {
   render: () => ({
     template: `
-      <div style="display: flex; flex-direction: column; gap: 16px;">
-        <tedi-card-stepper style="${FRAME}" ariaLabel="Lõpetatud samm" [activeStep]="2" [showStatusIcon]="true">
+      <div [tediVerticalSpacing]="1">
+        <tedi-card-stepper ariaLabel="Lõpetatud samm" [activeStep]="2" [showStatusIcon]="true">
           <tedi-card-stepper-step title="Taotleja andmed" completed />
           <tedi-card-stepper-step title="Dokumendid" completed />
           <tedi-card-stepper-step title="Elukoht" completed />
           <tedi-card-stepper-step title="Ülevaade" />
         </tedi-card-stepper>
-        <tedi-card-stepper style="${FRAME}" ariaLabel="Vigane samm" [activeStep]="2" [showStatusIcon]="true">
+        <tedi-card-stepper ariaLabel="Vigane samm" [activeStep]="2" [showStatusIcon]="true">
           <tedi-card-stepper-step title="Taotleja andmed" completed />
           <tedi-card-stepper-step title="Dokumendid" completed />
           <tedi-card-stepper-step title="Elukoht" error />
@@ -324,15 +352,14 @@ export const WithStatusIcon: Story = {
 export const WithInfoBottom: Story = {
   render: () => ({
     template: `
-      <div style="display: flex; flex-direction: column; gap: 16px;">
-        <tedi-card-stepper style="${FRAME}" ariaLabel="Ilma numbrita" [activeStep]="2" [showStepNumber]="false">
+      <div [tediVerticalSpacing]="1">
+        <tedi-card-stepper ariaLabel="Ilma numbrita" [activeStep]="2" [showStepNumber]="false">
           <tedi-card-stepper-step title="Isikuandmed" description="Taotleja või esindatav" completed />
           <tedi-card-stepper-step title="Üldandmed" description="Taotleja või esindatav" completed />
           <tedi-card-stepper-step title="Taotleja andmed" description="Taotleja või esindatav" />
           <tedi-card-stepper-step title="Ülevaade" description="Taotleja või esindatav" />
         </tedi-card-stepper>
         <tedi-card-stepper
-          style="${FRAME}"
           ariaLabel="Nooltega"
           [activeStep]="1"
           [showNavigation]="true"
@@ -343,7 +370,7 @@ export const WithInfoBottom: Story = {
           <tedi-card-stepper-step title="Elukoht" />
           <tedi-card-stepper-step title="Ülevaade" />
         </tedi-card-stepper>
-        <tedi-card-stepper style="${FRAME}" ariaLabel="Numbriga" [activeStep]="2">
+        <tedi-card-stepper ariaLabel="Numbriga" [activeStep]="2">
           <tedi-card-stepper-step title="Isikuandmed" description="Taotleja või esindatav" completed />
           <tedi-card-stepper-step title="Üldandmed" description="Taotleja või esindatav" completed />
           <tedi-card-stepper-step title="Taotleja andmed" description="Taotleja või esindatav" />
@@ -357,9 +384,8 @@ export const WithInfoBottom: Story = {
 export const WithInfoTop: Story = {
   render: () => ({
     template: `
-      <div style="display: flex; flex-direction: column; gap: 16px;">
+      <div [tediVerticalSpacing]="1">
         <tedi-card-stepper
-          style="${FRAME}"
           ariaLabel="Loendur pealkirja kohal"
           [activeStep]="1"
           counterPosition="top"
@@ -370,15 +396,14 @@ export const WithInfoTop: Story = {
           <tedi-card-stepper-step title="Elukoht" />
           <tedi-card-stepper-step title="Ülevaade" />
         </tedi-card-stepper>
-        <tedi-card-stepper style="${FRAME}" ariaLabel="Numbriga" [activeStep]="2" descriptionPosition="top">
+        <tedi-card-stepper ariaLabel="Numbriga, kirjeldus üleval" [activeStep]="2" descriptionPosition="top">
           <tedi-card-stepper-step title="Isikuandmed" description="Taotleja või esindatav" completed />
           <tedi-card-stepper-step title="Üldandmed" description="Taotleja või esindatav" completed />
           <tedi-card-stepper-step title="Taotleja andmed" description="Taotleja või esindatav" />
           <tedi-card-stepper-step title="Ülevaade" description="Taotleja või esindatav" />
         </tedi-card-stepper>
         <tedi-card-stepper
-          style="${FRAME}"
-          ariaLabel="Nooltega"
+          ariaLabel="Nooltega, kirjeldus üleval"
           [activeStep]="1"
           descriptionPosition="top"
           [showNavigation]="true"
@@ -389,8 +414,7 @@ export const WithInfoTop: Story = {
           <tedi-card-stepper-step title="Ülevaade" description="Taotleja või esindatav" />
         </tedi-card-stepper>
         <tedi-card-stepper
-          style="${FRAME}"
-          ariaLabel="Ilma numbrita"
+          ariaLabel="Ilma numbrita, kirjeldus üleval"
           [activeStep]="2"
           descriptionPosition="top"
           [showStepNumber]="false"
@@ -429,7 +453,7 @@ export const HasNavigation: Story = {
   },
   render: () => ({
     template: `
-      <tedi-card-stepper style="${FRAME}" ariaLabel="Tervisetõendi taotlemine" [activeStep]="2" [showNavigation]="true">
+      <tedi-card-stepper ariaLabel="Taotluse sammud" [activeStep]="2" [showNavigation]="true">
         <tedi-card-stepper-step title="Taotleja andmed" completed />
         <tedi-card-stepper-step title="Dokumendid" completed />
         <tedi-card-stepper-step title="Elukoht" />
@@ -442,15 +466,14 @@ export const HasNavigation: Story = {
 export const WithoutProgressbar: Story = {
   render: () => ({
     template: `
-      <div style="display: flex; flex-direction: column; gap: 16px;">
-        <tedi-card-stepper style="${FRAME}" ariaLabel="Ilma edenemisribata" [activeStep]="2" [showProgress]="false">
+      <div [tediVerticalSpacing]="1">
+        <tedi-card-stepper ariaLabel="Ilma edenemisribata" [activeStep]="2" [showProgress]="false">
           <tedi-card-stepper-step title="Taotleja andmed" completed />
           <tedi-card-stepper-step title="Dokumendid" completed />
           <tedi-card-stepper-step title="Elukoht" />
           <tedi-card-stepper-step title="Ülevaade" />
         </tedi-card-stepper>
         <tedi-card-stepper
-          style="${FRAME}"
           ariaLabel="Ilma edenemisribata, nooltega"
           [activeStep]="2"
           [showProgress]="false"
@@ -473,8 +496,8 @@ export const WithoutProgressbar: Story = {
 export const WithBottomSlot: Story = {
   render: () => ({
     template: `
-      <div style="display: flex; flex-direction: column; gap: 16px;">
-        <tedi-card-stepper style="${FRAME}" ariaLabel="Hoiatusega samm" [activeStep]="2" [showProgress]="false">
+      <div [tediVerticalSpacing]="1">
+        <tedi-card-stepper ariaLabel="Hoiatusega samm" [activeStep]="2" [showProgress]="false">
           <tedi-card-stepper-step title="Taotleja andmed" completed />
           <tedi-card-stepper-step title="Üldandmed" completed />
           <tedi-card-stepper-step title="Dokumendid">
@@ -487,7 +510,7 @@ export const WithBottomSlot: Story = {
           <tedi-card-stepper-step title="Ülevaade" />
         </tedi-card-stepper>
 
-        <tedi-card-stepper style="${FRAME}" ariaLabel="Õnnestumisega samm" [activeStep]="2">
+        <tedi-card-stepper ariaLabel="Õnnestumisega samm" [activeStep]="2">
           <tedi-card-stepper-step title="Taotleja andmed" completed />
           <tedi-card-stepper-step title="Üldandmed" completed />
           <tedi-card-stepper-step title="Minu andmed">
@@ -503,7 +526,6 @@ export const WithBottomSlot: Story = {
         </tedi-card-stepper>
 
         <tedi-card-stepper
-          style="${FRAME}"
           ariaLabel="Lisainfoga samm"
           [activeStep]="2"
           [showProgress]="false"
@@ -522,7 +544,6 @@ export const WithBottomSlot: Story = {
         </tedi-card-stepper>
 
         <tedi-card-stepper
-          style="${FRAME}"
           ariaLabel="Nupuga samm"
           [activeStep]="2"
           [showProgress]="false"
@@ -550,7 +571,7 @@ export const WithBottomSlot: Story = {
 export const ManySteps: Story = {
   render: () => ({
     template: `
-      <tedi-card-stepper style="${FRAME}" ariaLabel="Geeniuuring" [activeStep]="2">
+      <tedi-card-stepper ariaLabel="Geeniuuring" [activeStep]="2">
         <tedi-card-stepper-step title="Isikuandmed" completed />
         <tedi-card-stepper-step title="Tahteavaldus" completed />
         <tedi-card-stepper-step title="Geeniuuring" />
@@ -573,6 +594,7 @@ export const ManySteps: Story = {
  * closes the list; update `activeStep` and `selected` in response.
  */
 export const WithSubSteps: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const page = within(document.body);
@@ -605,7 +627,7 @@ export const WithSubSteps: Story = {
   render: () => ({
     props: { flowStep: 1, flowSub: 1 },
     template: `
-      <tedi-card-stepper style="${FRAME}" ariaLabel="Hindamise edenemine" [(activeStep)]="flowStep">
+      <tedi-card-stepper ariaLabel="Hindamise edenemine" [(activeStep)]="flowStep">
         <tedi-card-stepper-step title="Sotsiaalne võrgustik" [completed]="flowStep > 0" />
         <tedi-card-stepper-step title="Sotsiaalsed suhted" [completed]="flowStep > 1">
           <tedi-card-stepper-sub-step title="Sõbrad" [completed]="flowSub > 0" [selected]="flowStep === 1 && flowSub === 0" (itemSelect)="flowStep = 1; flowSub = 0" />
@@ -626,6 +648,7 @@ export const WithSubSteps: Story = {
  */
 export const WithLimitedJumping: Story = {
   parameters: {
+    chromatic: { disableSnapshot: false },
     a11y: {
       config: {
         rules: [
@@ -673,7 +696,6 @@ export const WithLimitedJumping: Story = {
     },
     template: `
       <tedi-card-stepper
-        style="${FRAME}"
         ariaLabel="Tervisetõendi taotlemine"
         [showNavigation]="true"
         allowJump="completed-or-next"
@@ -686,4 +708,29 @@ export const WithLimitedJumping: Story = {
       </tedi-card-stepper>
     `,
   }),
+};
+
+/** Chromatic snapshot for CardStepper: add every new visual variant here too. */
+export const VisualTest: Story = {
+  tags: ["!dev", "!autodocs"],
+  parameters: {
+    controls: { disable: true },
+    chromatic: { disableSnapshot: false, viewports: VISUAL_TEST_VIEWPORTS },
+  },
+  render: () =>
+    visualTest([
+      {
+        label: "Default",
+        story: Default,
+        args: { ariaLabel: "Tervisetõendi taotlus" },
+      },
+      { label: "Without step number", story: WithoutStepNumber },
+      { label: "With status icon", story: WithStatusIcon },
+      { label: "With info bottom", story: WithInfoBottom },
+      { label: "With info top", story: WithInfoTop },
+      { label: "Has navigation", story: HasNavigation },
+      { label: "Without progressbar", story: WithoutProgressbar },
+      { label: "With bottom slot", story: WithBottomSlot },
+      { label: "Many steps", story: ManySteps },
+    ]),
 };

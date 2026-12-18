@@ -1,4 +1,8 @@
-import { Meta, StoryObj } from "@storybook/angular";
+import { Meta, StoryObj, argsToTemplate } from "@storybook/angular";
+import {
+  VISUAL_TEST_VIEWPORTS,
+  visualTest,
+} from "../../../../../../.storybook/visual-test-story";
 import {
   VerticalStepNumberComponent,
   VerticalStepNumberType,
@@ -19,9 +23,14 @@ const TYPES: VerticalStepNumberType[] = [
  *
  * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.102.102?node-id=11277-158833&m=dev" target="_blank">Figma ↗</a>
  */
-export default {
+const meta: Meta<VerticalStepNumberComponent> = {
   title: "TEDI-Ready/Components/Navigation/VerticalStepNumber",
   component: VerticalStepNumberComponent,
+  parameters: { chromatic: { disableSnapshot: true } },
+  render: (args) => ({
+    props: args,
+    template: `<tedi-vertical-step-number ${argsToTemplate(args)} />`,
+  }),
   argTypes: {
     number: {
       control: "number",
@@ -39,7 +48,9 @@ export default {
       },
     },
   },
-} as Meta<VerticalStepNumberComponent>;
+};
+
+export default meta;
 
 type Story = StoryObj<VerticalStepNumberComponent>;
 
@@ -59,4 +70,21 @@ export const Types: Story = {
       </div>
     `,
   }),
+};
+
+/** Chromatic snapshot for VerticalStepNumber: add every new visual variant here too. */
+export const VisualTest: Story = {
+  tags: ["!dev", "!autodocs"],
+  parameters: {
+    controls: { disable: true },
+    chromatic: { disableSnapshot: false, viewports: VISUAL_TEST_VIEWPORTS },
+  },
+  render: () =>
+    visualTest(
+      [
+        { label: "Default", story: Default },
+        { label: "Types", story: Types },
+      ],
+      { render: meta.render },
+    ),
 };
