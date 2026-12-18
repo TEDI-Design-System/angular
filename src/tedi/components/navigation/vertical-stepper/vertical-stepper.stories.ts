@@ -531,19 +531,19 @@ export const WithCustomContent: Story = {
     docs: {
       description: {
         story:
-          "Use `[item-title]` for a custom label and `[item-description]` for a custom description. `[item-title]` expects a link (`tedi-link` included) or a plain button, which is styled as the step title; other components such as `tedi-button` lose their own styles there. Custom labels replace the default control, so handle their events, routing, disabled state, and accessibility attributes yourself.",
+          "Use `[item-title]` for a custom label and `[item-description]` for a custom description. `[item-title]` expects a link (`tedi-link` included) or a plain button, which is styled as the step title; other components such as `tedi-button` lose their own styles there. Custom labels replace the default control, so handle their events, routing, disabled state, and accessibility attributes yourself; point `aria-describedby` at the item's `statusId` so the step status is announced.",
       },
     },
   },
   render: () => ({
     template: `
       <tedi-vertical-stepper style="${FRAME}" ariaLabel="Andmete kontroll">
-        <tedi-vertical-stepper-item title="Isikuandmed" completed>
-          <a tedi-link href="#custom-personal" item-title><strong>Isikuandmed</strong></a>
+        <tedi-vertical-stepper-item #personalStep title="Isikuandmed" completed>
+          <a tedi-link href="#custom-personal" item-title [attr.aria-describedby]="personalStep.statusId"><strong>Isikuandmed</strong></a>
           <span item-description>Andmed on <strong>kontrollitud</strong>.</span>
         </tedi-vertical-stepper-item>
-        <tedi-vertical-stepper-item title="Terviseandmed" selected>
-          <a tedi-link href="#custom-health" item-title aria-current="step">Terviseandmed</a>
+        <tedi-vertical-stepper-item #healthStep title="Terviseandmed" selected>
+          <a tedi-link href="#custom-health" item-title aria-current="step" [attr.aria-describedby]="healthStep.statusId">Terviseandmed</a>
           <div item-description>
             <p tedi-text modifiers="small">Vajadusel lisa täiendavad andmed.</p>
             <a tedi-link href="#custom-more">Loe rohkem</a>

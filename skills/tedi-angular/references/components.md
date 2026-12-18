@@ -185,7 +185,9 @@ pressed or when its `route` becomes active (programmatic navigation included), a
 through its toggle. `opened` is a `model()`, so a bare `opened` attribute passes `""` and leaves the
 step collapsed — write `[opened]="true"`. `[item-title]` expects a link (`tedi-link` included) or a
 plain button, which is restyled as the step title, so a `tedi-button` there loses its own styles.
-Controls projected into `[item-title]` own their events, routing, disabled state and ARIA attributes.
+Controls projected into `[item-title]` own their events, routing, disabled state and ARIA attributes;
+set `[attr.aria-describedby]="step.statusId"` (through a template reference to the item) so the
+step status is announced.
 
 ### Composition constraints
 

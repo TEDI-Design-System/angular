@@ -515,6 +515,20 @@ describe("CardStepperComponent", () => {
       ).toBe("step");
     });
 
+    it("should describe a step's own title button with its status", async () => {
+      host.withSubSteps.set(true);
+      host.secondCompleted.set(true);
+      fixture.detectChanges();
+      await openList();
+
+      const title = queryModal("button[item-title]")!;
+      const status = document.getElementById(
+        title.getAttribute("aria-describedby")!,
+      );
+
+      expect(status?.textContent).toContain("vertical-stepper.completed");
+    });
+
     it("should only offer completed steps when jumping is restricted", async () => {
       host.allowJump.set("completed");
       fixture.detectChanges();

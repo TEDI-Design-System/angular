@@ -119,6 +119,7 @@
                 ) {
                   @if (item.ownTitle; as ownTitle) {
                     <tedi-vertical-stepper-item
+                      #stepItem
                       [title]="item.step.title()"
                       [completed]="item.step.completed()"
                       [error]="item.step.error()"
@@ -130,6 +131,7 @@
                           item-title
                           type="button"
                           [attr.aria-current]="item.selected ? 'step' : null"
+                          [attr.aria-describedby]="stepItem.statusId"
                           (click)="selectStep(index)"
                         >
                           {{ item.step.title() }}

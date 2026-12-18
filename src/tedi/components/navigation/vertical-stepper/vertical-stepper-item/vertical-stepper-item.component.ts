@@ -147,7 +147,8 @@ export class VerticalStepperItemComponent {
     { descendants: false },
   );
   protected readonly subListId = `tedi-vertical-stepper-sub-list-${generateUUID()}`;
-  protected readonly statusId = `${this.subListId}-status`;
+  /** `id` of the visually hidden status text, for `aria-describedby` on an `[item-title]` control. */
+  readonly statusId = `${this.subListId}-status`;
 
   /** A step is active only on its own path, not on paths nested under it. */
   protected readonly routeMatchOptions: IsActiveMatchOptions = {
