@@ -44,7 +44,8 @@ import { navigateTablist } from "../tabs-helpers";
 })
 export class TabsTriggerComponent {
   private readonly tabs = inject(TabsComponent);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** @internal */
+  readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Whether the trigger is rendered as an anchor (`<a>`) rather than a button. */
   readonly isAnchor = this.host.nativeElement.tagName === "A";
