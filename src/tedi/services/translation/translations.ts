@@ -1940,14 +1940,14 @@ export const translationsMap = {
     description:
       'Screen-reader phrasing for the visible "N / M" counter, which reads poorly on its own',
     components: ["CardStepper"],
-    et: (current: number, total: number) => `Samm ${current} / ${total}`,
+    et: (current: number, total: number) => `Samm ${current}, kokku ${total}`,
     en: (current: number, total: number) => `Step ${current} of ${total}`,
     ru: (current: number, total: number) => `Шаг ${current} из ${total}`,
   },
   "vertical-stepper.completed": {
     description:
       "Label for screen-reader that this step is completed (visually hidden)",
-    components: ["VerticalStepper"],
+    components: ["VerticalStepper", "CardStepper"],
     et: "Lõpetatud",
     en: "Completed",
     ru: "Завершено",
@@ -1963,7 +1963,7 @@ export const translationsMap = {
   "vertical-stepper.error": {
     description:
       "Label for screen-reader that this step has error (visually hidden)",
-    components: ["VerticalStepper"],
+    components: ["VerticalStepper", "CardStepper"],
     et: "Puudulik",
     en: "Error",
     ru: "Oшибка",
