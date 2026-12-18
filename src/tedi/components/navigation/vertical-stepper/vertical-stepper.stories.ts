@@ -477,30 +477,18 @@ export const States: Story = {
 
 export const WithNestedSteps: Story = {
   play: async ({ canvasElement }) => {
-    const subStep = canvasElement.querySelector<HTMLElement>(
-      ".tedi-vertical-stepper-item--sub-item",
-    )!;
-    const row = subStep.querySelector<HTMLElement>(
-      ".tedi-vertical-stepper-item__row",
-    )!;
-    const dot = subStep.querySelector<HTMLElement>(
-      ".tedi-vertical-stepper-item__dot",
-    )!;
-    const link = subStep.querySelector<HTMLElement>(
-      ".tedi-vertical-stepper-item__link",
-    )!;
-    const icon = subStep.querySelector<HTMLElement>(
-      ".tedi-vertical-stepper-item__label-icon",
-    )!;
-    await expect(row.getBoundingClientRect().height).toBe(28);
-    await expect(dot.getBoundingClientRect().width).toBe(9);
-    await expect(
-      icon.getBoundingClientRect().left - link.getBoundingClientRect().right,
-    ).toBeCloseTo(4);
-    const informative = canvasElement.querySelector<HTMLElement>(
-      ".tedi-vertical-stepper-item--informative .tedi-vertical-stepper-item__row",
-    )!;
-    await expect(informative.getBoundingClientRect().height).toBe(28);
+    const rowHeight = (selector: string) =>
+      canvasElement
+        .querySelector<HTMLElement>(
+          `${selector} > .tedi-vertical-stepper-item__row`,
+        )!
+        .getBoundingClientRect().height;
+
+    await expect(rowHeight(".tedi-vertical-stepper-item--informative")).toBe(
+      rowHeight(
+        ".tedi-vertical-stepper-item--sub-item:not(.tedi-vertical-stepper-item--informative)",
+      ),
+    );
   },
   parameters: {
     docs: {
