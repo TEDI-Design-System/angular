@@ -110,10 +110,11 @@ the part of this document worth maintaining by hand.
 
 ### The `/tedi` and `/community` entry points collide
 
-This is the highest-value trap in the Angular library and it has no React equivalent. **25 selectors
+This is the highest-value trap in the Angular library and it has no React equivalent. **27 selectors
 are declared in both entry points, under identical class names**, including `tedi-card`,
 `tedi-modal`, `tedi-tabs`, `tedi-dropdown`, `tedi-form-field`, `tedi-pagination`, `tedi-search`,
-`[tedi-floating-button]`, `tedi-file-dropzone`, and the checkbox/radio group family.
+`[tedi-floating-button]`, `tedi-file-dropzone`, `tedi-vertical-stepper`,
+`tedi-vertical-stepper-item`, and the checkbox/radio group family.
 
 `CardComponent` from `/community` and `CardComponent` from `/tedi` are different components with
 different input APIs behind the same `<tedi-card>` tag. Consequences:
@@ -170,6 +171,22 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
 **deprecated**: it has only `variant` / `size` / `axis`. The TEDI-Ready one adds `position`,
 `placement`, `offset` and `zIndex`. Import from `/tedi`.
 
+Both entry points declare `tedi-vertical-stepper` and `tedi-vertical-stepper-item`. The Community
+pair is **deprecated**; the TEDI-Ready one accepts the same template. Import from `/tedi`. After
+switching, three things behave differently:
+
+- A parent step's title no longer toggles its sub-steps; a separate chevron button does.
+- Nested items are always created and only hidden while collapsed, not created on open.
+- A disabled step with a `route` renders its title as text, not as a link.
+
+`tedi-vertical-stepper-item` never selects itself: `itemSelect` fires when the label button is
+pressed or when its `route` becomes active (programmatic navigation included), and you bind
+`selected` in response. A parent step without a `route` keeps its title as text and expands only
+through its toggle. `opened` is a `model()`, so a bare `opened` attribute passes `""` and leaves the
+step collapsed — write `[opened]="true"`. `[item-title]` expects a link (`tedi-link` included) or a
+plain button, which is restyled as the step title, so a `tedi-button` there loses its own styles.
+Controls projected into `[item-title]` own their events, routing, disabled state and ARIA attributes.
+
 ### Composition constraints
 
 - **`[tedi-card-button]` projects a `tedi-card` and nothing else.** Other content is not projected.
@@ -177,6 +194,11 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   and the disabled state.
 - **`button[tedi-collapse-button]` goes on a native `<button>`.** The host *is* the button, so don't
   nest another one inside.
+- **Nested `tedi-vertical-stepper-item`s must be projected straight into their parent step**, not
+  wrapped in an element, or they are treated as related assets. `@for` and single-item `@if` blocks
+  are fine: items are still numbered in source order and sub-steps still reach the sub-list. An `@if`
+  with more than one item is projected as related assets instead, so wrap its items in
+  `<ng-container ngProjectAs="tedi-vertical-stepper-item">`.
 - **`tedi-table-columns-menu` must be a descendant of `<tedi-table>`.** It finds the table through
   DI (`TEDI_TABLE_CONTEXT`), so rendering it outside the table gives you nothing useful.
 - **`tedi-card` does not clip its content.** Tooltips, popovers, select dropdowns and absolutely
@@ -477,6 +499,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
 - **`tedi-time-field`, not `tedi-time-picker`.** TimePicker is the bare picker surface behind
   TimeField. On its own, with no value, the `scroll` wheel parks on `12:00` as display only, and
   nothing is selected until the user picks.
+- **`tedi-timeline`, not `tedi-vertical-stepper`, for a read-only status display.** Stepper steps
+  are navigation: each step is a link or a button, and a parent step toggles its sub-steps.
+  Timeline is the non-interactive component for showing progress, such as an application's
+  processing status.
 - **`tedi-table`, not `tedi-table-styles`.** The Community `tedi-table-styles` only paints a
   hand-rolled `<table>`; the TEDI-Ready `tedi-table` brings TanStack sorting, filtering and
   pagination.
