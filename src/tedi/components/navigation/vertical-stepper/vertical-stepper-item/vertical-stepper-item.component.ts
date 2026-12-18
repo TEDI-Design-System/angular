@@ -24,6 +24,10 @@ import { TextComponent } from "../../../base/text/text.component";
 import { CollapseButtonComponent } from "../../../buttons/collapse-button/collapse-button.component";
 import { TediTranslationPipe } from "../../../../services/translation/translation.pipe";
 import { generateUUID } from "../../../../helpers/generate-uuid";
+import {
+  VerticalStepNumberComponent,
+  VerticalStepNumberType,
+} from "../vertical-step-number/vertical-step-number.component";
 
 @Component({
   selector: "tedi-vertical-stepper-item",
@@ -35,6 +39,7 @@ import { generateUUID } from "../../../../helpers/generate-uuid";
     TextComponent,
     CollapseButtonComponent,
     TediTranslationPipe,
+    VerticalStepNumberComponent,
   ],
   templateUrl: "./vertical-stepper-item.component.html",
   styleUrl: "./vertical-stepper-item.component.scss",
@@ -127,12 +132,23 @@ export class VerticalStepperItemComponent {
   protected readonly progressState = computed(() =>
     this.completed() ? "completed" : this.error() ? "error" : "default",
   );
+  protected readonly stepNumberType = computed<VerticalStepNumberType>(() => {
+    if (this.disabled() || this.informative()) return "disabled";
+    if (this.selected()) return "selected";
+
+    const progress = this.progressState();
+    if (progress === "completed") return "success";
+    if (progress === "error") return "danger";
+
+    return "default";
+  });
   protected readonly nestedItems = contentChildren(
     VerticalStepperItemComponent,
     { descendants: false },
   );
   protected readonly subListId = `tedi-vertical-stepper-sub-list-${generateUUID()}`;
-  protected readonly statusId = `${this.subListId}-status`;
+  /** `id` of the visually hidden status text, for `aria-describedby` on an `[item-title]` control. */
+  readonly statusId = `${this.subListId}-status`;
 
   /** A step is active only on its own path, not on paths nested under it. */
   protected readonly routeMatchOptions: IsActiveMatchOptions = {

@@ -185,7 +185,9 @@ pressed or when its `route` becomes active (programmatic navigation included), a
 through its toggle. `opened` is a `model()`, so a bare `opened` attribute passes `""` and leaves the
 step collapsed — write `[opened]="true"`. `[item-title]` expects a link (`tedi-link` included) or a
 plain button, which is restyled as the step title, so a `tedi-button` there loses its own styles.
-Controls projected into `[item-title]` own their events, routing, disabled state and ARIA attributes.
+Controls projected into `[item-title]` own their events, routing, disabled state and ARIA attributes;
+set `[attr.aria-describedby]="step.statusId"` (through a template reference to the item) so the
+step status is announced.
 
 ### Composition constraints
 
@@ -194,6 +196,10 @@ Controls projected into `[item-title]` own their events, routing, disabled state
   and the disabled state.
 - **`button[tedi-collapse-button]` goes on a native `<button>`.** The host *is* the button, so don't
   nest another one inside.
+- **`tedi-card-stepper-step` and `tedi-card-stepper-sub-step` render nothing themselves.** They are
+  configuration the stepper reads to build the card, the progress bar and the step-list sheet, so
+  their host elements never reach the DOM. A step's own bottom content goes in an
+  `<ng-template tediCardStepperStepContent>` inside it, and renders only while that step is active.
 - **Nested `tedi-vertical-stepper-item`s must be projected straight into their parent step**, not
   wrapped in an element, or they are treated as related assets. `@for` and single-item `@if` blocks
   are fine: items are still numbered in source order and sub-steps still reach the sub-list. An `@if`
