@@ -114,7 +114,7 @@ const itemArgTypes: ArgTypes = {
   route: {
     name: "route",
     description:
-      "Renders the default label as an Angular `RouterLink`. Accepts a string, command array, or `UrlTree`.",
+      "Renders the default label as an Angular `RouterLink`. Accepts a string, command array, or `UrlTree`. The step is active only on this exact path; query parameters and fragments are ignored.",
     table: {
       category: "inputs",
       type: { summary: 'RouterLink["routerLink"]' },

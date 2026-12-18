@@ -13,7 +13,11 @@ import {
   untracked,
   ViewEncapsulation,
 } from "@angular/core";
-import { RouterLink, RouterLinkActive } from "@angular/router";
+import {
+  IsActiveMatchOptions,
+  RouterLink,
+  RouterLinkActive,
+} from "@angular/router";
 import { NgTemplateOutlet } from "@angular/common";
 import { IconComponent } from "../../../base/icon/icon.component";
 import { TextComponent } from "../../../base/text/text.component";
@@ -93,7 +97,8 @@ export class VerticalStepperItemComponent {
    */
   informative = input(false, { transform: booleanAttribute });
   /**
-   * Angular `RouterLink` destination. Renders the label as a link.
+   * Angular `RouterLink` destination. Renders the label as a link. The step is active only on
+   * this exact path; query parameters and fragments are ignored.
    */
   route = input<RouterLink["routerLink"]>();
   /**
@@ -128,6 +133,14 @@ export class VerticalStepperItemComponent {
   );
   protected readonly subListId = `tedi-vertical-stepper-sub-list-${generateUUID()}`;
   protected readonly statusId = `${this.subListId}-status`;
+
+  /** A step is active only on its own path, not on paths nested under it. */
+  protected readonly routeMatchOptions: IsActiveMatchOptions = {
+    paths: "exact",
+    queryParams: "ignored",
+    fragment: "ignored",
+    matrixParams: "ignored",
+  };
 
   protected readonly expandable = computed(() => this.nestedItems().length > 0);
   protected readonly expanded = computed(

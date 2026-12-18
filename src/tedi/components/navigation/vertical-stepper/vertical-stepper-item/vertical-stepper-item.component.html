@@ -31,6 +31,7 @@
               <span
                 class="tedi-vertical-stepper-item__route"
                 routerLinkActive
+                [routerLinkActiveOptions]="routeMatchOptions"
                 (isActiveChange)="onRouteActiveChange($event)"
               >
                 <a

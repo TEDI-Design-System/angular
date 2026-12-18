@@ -138,6 +138,35 @@ class RoutingHost {
   topActivations = 0;
 }
 
+@Component({
+  imports: [VerticalStepperComponent, VerticalStepperItemComponent],
+  template: `
+    <tedi-vertical-stepper>
+      <tedi-vertical-stepper-item
+        title="Taotlus"
+        route="/apply"
+        [selected]="selected() === 'apply'"
+        (itemSelect)="select('apply')"
+      />
+      <tedi-vertical-stepper-item
+        title="Dokumendid"
+        route="/apply/docs"
+        [selected]="selected() === 'docs'"
+        (itemSelect)="select('docs')"
+      />
+    </tedi-vertical-stepper>
+  `,
+})
+class NestedRoutesHost {
+  selected = signal<string | null>(null);
+  activations: string[] = [];
+
+  select(step: string) {
+    this.activations.push(step);
+    this.selected.set(step);
+  }
+}
+
 const providers = [
   {
     provide: TediTranslationService,
@@ -467,5 +496,43 @@ describe("VerticalStepper Angular routing", () => {
     expect(fixture.componentInstance.nestedActivations).toBe(0);
     expect(fixture.componentInstance.secondActivations).toBe(0);
     expect(fixture.componentInstance.topActivations).toBe(0);
+  });
+});
+
+describe("VerticalStepper routes nested under another step's route", () => {
+  it("activates only the step whose route matches the URL exactly", async () => {
+    TestBed.configureTestingModule({
+      imports: [NestedRoutesHost],
+      providers: [
+        ...providers,
+        provideRouter([
+          { path: "apply", component: RoutePage },
+          { path: "apply/docs", component: RoutePage },
+        ]),
+      ],
+    });
+    const fixture = TestBed.createComponent(NestedRoutesHost);
+    const router = TestBed.inject(Router);
+    fixture.detectChanges();
+    const navigate = async (url: string) => {
+      await router.navigateByUrl(url);
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    await navigate("/apply");
+    await navigate("/apply/docs");
+    await navigate("/apply?tab=1");
+
+    expect(fixture.componentInstance.activations).toEqual([
+      "apply",
+      "docs",
+      "apply",
+    ]);
+    expect(
+      fixture.nativeElement
+        .querySelector('a[href="/apply"]')
+        ?.getAttribute("aria-current"),
+    ).toBe("step");
   });
 });
