@@ -3750,7 +3750,12 @@ export const StickyLastColumn: Story = {
 })
 class StickyHeaderStoryHostComponent extends TableStoryHostBase {
   data = people;
-  columns = personColumns;
+  columns: TediColumnDef<Person>[] = [
+    { accessorKey: "name", header: "Töötaja ees- ja perekonnanimi" },
+    { accessorKey: "email", header: "Tööalane e-posti aadress" },
+    { accessorKey: "role", header: "Ametikoha nimetus" },
+    { accessorKey: "location", header: "Töökoha asukoht" },
+  ];
 }
 
 export const StickyHeader: Story = {
