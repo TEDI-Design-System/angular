@@ -2008,7 +2008,7 @@ describe("FileDropzoneComponent", () => {
       expect(announcedAs()).toBe("polite");
     });
 
-    it("moves focus to the previous file's remove button", async () => {
+    it("moves focus to the next file's remove button", async () => {
       fixture.componentRef.setInput("files", [
         { id: "1", name: "a.pdf" },
         { id: "2", name: "b.pdf" },
@@ -2025,7 +2025,29 @@ describe("FileDropzoneComponent", () => {
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(document.activeElement).toBe(buttons()[0]);
+      expect(document.activeElement).toBe(buttons()[1]);
+      expect(buttons()[1].getAttribute("aria-label")).toBe("remove c.pdf");
+    });
+
+    it("moves focus to the previous file's remove button from the last file", async () => {
+      fixture.componentRef.setInput("files", [
+        { id: "1", name: "a.pdf" },
+        { id: "2", name: "b.pdf" },
+        { id: "3", name: "c.pdf" },
+      ]);
+      fixture.detectChanges();
+
+      const buttons = () =>
+        fixture.debugElement
+          .queryAll(By.css(".tedi-attachment__actions button"))
+          .map((el) => el.nativeElement as HTMLButtonElement);
+
+      buttons()[2].click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(document.activeElement).toBe(buttons()[1]);
+      expect(buttons()[1].getAttribute("aria-label")).toBe("remove b.pdf");
     });
 
     it("follows the rendered order, which a rejected file leads", async () => {
@@ -2041,13 +2063,13 @@ describe("FileDropzoneComponent", () => {
           .queryAll(By.css(".tedi-attachment__actions button"))
           .map((el) => el.nativeElement as HTMLButtonElement);
 
-      // Rendered: bad.png, a.pdf, b.pdf — so the row before b.pdf is a.pdf.
-      buttons()[2].click();
+      // Rendered: bad.png, a.pdf, b.pdf — so the row after bad.png is a.pdf.
+      buttons()[0].click();
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(document.activeElement).toBe(buttons()[1]);
-      expect(buttons()[1].getAttribute("aria-label")).toBe("remove a.pdf");
+      expect(document.activeElement).toBe(buttons()[0]);
+      expect(buttons()[0].getAttribute("aria-label")).toBe("remove a.pdf");
     });
 
     it("moves focus to the new first row when the first file goes", async () => {
@@ -2486,7 +2508,7 @@ class NgModelHostComponent {
 class FocuslessTemplateHostComponent {}
 
 describe("FileDropzoneComponent with a template that has no focusable row", () => {
-  it("falls back to the drop zone when the previous row cannot take focus", async () => {
+  it("falls back to the drop zone when the neighbouring row cannot take focus", async () => {
     TestBed.configureTestingModule({
       imports: [FocuslessTemplateHostComponent],
       providers: baseProviders,

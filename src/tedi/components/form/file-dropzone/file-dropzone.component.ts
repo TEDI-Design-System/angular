@@ -667,8 +667,8 @@ export class FileDropzoneComponent
   }
 
   // The pressed button leaves the DOM with its row, so focus would fall to
-  // `<body>`. It goes to the *previous* row rather than the next, so repeated
-  // presses cannot walk destructively down the list.
+  // `<body>`. It goes to the next row, or the previous one after the last, so
+  // several files can be removed in a row.
   private restoreFocus(removedIndex: number): void {
     afterNextRender(
       () => {
@@ -681,10 +681,10 @@ export class FileDropzoneComponent
           return;
         }
 
-        // Clamped to what is left: a `fileRemove` handler can drop further
-        // files before this runs, leaving the index past the end of the list.
-        const row =
-          rows[Math.min(Math.max(removedIndex - 1, 0), rows.length - 1)];
+        // The next row now sits at the removed one's index. Clamped, so the
+        // last row takes it when there is none, or when a `fileRemove` handler
+        // dropped further files before this runs.
+        const row = rows[Math.min(removedIndex, rows.length - 1)];
 
         (
           row?.querySelector<HTMLElement>(FOCUSABLE) ??
