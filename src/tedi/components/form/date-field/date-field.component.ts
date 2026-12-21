@@ -26,7 +26,7 @@ import {
   ConnectedPosition,
   OverlayModule,
 } from "@angular/cdk/overlay";
-import { OVERLAY_ROOT_SELECTOR } from "../../overlay/floating-overlay/floating-position-strategy";
+import { isInOverlayAbove } from "../../overlay/floating-overlay/floating-position-strategy";
 import { FloatingOverlayDirective } from "../../overlay/floating-overlay/floating-overlay.directive";
 import { A11yModule } from "@angular/cdk/a11y";
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
@@ -909,10 +909,8 @@ export class DateFieldComponent
 
   /**
    * Whether the scroll target is inside this field's own calendar overlay or a
-   * nested overlay opened from within it (e.g. the year/month dropdown). Nested
-   * overlays render in their own pane stacked after this one in DOM order, so a
-   * `DOCUMENT_POSITION_FOLLOWING` check distinguishes them from unrelated
-   * ancestors that should dismiss.
+   * nested overlay opened from within it (e.g. the year/month dropdown), which
+   * is stacked above this one, unlike unrelated ancestors that should dismiss.
    */
   private isInsideOverlay(target: Node | null): boolean {
     if (!target || !(target instanceof Element)) return false;
@@ -921,12 +919,7 @@ export class DateFieldComponent
     if (!overlayEl) return false;
     if (overlayEl.contains(target)) return true;
 
-    if (!target.closest(OVERLAY_ROOT_SELECTOR)) return false;
-
-    return !!(
-      overlayEl.compareDocumentPosition(target) &
-      Node.DOCUMENT_POSITION_FOLLOWING
-    );
+    return isInOverlayAbove(overlayEl, target);
   }
 
   private openNativePicker(): void {

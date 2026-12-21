@@ -30,6 +30,7 @@ import { TediTranslationPipe } from "../../../services/translation/translation.p
 import { TediTranslationService } from "../../../services/translation/translation.service";
 import { SideNavService } from "../../../services/sidenav/sidenav.service";
 import { Breakpoint } from "../../../services/breakpoint/breakpoint.service";
+import { OVERLAY_ROOT_SELECTOR } from "../../overlay/floating-overlay/floating-position-strategy";
 import { TooltipDelay } from "../../overlay/tooltip/tooltip.component";
 
 export type SideNavDensity = "default" | "medium" | "compact";
@@ -37,10 +38,9 @@ export type SideNavTextSize = "default" | "small";
 
 /**
  * Elements that must stay available while the drawer is open: the backdrop (it closes the drawer),
- * the CDK overlay container (popovers, toasts) and the CDK live announcer.
+ * the overlay roots (popovers, toasts) and the CDK live announcer.
  */
-const KEEP_ACTIVE_SELECTOR =
-  "tedi-sidenav-overlay, .cdk-overlay-container, .cdk-live-announcer-element";
+const KEEP_ACTIVE_SELECTOR = `tedi-sidenav-overlay, ${OVERLAY_ROOT_SELECTOR}, .cdk-live-announcer-element`;
 
 /**
  * Makes everything outside the `keep` elements inert, which also hides it from assistive

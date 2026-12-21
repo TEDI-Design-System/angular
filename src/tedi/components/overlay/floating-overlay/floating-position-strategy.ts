@@ -26,6 +26,8 @@ export interface FloatingPositionConfig {
   positions: () => ConnectedPosition[];
   /** Constrains the pane to the space left in the viewport, like CDK's flexible dimensions. */
   flexibleDimensions: () => boolean;
+  /** Shifts a pane that fits no position back into the viewport, like CDK's push. */
+  push?: () => boolean;
 }
 
 const NO_CLIPPING = {
@@ -107,6 +109,30 @@ function visibleArea(
   return Math.max(0, visibleWidth) * Math.max(0, visibleHeight);
 }
 
+/** Keeps a span of `size` starting at `start` within `0..limit`, preferring its start edge. */
+function clamp(start: number, size: number, limit: number): number {
+  return Math.max(0, Math.min(start, limit - size));
+}
+
+/**
+ * Whether `target` is in an overlay stacked above the one `pane` belongs to, so
+ * interacting with it must not count as leaving `pane`. The container stacks
+ * above every floating host; within one layer a later overlay is on top.
+ */
+export function isInOverlayAbove(pane: Element, target: Element): boolean {
+  const root = target.closest(OVERLAY_ROOT_SELECTOR);
+  if (!root) return false;
+
+  const inSharedContainer =
+    !root.classList.contains(OVERLAY_HOST_CLASS) &&
+    !root.hasAttribute(INLINE_OVERLAY_CONTAINER_ATTR);
+  if (inSharedContainer && pane.closest(`.${OVERLAY_HOST_CLASS}`)) return true;
+
+  return !!(
+    pane.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING
+  );
+}
+
 /** A fixed or sticky origin stays put while the page scrolls, so its panel must too. */
 function hasFixedAncestor(element: Element | null): boolean {
   for (let el = element; el; el = el.parentElement) {
@@ -184,6 +210,42 @@ function clipsFloatingChild(parent: Element): boolean {
     }
   }
   return false;
+}
+
+/**
+ * Layout of a floating host: the pane's containing block, at the document's
+ * origin. Sized like the container so CDK's `max-width/height: 100%` on panes
+ * keeps meaning the viewport. Set inline, so it holds in a microfrontend whose
+ * shell ships other global styles, or none.
+ */
+const FLOATING_HOST_STYLE = {
+  position: "absolute",
+  top: "0",
+  left: "0",
+  width: "100%",
+  height: "100%",
+  pointerEvents: "none",
+};
+
+const NO_HOST_STYLE = {
+  position: "",
+  top: "",
+  left: "",
+  width: "",
+  height: "",
+  pointerEvents: "",
+  zIndex: "",
+};
+
+/**
+ * The z-index one below the container's. CDK appends every host last in its
+ * parent, so at an equal z-index a floating host would cover whatever opens in
+ * the container afterwards (a modal, any CDK dialog). Empty when the container
+ * has no numeric z-index.
+ */
+function zIndexBelow(container: Element): string {
+  const zIndex = Number.parseInt(getComputedStyle(container).zIndex, 10);
+  return Number.isNaN(zIndex) ? "" : String(Math.max(0, zIndex - 1));
 }
 
 /**
@@ -271,6 +333,10 @@ export class FloatingPositionStrategy implements PositionStrategy {
   withTransformOriginOn(): this {
     return this;
   }
+  /** Called by CDK 21 and later. */
+  withPopoverLocation(): this {
+    return this;
+  }
 
   private placeHost(host: HTMLElement): void {
     const container = this.container;
@@ -285,6 +351,12 @@ export class FloatingPositionStrategy implements PositionStrategy {
     const target = float ? parent : container;
 
     host.classList.toggle(OVERLAY_HOST_CLASS, float);
+    Object.assign(
+      host.style,
+      float
+        ? { ...FLOATING_HOST_STYLE, zIndex: zIndexBelow(container) }
+        : NO_HOST_STYLE,
+    );
     if (host.parentElement !== target) target.appendChild(host);
   }
 
@@ -363,6 +435,14 @@ export class FloatingPositionStrategy implements PositionStrategy {
       );
     }
 
+    if (this.config.push?.()) {
+      const shown = pane.getBoundingClientRect();
+      point = {
+        x: clamp(point.x, shown.width, viewport.width),
+        y: clamp(point.y, shown.height, viewport.height),
+      };
+    }
+
     // The host sits at the origin of the pane's containing block (the floating
     // host itself, or CDK's fixed container), unlike `offsetParent`, which
     // ignores transformed ancestors.
@@ -382,27 +462,5 @@ export class FloatingPositionStrategy implements PositionStrategy {
         new ConnectedOverlayPositionChange(best, NO_CLIPPING),
       );
     }
-  }
-}
-
-/**
- * Moves the CDK overlay container after any floating overlay hosts, so a global
- * overlay opened now (a modal) stacks above panels that are already open.
- */
-export function raiseOverlayContainer(container: HTMLElement): void {
-  const parent = container.parentElement;
-  if (!parent) return;
-
-  let next = container.nextElementSibling;
-  while (next && !next.classList.contains(OVERLAY_HOST_CLASS)) {
-    next = next.nextElementSibling;
-  }
-  if (!next) return;
-
-  // Re-inserting a node blurs anything focused inside it.
-  const focused = container.ownerDocument.activeElement;
-  parent.appendChild(container);
-  if (focused instanceof HTMLElement && container.contains(focused)) {
-    focused.focus({ preventScroll: true });
   }
 }

@@ -759,10 +759,20 @@ describe("PopoverComponent", () => {
     });
 
     it("should close popover on mousedown in a parent overlay hosting it (e.g. inside a modal)", () => {
+      // A popover inside a modal has a fixed ancestor, so it stays in the CDK
+      // overlay container with the modal, whose pane precedes the popover's
+      // and is stacked BELOW it. Clicking it must dismiss the popover.
+      fixture.nativeElement.style.position = "fixed";
+      component.hidePopover();
+      fixture.detectChanges();
+      component.showPopover();
+      fixture.detectChanges();
+      component.onOverlayAttach();
+      expect(
+        overlayContainerElement.querySelector(".tedi-popover__container"),
+      ).toBeTruthy();
+
       const hideSpy = jest.spyOn(component, "hidePopover");
-      // A parent overlay (e.g. a tedi-modal that hosts this popover) lives in
-      // the CDK overlay container, which precedes this popover's pane in DOM
-      // order, so it is stacked BELOW. Clicking it must dismiss the popover.
       const parentOverlayItem = document.createElement("div");
       overlayContainerElement.insertBefore(
         parentOverlayItem,
@@ -775,6 +785,25 @@ describe("PopoverComponent", () => {
       expect(hideSpy).toHaveBeenCalledWith(true);
 
       parentOverlayItem.remove();
+    });
+
+    it("should NOT close popover on focusin in a modal opened from it", () => {
+      const hideSpy = jest.spyOn(component, "hidePopover");
+      // The modal renders in the CDK container, which precedes this floating
+      // popover in the DOM but is stacked above it.
+      const modalItem = document.createElement("button");
+      overlayContainerElement.appendChild(modalItem);
+
+      const event = new FocusEvent("focusin", { bubbles: true });
+      Object.defineProperty(event, "target", {
+        value: modalItem,
+        enumerable: true,
+      });
+      document.dispatchEvent(event);
+
+      expect(hideSpy).not.toHaveBeenCalled();
+
+      modalItem.remove();
     });
 
     it("should NOT close popover on focusin from a nested overlay", () => {

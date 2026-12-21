@@ -31,9 +31,15 @@ export class FloatingOverlayDirective {
             offsetY: position.offsetY || overlay.offsetY,
           })),
         flexibleDimensions: () => overlay.flexibleDimensions,
+        push: () => overlay.push,
       },
       inject(NgZone),
     );
+
+    // CDK 21 and later default to rendering the host as a native popover, in
+    // the top layer, where it would cover every modal. The input does not
+    // exist in CDK 20.
+    (overlay as unknown as { usePopover: unknown }).usePopover = null;
 
     // Set before the first `open` change, which is when CDK builds the overlay.
     // CDK only types this input as its own strategy, but uses it through the

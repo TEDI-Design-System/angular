@@ -70,6 +70,21 @@ describe("FloatingOverlayDirective", () => {
     fixture.destroy();
   });
 
+  it("opts out of CDK's native popover host, which would cover modals", () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+
+    expect(
+      (
+        fixture.componentInstance.overlay() as unknown as {
+          usePopover: unknown;
+        }
+      ).usePopover,
+    ).toBeNull();
+
+    fixture.destroy();
+  });
+
   it("renders inside an app's own overlay root, as microfrontends need (#380)", async () => {
     const mfeRoot = document.createElement("mfe-root");
     document.body.appendChild(mfeRoot);

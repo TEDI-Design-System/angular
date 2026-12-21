@@ -9,8 +9,8 @@ import {
   FloatingOverlayOrigin,
   FloatingPositionStrategy,
   INLINE_OVERLAY_CONTAINER_ATTR,
+  isInOverlayAbove,
   OVERLAY_HOST_CLASS,
-  raiseOverlayContainer,
 } from "./floating-position-strategy";
 
 const BOTTOM_START: ConnectedPosition = {
@@ -71,6 +71,7 @@ describe("FloatingPositionStrategy", () => {
       origin: FloatingOverlayOrigin;
       positions: ConnectedPosition[];
       flexibleDimensions: boolean;
+      push: boolean;
     }> = {},
   ) =>
     new FloatingPositionStrategy(
@@ -78,6 +79,7 @@ describe("FloatingPositionStrategy", () => {
         origin: () => overrides.origin ?? origin,
         positions: () => overrides.positions ?? [BOTTOM_START, TOP_START],
         flexibleDimensions: () => overrides.flexibleDimensions ?? false,
+        push: () => overrides.push ?? false,
       },
       zone,
     );
@@ -124,6 +126,50 @@ describe("FloatingPositionStrategy", () => {
 
     expect(host.parentElement).toBe(document.body);
     expect(host.classList).toContain(OVERLAY_HOST_CLASS);
+  });
+
+  it("stacks a floating host one layer below the container", () => {
+    container.style.zIndex = "1080";
+
+    open();
+
+    expect(host.style.zIndex).toBe("1079");
+  });
+
+  it("never stacks a floating host below the page", () => {
+    container.style.zIndex = "0";
+
+    open();
+
+    expect(host.style.zIndex).toBe("0");
+  });
+
+  it("sets no z-index when the container has none", () => {
+    open();
+
+    expect(host.style.zIndex).toBe("");
+  });
+
+  it("lays out a floating host inline, without relying on a stylesheet", () => {
+    open();
+
+    expect(host.style.position).toBe("absolute");
+    expect(host.style.top).toBe("0px");
+    expect(host.style.left).toBe("0px");
+    expect(host.style.width).toBe("100%");
+    expect(host.style.height).toBe("100%");
+    expect(host.style.pointerEvents).toBe("none");
+  });
+
+  it("clears the inline styles when the host falls back to the container", () => {
+    container.style.zIndex = "1080";
+    const strategy = open();
+    container.setAttribute(INLINE_OVERLAY_CONTAINER_ATTR, "");
+
+    strategy.attach(overlayRef);
+
+    expect(host.parentElement).toBe(container);
+    expect(host.getAttribute("style") ?? "").toBe("");
   });
 
   it("keeps the host in an inline container", () => {
@@ -245,6 +291,24 @@ describe("FloatingPositionStrategy", () => {
     open();
 
     expect(pane.style.top).toBe("-54px");
+  });
+
+  it("pushes a pane that fits no position back into the viewport", () => {
+    setViewport(300, 300);
+    stubRect(origin, { top: 200, left: 250, width: 40, height: 20 });
+    stubRect(pane, { top: 0, left: 0, width: 200, height: 250 });
+
+    open(create({ push: true }));
+
+    expect(pane.style.left).toBe("100px");
+    expect(pane.style.top).toBe("0px");
+  });
+
+  it("leaves a pane that fits where its position puts it when pushing", () => {
+    open(create({ push: true }));
+
+    expect(pane.style.left).toBe("50px");
+    expect(pane.style.top).toBe("144px");
   });
 
   it("aligns start and end with the text direction", () => {
@@ -411,6 +475,31 @@ describe("FloatingPositionStrategy", () => {
       delete (window as unknown as { ResizeObserver?: unknown }).ResizeObserver;
     });
 
+    it("tracks without a ResizeObserver", () => {
+      const globals = window as unknown as { ResizeObserver?: unknown };
+      const original = globals.ResizeObserver;
+      delete globals.ResizeObserver;
+
+      const strategy = open();
+      stubRect(origin, { top: 200, left: 50, width: 80, height: 40 });
+      window.dispatchEvent(new Event("resize"));
+
+      expect(pane.style.top).toBe("244px");
+      expect(() => strategy.detach()).not.toThrow();
+      if (original) globals.ResizeObserver = original;
+    });
+
+    it("ignores a tracked event that arrives after the overlay has detached", () => {
+      const strategy = open();
+      attached = false;
+      stubRect(origin, { top: 200, left: 50, width: 80, height: 40 });
+
+      window.dispatchEvent(new Event("resize"));
+
+      expect(pane.style.top).toBe("144px");
+      strategy.detach();
+    });
+
     it("skips updates once detached and completes on dispose", () => {
       const strategy = create();
       strategy.attach(overlayRef);
@@ -436,55 +525,65 @@ describe("FloatingPositionStrategy", () => {
         .withGrowAfterOpen()
         .withViewportMargin()
         .withLockedPosition()
-        .withTransformOriginOn(),
+        .withTransformOriginOn()
+        .withPopoverLocation(),
     ).toBe(strategy);
   });
 });
 
-describe("raiseOverlayContainer", () => {
-  let container: HTMLElement;
+describe("isInOverlayAbove", () => {
+  const elements: HTMLElement[] = [];
+  const add = (parent: Element, className = "", attribute?: string) => {
+    const el = document.createElement("div");
+    if (className) el.className = className;
+    if (attribute) el.setAttribute(attribute, "");
+    parent.appendChild(el);
+    if (parent === document.body) elements.push(el);
+    return el;
+  };
 
-  beforeEach(() => {
-    container = document.createElement("div");
-    document.body.appendChild(container);
+  afterEach(() => elements.splice(0).forEach((el) => el.remove()));
+
+  it("is false for a target outside every overlay", () => {
+    const pane = add(add(document.body, OVERLAY_HOST_CLASS));
+
+    expect(isInOverlayAbove(pane, add(document.body))).toBe(false);
   });
 
-  afterEach(() => {
-    document.body
-      .querySelectorAll(`.${OVERLAY_HOST_CLASS}, .unrelated`)
-      .forEach((el) => el.remove());
-    container.remove();
+  it("treats the shared container as above a floating pane, whatever the DOM order", () => {
+    const modal = add(add(document.body, "cdk-overlay-container"));
+    const pane = add(add(document.body, OVERLAY_HOST_CLASS));
+
+    expect(isInOverlayAbove(pane, modal)).toBe(true);
   });
 
-  it("moves the container after floating hosts and keeps focus", () => {
-    const button = document.createElement("button");
-    container.appendChild(button);
-    button.focus();
-    const floating = document.createElement("div");
-    floating.classList.add(OVERLAY_HOST_CLASS);
-    const unrelated = document.createElement("div");
-    unrelated.classList.add("unrelated");
-    document.body.append(unrelated, floating);
+  it("orders floating panes by DOM order", () => {
+    const first = add(add(document.body, OVERLAY_HOST_CLASS));
+    const second = add(add(document.body, OVERLAY_HOST_CLASS));
 
-    raiseOverlayContainer(container);
-
-    expect(document.body.lastElementChild).toBe(container);
-    expect(document.activeElement).toBe(button);
+    expect(isInOverlayAbove(first, second)).toBe(true);
+    expect(isInOverlayAbove(second, first)).toBe(false);
   });
 
-  it("leaves the container alone when no floating host follows it", () => {
-    const unrelated = document.createElement("div");
-    unrelated.classList.add("unrelated");
-    document.body.appendChild(unrelated);
+  it("orders panes inside the container by DOM order", () => {
+    const container = add(document.body, "cdk-overlay-container");
+    const first = add(container);
+    const second = add(container);
 
-    raiseOverlayContainer(container);
-
-    expect(container.nextElementSibling).toBe(unrelated);
+    expect(isInOverlayAbove(first, second)).toBe(true);
+    expect(isInOverlayAbove(second, first)).toBe(false);
   });
 
-  it("does nothing for a detached container", () => {
-    container.remove();
+  it("does not treat an inline container as above a floating pane", () => {
+    const inline = add(
+      add(
+        document.body,
+        "cdk-overlay-container",
+        INLINE_OVERLAY_CONTAINER_ATTR,
+      ),
+    );
+    const pane = add(add(document.body, OVERLAY_HOST_CLASS));
 
-    expect(() => raiseOverlayContainer(container)).not.toThrow();
+    expect(isInOverlayAbove(pane, inline)).toBe(false);
   });
 });
