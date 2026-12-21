@@ -27,6 +27,7 @@ import { _IdGenerator, FocusTrap, FocusTrapFactory } from "@angular/cdk/a11y";
 import { hasModifierKey } from "@angular/cdk/keycodes";
 import { Overlay, OverlayRef } from "@angular/cdk/overlay";
 import { TemplatePortal } from "@angular/cdk/portal";
+import { OVERLAY_ROOT_SELECTOR } from "../floating-overlay/floating-position-strategy";
 import { Subscription } from "rxjs";
 import { TediTranslationService } from "../../../services/translation/translation.service";
 import { SheetContentDirective } from "./sheet-content.directive";
@@ -579,10 +580,9 @@ export class SheetComponent implements OnDestroy {
         const onTrigger =
           target instanceof Node &&
           (this.group?.isTrigger(target) ?? this.containsTrigger(target));
-        // A click inside an overlay stacked above the sheet, e.g. a confirmation modal.
+        // A click inside another overlay (a modal above, a page panel below) is not a page click.
         const inOtherOverlay =
-          target instanceof Element &&
-          !!target.closest(".cdk-overlay-container");
+          target instanceof Element && !!target.closest(OVERLAY_ROOT_SELECTOR);
 
         if (
           !this.presented() ||

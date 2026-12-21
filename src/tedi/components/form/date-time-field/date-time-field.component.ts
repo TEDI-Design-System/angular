@@ -23,6 +23,7 @@ import {
 } from "@angular/core";
 import { TediTranslationService } from "../../../services/translation/translation.service";
 import { ConnectedPosition, OverlayModule } from "@angular/cdk/overlay";
+import { FloatingOverlayDirective } from "../../overlay/floating-overlay/floating-overlay.directive";
 import { A11yModule, LiveAnnouncer } from "@angular/cdk/a11y";
 import { NgTemplateOutlet } from "@angular/common";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
@@ -152,6 +153,7 @@ export type DateTimeFieldFormatter = (value: DateTimeFieldValue) => string;
     DateTimeFieldRangeSwitchComponent,
     NgTemplateOutlet,
     OverlayModule,
+    FloatingOverlayDirective,
     A11yModule,
     TediTranslationPipe,
   ],

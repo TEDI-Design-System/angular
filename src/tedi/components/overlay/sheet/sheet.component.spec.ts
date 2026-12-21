@@ -17,6 +17,7 @@ import { FocusTrapFactory, InteractivityChecker } from "@angular/cdk/a11y";
 import { Overlay, OverlayContainer } from "@angular/cdk/overlay";
 import { TediTranslationService } from "../../../services/translation/translation.service";
 import { TEDI_TRANSLATION_DEFAULT_TOKEN } from "../../../tokens/translation.token";
+import { OVERLAY_HOST_CLASS } from "../floating-overlay/floating-position-strategy";
 import { SheetComponent } from "./sheet.component";
 import { SheetContentDirective } from "./sheet-content.directive";
 import { SheetTriggerDirective } from "./sheet-trigger.directive";
@@ -934,6 +935,20 @@ describe("SheetComponent", () => {
 
       expect(host.open()).toBe(true);
       stacked.remove();
+      flush();
+    }));
+
+    it("stays open on a click inside a floating overlay panel", fakeAsync(() => {
+      openSheet();
+      const floating = document.createElement("div");
+      floating.classList.add(OVERLAY_HOST_CLASS);
+      document.body.appendChild(floating);
+
+      floating.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      fixture.detectChanges();
+
+      expect(host.open()).toBe(true);
+      floating.remove();
       flush();
     }));
 

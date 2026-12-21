@@ -661,10 +661,11 @@ describe("SideNavComponent", () => {
         header.remove();
       });
 
-      it("should keep the backdrop, CDK overlay container and live announcer active", () => {
+      it("should keep the backdrop, overlay roots and live announcer active", () => {
         const kept = [
           "tedi-sidenav-overlay",
           "div.cdk-overlay-container",
+          "div.tedi-overlay-host",
           "div.cdk-live-announcer-element",
         ].map((selector) => {
           const [tag, ...classes] = selector.split(".");
