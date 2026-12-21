@@ -4,10 +4,16 @@
   [cdkConnectedOverlayOrigin]="overlayOrigin()"
   [cdkConnectedOverlayOpen]="isOpen()"
   [cdkConnectedOverlayPositions]="overlayPositions()"
+  (attach)="onOverlayAttach()"
+  (positionChange)="onPositionChange()"
   (overlayOutsideClick)="onOutsideClick($event)"
 >
   <div
     class="tedi-dropdown__panel"
+    [class.tedi-dropdown__panel--fixed-width]="panelWidth()"
+    [style.width]="panelWidth()"
+    [class.tedi-dropdown__panel--max-height]="panelMaxHeight()"
+    [style.--_tedi-dropdown-max-height]="panelMaxHeight()"
     [style.--_tedi-dropdown-trigger-width]="triggerWidthVar()"
     (keydown)="onPanelKeydown($event)"
   >

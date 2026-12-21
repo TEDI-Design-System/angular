@@ -1,5 +1,6 @@
 import {
   Component,
+  ElementRef,
   forwardRef,
   input,
   ViewEncapsulation,
@@ -12,8 +13,13 @@ import {
   PLATFORM_ID,
   model,
   Renderer2,
+  viewChild,
 } from "@angular/core";
-import { OverlayContainer, OverlayModule } from "@angular/cdk/overlay";
+import {
+  CdkConnectedOverlay,
+  OverlayContainer,
+  OverlayModule,
+} from "@angular/cdk/overlay";
 import { DOCUMENT, isPlatformBrowser } from "@angular/common";
 import { DropdownTriggerDirective } from "./dropdown-trigger/dropdown-trigger.directive";
 import { DropdownContentComponent } from "./dropdown-content/dropdown-content.component";
@@ -21,6 +27,7 @@ import { DROPDOWN_API } from "./dropdown.tokens";
 import { DropdownOverlayContainer } from "./dropdown-overlay-container";
 import { getFocusableElements } from "../../../utils/elements.util";
 import {
+  HorizontalPushHandler,
   OverlayPosition,
   toConnectedPositions,
 } from "../overlay-position.util";
@@ -28,6 +35,34 @@ import {
 export type DropdownPosition = OverlayPosition;
 
 let dropdownIdCounter = 0;
+
+/**
+ * Width of the dropdown panel: `auto` sizes to content (never narrower than the
+ * trigger), `trigger` matches the trigger, a number is px, a string any CSS width.
+ */
+export type DropdownWidth = "auto" | "trigger" | number | string;
+
+/** Numbers and numeric strings (e.g. `"240"`) are px; other strings are CSS lengths. */
+const toCssLength = (value: number | string): string => {
+  const length = typeof value === "number" ? String(value) : value.trim();
+  return /^\d+(\.\d+)?$/.test(length) ? `${length}px` : length;
+};
+
+/** Used when the gutter token can't be read (no styles, e.g. in tests). */
+const DEFAULT_GUTTER = 4;
+
+/** Converts a computed `px` or `rem` length to px; `null` for anything else. */
+const lengthToPx = (value: string, doc: Document): number | null => {
+  const length = value.trim();
+  const n = parseFloat(length);
+  if (Number.isNaN(n)) return null;
+  if (n === 0 || length.endsWith("px")) return n;
+  if (length.endsWith("rem")) {
+    const root = doc.defaultView?.getComputedStyle(doc.documentElement);
+    return n * (parseFloat(root?.fontSize ?? "") || 16);
+  }
+  return null;
+};
 
 @Component({
   standalone: true,
@@ -37,6 +72,9 @@ let dropdownIdCounter = 0;
   styleUrl: "./dropdown.component.scss",
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: "tedi-dropdown",
+  },
   providers: [
     {
       provide: DROPDOWN_API,
@@ -60,7 +98,8 @@ export class DropdownComponent implements OnDestroy {
   readonly position = input<DropdownPosition>("bottom-start");
 
   /**
-   * Should position to opposite direction when overflowing screen?
+   * Moves the panel to the opposite side, or to another alignment, when it would
+   * overflow the screen. Turn off to keep the panel exactly at `position`.
    * @default true
    */
   readonly preventOverflow = input(true);
@@ -69,13 +108,28 @@ export class DropdownComponent implements OnDestroy {
    * Gap in px between the trigger and the dropdown panel.
    * @default 4
    */
-  readonly offset = input(4);
+  readonly offset = input<number>();
 
   /**
    * Does the dropdown hide when the page scrolls?
    * @default false
    */
   readonly hideOnScroll = input(false);
+
+  /**
+   * Width of the dropdown panel. `auto` sizes to content, never narrower than
+   * the trigger; `trigger` matches the trigger width; a number is px; a string
+   * is any CSS width (e.g. `"20rem"`).
+   * @default auto
+   */
+  readonly width = input<DropdownWidth>("auto");
+
+  /**
+   * Maximum height of the items, which scroll when taller (a number is px, a
+   * string any CSS length, preferably rem); a `tedi-dropdown-header` and
+   * `tedi-dropdown-footer` stay in place outside it.
+   */
+  readonly maxHeight = input<number | string>();
 
   readonly dropdownTrigger = contentChild.required(DropdownTriggerDirective);
   readonly dropdownContent = contentChild.required(DropdownContentComponent);
@@ -84,18 +138,23 @@ export class DropdownComponent implements OnDestroy {
   readonly containerId = signal(`tedi-dropdown-${dropdownIdCounter++}`);
   readonly isOpen = signal(false);
   readonly triggerWidth = signal<number | null>(null);
+  private readonly gutter = signal(DEFAULT_GUTTER);
 
   readonly overlayOrigin = computed(() => this.dropdownTrigger().overlayOrigin);
 
   readonly overlayPositions = computed(() => {
-    const offset = this.offset();
-    return toConnectedPositions(this.position(), this.preventOverflow()).map(
-      (pos) => ({
-        ...pos,
-        offsetX: pos.offsetX ? Math.sign(pos.offsetX) * offset : pos.offsetX,
-        offsetY: pos.offsetY ? Math.sign(pos.offsetY) * offset : pos.offsetY,
-      }),
+    const offset = this.offset() ?? this.gutter();
+    const positions = toConnectedPositions(
+      this.position(),
+      this.preventOverflow(),
     );
+    const fixed =
+      !this.preventOverflow() && !this.position().startsWith("auto");
+    return (fixed ? positions.slice(0, 1) : positions).map((pos) => ({
+      ...pos,
+      offsetX: pos.offsetX ? Math.sign(pos.offsetX) * offset : pos.offsetX,
+      offsetY: pos.offsetY ? Math.sign(pos.offsetY) * offset : pos.offsetY,
+    }));
   });
 
   readonly triggerWidthVar = computed(() => {
@@ -103,13 +162,36 @@ export class DropdownComponent implements OnDestroy {
     return w ? `${w}px` : null;
   });
 
+  /** Panel maximum height, or `null` when unrestricted. */
+  readonly panelMaxHeight = computed(() => {
+    const maxHeight = this.maxHeight();
+    if (maxHeight == null || maxHeight === "") return null;
+    return toCssLength(maxHeight);
+  });
+
+  /** Explicit panel width, or `null` when sized by content. */
+  readonly panelWidth = computed(() => {
+    const width = this.width();
+    if (width == null || width === "auto" || width === "") return null;
+    if (width === "trigger") return this.triggerWidthVar();
+    return toCssLength(width);
+  });
+
   private readonly platformId = inject(PLATFORM_ID);
   private readonly document = inject(DOCUMENT);
   private readonly renderer = inject(Renderer2);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly overlayContainer = inject(DropdownOverlayContainer);
   private scrollListener?: () => void;
   private skipNextGestureOutsideClick = false;
   private pressingTrigger = false;
+
+  private readonly connectedOverlay = viewChild(CdkConnectedOverlay);
+
+  /** Keeps the panel inside the visible width, which CDK measures including the scrollbar. */
+  private readonly horizontalPush = new HorizontalPushHandler(
+    () => this.connectedOverlay()?.overlayRef?.overlayElement,
+  );
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
@@ -128,6 +210,7 @@ export class DropdownComponent implements OnDestroy {
       document.removeEventListener("pointercancel", this.handleClick, true);
     }
     this.cleanupScrollListener();
+    this.horizontalPush.detach();
   }
 
   showDropdown(initialFocus: "selected" | "first" | "last" = "selected") {
@@ -141,6 +224,8 @@ export class DropdownComponent implements OnDestroy {
     if (width) {
       this.triggerWidth.set(width);
     }
+
+    if (this.offset() == null) this.gutter.set(this.readGutter());
 
     this.isOpen.set(true);
     this.skipNextGestureOutsideClick = true;
@@ -162,6 +247,8 @@ export class DropdownComponent implements OnDestroy {
 
     // Deferred so the overlay content is attached before focusing
     setTimeout(() => {
+      if (this.dropdownContent().header()?.focus()) return;
+
       if (initialFocus === "first") {
         this.focusFirstItem();
       } else if (initialFocus === "last") {
@@ -172,9 +259,28 @@ export class DropdownComponent implements OnDestroy {
     });
   }
 
+  /** The panel sits outside the host, so its gap is read from the host's token in JS. */
+  private readonly readGutter = (): number => {
+    const view = this.document.defaultView;
+    if (!view) return DEFAULT_GUTTER;
+    const value = view
+      .getComputedStyle(this.host.nativeElement)
+      .getPropertyValue("--_tedi-dropdown-gutter");
+    return lengthToPx(value, this.document) ?? DEFAULT_GUTTER;
+  };
+
+  onOverlayAttach() {
+    if (this.preventOverflow()) this.horizontalPush.attach();
+  }
+
+  onPositionChange() {
+    if (this.preventOverflow()) this.horizontalPush.apply();
+  }
+
   hideDropdown() {
     if (this.isOpen()) {
       this.cleanupScrollListener();
+      this.horizontalPush.detach();
       this.isOpen.set(false);
       this.skipNextGestureOutsideClick = false;
       this.activeIndex.set(null);
@@ -234,6 +340,13 @@ export class DropdownComponent implements OnDestroy {
   };
 
   tabOutOfDropdown(shiftKey: boolean) {
+    const fromItem = this.dropdownContent()
+      .items()
+      .some((item) => item.focusTarget().contains(this.document.activeElement));
+    if (!shiftKey && fromItem && this.dropdownContent().footer()?.focus()) {
+      return;
+    }
+
     const triggerEl = this.dropdownTrigger().focusableElement;
     const contentEl = this.dropdownContent().host.nativeElement;
 
@@ -288,9 +401,7 @@ export class DropdownComponent implements OnDestroy {
 
   setActiveToSelectedOrFirst() {
     const items = this.dropdownContent().items();
-    const selectedIndex = items.findIndex(
-      (item) => item.value() === this.value(),
-    );
+    const selectedIndex = items.findIndex((item) => item.isSelected());
 
     if (selectedIndex !== -1 && !items[selectedIndex].disabled()) {
       this.activeIndex.set(selectedIndex);
@@ -306,12 +417,13 @@ export class DropdownComponent implements OnDestroy {
     }
   }
 
-  focusActiveItem() {
+  /** Focuses the active item. Returns whether there was one to focus. */
+  focusActiveItem(): boolean {
     const index = this.activeIndex();
-    if (index == null) return;
+    if (index == null) return false;
 
     const items = this.dropdownContent().items();
-    if (!items[index]) return;
+    if (!items[index]) return false;
 
     const el = items[index].focusTarget();
     el.focus();
@@ -319,6 +431,7 @@ export class DropdownComponent implements OnDestroy {
       block: "nearest",
       inline: "nearest",
     });
+    return true;
   }
 
   focusNextItem(fromEl: HTMLLIElement) {
@@ -326,7 +439,10 @@ export class DropdownComponent implements OnDestroy {
     if (fromIndex === -1) return;
 
     const nextIndex = this.getNextEnabledIndex(fromIndex);
-    if (nextIndex == null) return;
+    if (nextIndex == null) {
+      this.dropdownContent().footer()?.focus();
+      return;
+    }
 
     const items = this.dropdownContent().items();
     this.activeIndex.set(nextIndex);
@@ -339,7 +455,10 @@ export class DropdownComponent implements OnDestroy {
     if (fromIndex === -1) return;
 
     const prevIndex = this.getPrevEnabledIndex(fromIndex);
-    if (prevIndex == null) return;
+    if (prevIndex == null) {
+      this.dropdownContent().header()?.focus();
+      return;
+    }
 
     const items = this.dropdownContent().items();
     this.activeIndex.set(prevIndex);
@@ -374,7 +493,13 @@ export class DropdownComponent implements OnDestroy {
     // Widget content is driven by its items' own key handling, and a plain
     // `list` renders in document order, so Tab out of it belongs to the
     // browser.
-    if (this.dropdownContent().isWidget() || event.key !== "Escape") return;
+    if (
+      this.dropdownContent().isWidget() ||
+      event.key !== "Escape" ||
+      event.defaultPrevented
+    ) {
+      return;
+    }
 
     event.preventDefault();
     this.closeAndFocusTrigger();
@@ -384,7 +509,7 @@ export class DropdownComponent implements OnDestroy {
     return getFocusableElements(this.dropdownContent().host.nativeElement);
   }
 
-  private closeAndFocusTrigger() {
+  closeAndFocusTrigger() {
     this.moveFocusOut(this.dropdownTrigger().focusableElement);
   }
 

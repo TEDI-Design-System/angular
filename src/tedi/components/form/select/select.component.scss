@@ -217,8 +217,13 @@
 
       &.cdk-option-active:not(.tedi-dropdown-item--disabled),
       &.tedi-dropdown-item--active:not(.tedi-dropdown-item--disabled) {
-        outline: var(--tedi-borders-02) solid var(--tedi-primary-500);
+        outline: var(--tedi-borders-02) solid transparent;
         outline-offset: calc(-1 * var(--tedi-borders-02));
+        box-shadow:
+          inset 0 0 0 var(--tedi-borders-02)
+            var(--general-effect-colors-focus-outset-outer-shadow),
+          inset 0 0 0 var(--tedi-borders-04)
+            var(--general-effect-colors-focus-outset-inner-shadow);
       }
 
       &[aria-selected="true"],
@@ -402,6 +407,11 @@
 
       &.cdk-option-active:not(.tedi-dropdown-item--disabled) {
         outline-offset: 0;
+        box-shadow:
+          0 0 0 var(--tedi-borders-01)
+            var(--general-effect-colors-focus-outset-inner-shadow),
+          0 0 0 var(--tedi-borders-03)
+            var(--general-effect-colors-focus-outset-outer-shadow);
       }
 
       &[aria-selected="true"],
