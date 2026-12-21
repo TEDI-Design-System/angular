@@ -72,7 +72,7 @@ let fileDropzoneIdCounter = 0;
 
 // Closing the file dialog leaves the screen reader busy, and a message inserted
 // during it is dropped rather than queued.
-const ADD_ANNOUNCE_DELAY = 300;
+const ADD_ANNOUNCE_DELAY = 700;
 
 const FOCUSABLE =
   'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';

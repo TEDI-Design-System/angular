@@ -35,7 +35,7 @@ beforeEach(() => announcer.announce.mockClear());
 /** Waits past the add-path delay, then reads the last announced message. */
 const announced = async (): Promise<string> => {
   // Mirrors ADD_ANNOUNCE_DELAY in the component, which is deliberately private.
-  await new Promise((resolve) => setTimeout(resolve, 300 + 150));
+  await new Promise((resolve) => setTimeout(resolve, 700 + 150));
 
   return announcer.announce.mock.calls.at(-1)?.[0] ?? "";
 };
@@ -666,7 +666,7 @@ describe("FileDropzoneComponent", () => {
       try {
         selectFiles(fixture, [makeFile("report.pdf")]);
 
-        jest.advanceTimersByTime(299);
+        jest.advanceTimersByTime(699);
         expect(announcer.announce).not.toHaveBeenCalled();
 
         jest.advanceTimersByTime(1);
