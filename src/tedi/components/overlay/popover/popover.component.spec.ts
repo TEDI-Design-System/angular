@@ -787,6 +787,30 @@ describe("PopoverComponent", () => {
       parentOverlayItem.remove();
     });
 
+    it("should close a popover under a fixed ancestor on mousedown in a floating panel on the page", () => {
+      // A popover in a fixed header stays in the CDK container, which is
+      // stacked above floating panels although they follow it in the DOM.
+      fixture.nativeElement.style.position = "fixed";
+      component.hidePopover();
+      fixture.detectChanges();
+      component.showPopover();
+      fixture.detectChanges();
+      component.onOverlayAttach();
+
+      const hideSpy = jest.spyOn(component, "hidePopover");
+      const floatingHost = document.createElement("div");
+      floatingHost.classList.add(OVERLAY_HOST_CLASS);
+      document.body.appendChild(floatingHost);
+
+      floatingHost.dispatchEvent(
+        new MouseEvent("mousedown", { bubbles: true }),
+      );
+
+      expect(hideSpy).toHaveBeenCalledWith(true);
+
+      floatingHost.remove();
+    });
+
     it("should NOT close popover on focusin in a modal opened from it", () => {
       const hideSpy = jest.spyOn(component, "hidePopover");
       // The modal renders in the CDK container, which precedes this floating
@@ -1042,12 +1066,12 @@ describe("PopoverComponent", () => {
       fixture.detectChanges();
       jest.advanceTimersByTime(10);
 
-      const content = document.querySelector(
-        "tedi-popover-content",
+      const container = document.querySelector(
+        ".tedi-popover__container",
       ) as HTMLElement;
 
-      expect(content).toBeTruthy();
-      expect(content.contains(document.activeElement)).toBe(false);
+      expect(container).toBeTruthy();
+      expect(container.contains(document.activeElement)).toBe(false);
     });
   });
 });

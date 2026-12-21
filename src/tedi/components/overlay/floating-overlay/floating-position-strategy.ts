@@ -123,10 +123,15 @@ export function isInOverlayAbove(pane: Element, target: Element): boolean {
   const root = target.closest(OVERLAY_ROOT_SELECTOR);
   if (!root) return false;
 
-  const inSharedContainer =
-    !root.classList.contains(OVERLAY_HOST_CLASS) &&
-    !root.hasAttribute(INLINE_OVERLAY_CONTAINER_ATTR);
-  if (inSharedContainer && pane.closest(`.${OVERLAY_HOST_CLASS}`)) return true;
+  const paneRoot = pane.closest(OVERLAY_ROOT_SELECTOR);
+  const inline = [root, paneRoot].some((el) =>
+    el?.hasAttribute(INLINE_OVERLAY_CONTAINER_ATTR),
+  );
+  const floats = root.classList.contains(OVERLAY_HOST_CLASS);
+  const paneFloats = !!paneRoot?.classList.contains(OVERLAY_HOST_CLASS);
+  // In different layers the DOM order says nothing: floating hosts come after
+  // the container, yet stack below it.
+  if (!inline && floats !== paneFloats) return paneFloats;
 
   return !!(
     pane.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -186,9 +191,10 @@ function isSet(value: string, initial: string): boolean {
 }
 
 /**
- * Whether an absolutely positioned child of `parent` would be clipped by an
- * ancestor's `overflow` — e.g. a microfrontend root that scrolls. Only boxes up
- * to the child's containing block clip it; the fixed container escapes them.
+ * Whether an absolutely positioned child of `parent` could be clipped by an
+ * ancestor's `overflow` — e.g. a microfrontend root that scrolls. A positioned
+ * box in between does not protect it: that box is clipped itself. The fixed
+ * container escapes them all.
  */
 function clipsFloatingChild(parent: Element): boolean {
   const root = parent.ownerDocument.documentElement;
@@ -205,9 +211,6 @@ function clipsFloatingChild(parent: Element): boolean {
       (value) => isSet(value, "visible"),
     );
     if (clips && (el !== el.ownerDocument.body || bodyClips)) return true;
-    if (isSet(style.position, "static") || isSet(style.transform, "none")) {
-      return false;
-    }
   }
   return false;
 }

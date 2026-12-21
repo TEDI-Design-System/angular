@@ -221,7 +221,7 @@ describe("FloatingPositionStrategy", () => {
       expect(host.parentElement).toBe(container);
     });
 
-    it("floats the host when a positioned box sits between it and the clipping one", () => {
+    it("keeps the host in the container when a positioned box sits inside a clipping one", () => {
       const clipping = document.createElement("div");
       clipping.style.overflow = "hidden";
       document.body.appendChild(clipping);
@@ -230,7 +230,7 @@ describe("FloatingPositionStrategy", () => {
 
       create().attach(overlayRef);
 
-      expect(host.parentElement).toBe(root);
+      expect(host.parentElement).toBe(container);
       clipping.remove();
     });
 
@@ -557,6 +557,13 @@ describe("isInOverlayAbove", () => {
     expect(isInOverlayAbove(pane, modal)).toBe(true);
   });
 
+  it("treats a floating pane as below one in the shared container", () => {
+    const pane = add(add(document.body, "cdk-overlay-container"));
+    const floating = add(add(document.body, OVERLAY_HOST_CLASS));
+
+    expect(isInOverlayAbove(pane, floating)).toBe(false);
+  });
+
   it("orders floating panes by DOM order", () => {
     const first = add(add(document.body, OVERLAY_HOST_CLASS));
     const second = add(add(document.body, OVERLAY_HOST_CLASS));
@@ -585,5 +592,18 @@ describe("isInOverlayAbove", () => {
     const pane = add(add(document.body, OVERLAY_HOST_CLASS));
 
     expect(isInOverlayAbove(pane, inline)).toBe(false);
+  });
+
+  it("orders a pane in an inline container by DOM order", () => {
+    const inline = add(
+      add(
+        document.body,
+        "cdk-overlay-container",
+        INLINE_OVERLAY_CONTAINER_ATTR,
+      ),
+    );
+    const floating = add(add(document.body, OVERLAY_HOST_CLASS));
+
+    expect(isInOverlayAbove(inline, floating)).toBe(true);
   });
 });
