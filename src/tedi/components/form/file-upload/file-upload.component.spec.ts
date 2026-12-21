@@ -40,8 +40,9 @@ beforeEach(() => {
   isBelowMd.set(false);
 });
 
+/** Waits past the announce delay, then reads the last announced message. */
 const announced = async (): Promise<string> => {
-  await new Promise((resolve) => setTimeout(resolve, 300 + 150));
+  await new Promise((resolve) => setTimeout(resolve, 700 + 150));
 
   return announcer.announce.mock.calls.at(-1)?.[0] ?? "";
 };
@@ -210,7 +211,7 @@ describe("FileUploadComponent", () => {
       try {
         selectFiles(fixture, [makeFile("report.pdf")]);
 
-        jest.advanceTimersByTime(299);
+        jest.advanceTimersByTime(699);
         expect(announcer.announce).not.toHaveBeenCalled();
 
         jest.advanceTimersByTime(1);
@@ -258,6 +259,7 @@ describe("FileUploadComponent", () => {
       fixture.detectChanges();
 
       selectFiles(fixture, [makeFile("report.pdf")]);
+      await announced();
       selectFiles(fixture, [makeFile("report.pdf"), makeFile("other.pdf")]);
 
       expect(names()).toEqual(["report.pdf", "other.pdf"]);
@@ -515,6 +517,7 @@ describe("FileUploadComponent", () => {
 
       it("announces only what the latest selection rejected", async () => {
         selectFiles(fixture, [png("a.png")]);
+        await announced();
         selectFiles(fixture, [png("b.png")]);
 
         expect(await announced()).toBe(
@@ -682,10 +685,8 @@ describe("FileUploadComponent", () => {
         setFiles([{ id: "1", name: "a.pdf", isLoading: false }, added]);
         selectFiles(fixture, [makeFile("c.pdf"), makeFile("d.pdf")]);
 
-        // The newer selection text, with the result that was queued behind the
-        // older one.
         expect(await announced()).toBe(
-          "file-upload.added:2. file-upload.uploaded:'a.pdf',1",
+          "file-upload.added:1. file-upload.uploaded:'a.pdf',1. file-upload.added:2",
         );
         expect(announcer.announce).toHaveBeenCalledTimes(1);
       });
@@ -698,24 +699,20 @@ describe("FileUploadComponent", () => {
         await announced();
         tagRemoveButtons(fixture)[1].click();
 
-        expect(announcer.announce).toHaveBeenLastCalledWith(
-          "file-upload.removed:b.pdf",
-          "polite",
-        );
+        expect(await announced()).toBe("file-upload.removed:b.pdf");
       });
 
-      it("keeps a queued upload result when a file is removed meanwhile", () => {
+      it("keeps a queued upload result when a file is removed meanwhile", async () => {
         selectFiles(fixture, [makeFile("b.pdf")]);
         const [, added] = component.files();
 
         setFiles([{ id: "1", name: "a.pdf", isLoading: false }, added]);
         tagRemoveButtons(fixture)[1].click();
 
-        expect(announcer.announce).toHaveBeenCalledTimes(1);
-        expect(announcer.announce).toHaveBeenCalledWith(
-          "file-upload.removed:b.pdf. file-upload.uploaded:'a.pdf',1",
-          "polite",
+        expect(await announced()).toBe(
+          "file-upload.added:1. file-upload.uploaded:'a.pdf',1. file-upload.removed:b.pdf",
         );
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
       });
     });
 
@@ -995,7 +992,7 @@ describe("FileUploadComponent", () => {
       expect(tag().dataset["kept"]).toBe("yes");
     });
 
-    it("removes a file through its tag, emits it, announces and refocuses the add button", async () => {
+    it("removes a file through its tag, emits it and announces after the delay", async () => {
       fixture.componentRef.setInput("files", [
         { id: "1", name: "a.pdf" },
         { id: "2", name: "b.pdf" },
@@ -1011,12 +1008,142 @@ describe("FileUploadComponent", () => {
 
       expect(names()).toEqual(["b.pdf"]);
       expect(removed).toEqual(["a.pdf"]);
-      // Removal announces synchronously — only the add path is delayed.
-      expect(announcer.announce).toHaveBeenLastCalledWith(
-        "file-upload.removed:a.pdf",
-        "polite",
+      expect(await announced()).toBe("file-upload.removed:a.pdf");
+      expect(announcedAs()).toBe("polite");
+    });
+
+    it("waits for focus to settle before announcing a removal", () => {
+      fixture.componentRef.setInput("files", [
+        { id: "1", name: "a.pdf" },
+        { id: "2", name: "b.pdf" },
+      ]);
+      fixture.detectChanges();
+      jest.useFakeTimers();
+
+      try {
+        tagRemoveButtons(fixture)[0].click();
+
+        jest.advanceTimersByTime(699);
+        expect(announcer.announce).not.toHaveBeenCalled();
+
+        jest.advanceTimersByTime(1);
+        expect(announcer.announce).toHaveBeenCalledTimes(1);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("reads quick successive removals together", async () => {
+      fixture.componentRef.setInput("files", [
+        { id: "1", name: "a.pdf" },
+        { id: "2", name: "b.pdf" },
+        { id: "3", name: "c.pdf" },
+      ]);
+      fixture.detectChanges();
+
+      tagRemoveButtons(fixture)[0].click();
+      fixture.detectChanges();
+      tagRemoveButtons(fixture)[0].click();
+      fixture.detectChanges();
+
+      expect(await announced()).toBe(
+        "file-upload.removed:a.pdf. file-upload.removed:b.pdf",
       );
-      expect(document.activeElement).toBe(addButton(fixture));
+      expect(announcer.announce).toHaveBeenCalledTimes(1);
+    });
+
+    describe("focus after removing a file", () => {
+      const remove = async (index: number) => {
+        fixture.componentRef.setInput("files", [
+          { id: "1", name: "a.pdf" },
+          { id: "2", name: "b.pdf" },
+          { id: "3", name: "c.pdf" },
+        ]);
+        fixture.detectChanges();
+
+        tagRemoveButtons(fixture)[index].click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+      };
+
+      it("moves to the next file's remove button from the first file", async () => {
+        await remove(0);
+
+        expect(names()).toEqual(["b.pdf", "c.pdf"]);
+        expect(document.activeElement).toBe(tagRemoveButtons(fixture)[0]);
+      });
+
+      it("moves to the next file's remove button", async () => {
+        await remove(1);
+
+        expect(names()).toEqual(["a.pdf", "c.pdf"]);
+        expect(document.activeElement).toBe(tagRemoveButtons(fixture)[1]);
+      });
+
+      it("moves to the previous file's remove button from the last file", async () => {
+        await remove(2);
+
+        expect(document.activeElement).toBe(tagRemoveButtons(fixture)[1]);
+      });
+
+      it("moves to the add button when no file is left", async () => {
+        fixture.componentRef.setInput("multiple", true);
+        fixture.componentRef.setInput("files", [{ id: "1", name: "a.pdf" }]);
+        fixture.detectChanges();
+
+        tagRemoveButtons(fixture)[0].click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(document.activeElement).toBe(addButton(fixture));
+      });
+
+      it("moves to the add button when the file left is shown as plain text", async () => {
+        fixture.componentRef.setInput("files", [
+          { id: "1", name: "a.pdf" },
+          { id: "2", name: "b.pdf" },
+        ]);
+        fixture.detectChanges();
+
+        tagRemoveButtons(fixture)[0].click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fixture.debugElement.query(By.css("tedi-tag"))).toBeNull();
+        expect(document.activeElement).toBe(addButton(fixture));
+      });
+
+      it("skips a file that is still uploading", async () => {
+        fixture.componentRef.setInput("files", [
+          { id: "1", name: "a.pdf" },
+          { id: "2", name: "b.pdf", isLoading: true },
+          { id: "3", name: "c.pdf" },
+        ]);
+        fixture.detectChanges();
+
+        tagRemoveButtons(fixture)[0].click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const [remaining] = tagRemoveButtons(fixture);
+        expect(tagRemoveButtons(fixture).length).toBe(1);
+        expect(document.activeElement).toBe(remaining);
+      });
+
+      it("moves to the add button when only uploading files are left", async () => {
+        fixture.componentRef.setInput("files", [
+          { id: "1", name: "a.pdf", isLoading: true },
+          { id: "2", name: "b.pdf" },
+          { id: "3", name: "c.pdf", isLoading: true },
+        ]);
+        fixture.detectChanges();
+
+        tagRemoveButtons(fixture)[0].click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(document.activeElement).toBe(addButton(fixture));
+      });
     });
 
     it("emits the file a single-file field replaces", () => {
@@ -1073,6 +1200,7 @@ describe("FileUploadComponent", () => {
 
       it("keeps the valid file and names the rejected pick under the field", async () => {
         selectFiles(fixture, [makeFile("first.pdf")]);
+        await announced();
         selectFiles(fixture, [makeFile("notes.txt", 100, "text/plain")]);
 
         expect(names()).toEqual(["first.pdf"]);
@@ -1131,11 +1259,9 @@ describe("FileUploadComponent", () => {
       expect(component.files()).toEqual([]);
       expect(removed).toEqual(["a.pdf", "b.pdf"]);
       expect(clearButton(fixture)).toBeNull();
-      expect(announcer.announce).toHaveBeenLastCalledWith(
-        "file-upload.cleared",
-        "polite",
-      );
       expect(document.activeElement).toBe(addButton(fixture));
+      expect(await announced()).toBe("file-upload.cleared");
+      expect(announcer.announce).toHaveBeenCalledTimes(1);
     });
 
     it("hides the clear button when clearable is off or the field is disabled", () => {
@@ -1236,7 +1362,7 @@ describe("FileUploadComponent", () => {
       expect(announcer.announce).not.toHaveBeenCalled();
     });
 
-    it("announces the removal of a file that has no name", () => {
+    it("announces the removal of a file that has no name", async () => {
       fixture.componentRef.setInput("files", [{ id: "1" }, { id: "2" }]);
       fixture.detectChanges();
 
@@ -1244,10 +1370,7 @@ describe("FileUploadComponent", () => {
       fixture.detectChanges();
 
       expect(component.files()).toEqual([{ id: "2" }]);
-      expect(announcer.announce).toHaveBeenLastCalledWith(
-        "file-upload.removed:",
-        "polite",
-      );
+      expect(await announced()).toBe("file-upload.removed:");
     });
   });
 
