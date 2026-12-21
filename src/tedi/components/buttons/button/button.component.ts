@@ -14,7 +14,7 @@ export type ButtonVariant =
   | "primary-button-group"
   | "secondary-button-group";
 
-export type ButtonSize = "default" | "small";
+export type ButtonSize = "default" | "small" | "extra-small";
 
 @Component({
   selector: "[tedi-button]",
@@ -37,12 +37,12 @@ export class ButtonComponent {
    *
    * `primary-button-group` and `secondary-button-group` are intended for items inside
    * `tedi-button-group`: they use the small (`button-radius-sm`) corner radius and show
-   * their selected state via `aria-pressed`.
+   * their selected state via `aria-pressed` (`aria-selected` as tabs).
    * @default primary
    */
   variant = input<ButtonVariant>("primary");
   /**
-   * Defines the size of the button.
+   * Defines the size of the button. The `extra-small` size is only intended for icon-only buttons.
    * @default default
    */
   size = input<ButtonSize>("default");

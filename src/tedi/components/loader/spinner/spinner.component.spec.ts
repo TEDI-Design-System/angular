@@ -30,7 +30,7 @@ describe("SpinnerComponent", () => {
   });
 
   it("should apply different spinner sizes", () => {
-    const sizes: SpinnerSize[] = [10, 16, 48];
+    const sizes: SpinnerSize[] = [8, 10, 12, 16, 18, 24, 36, 48];
 
     for (const size of sizes) {
       fixture.componentRef.setInput("size", size);
@@ -38,6 +38,24 @@ describe("SpinnerComponent", () => {
 
       expect(spinnerElement.classList).toContain(`tedi-spinner--size-${size}`);
     }
+  });
+
+  it.each<[SpinnerSize, number]>([
+    [8, 1],
+    [12, 1.5],
+    [16, 2],
+    [24, 2.5],
+    [48, 4],
+  ])("should draw a %spx spinner with a %spx stroke", (size, strokePx) => {
+    fixture.componentRef.setInput("size", size);
+    fixture.detectChanges();
+
+    const circle = spinnerElement.querySelector("circle")!;
+    const strokeWidth = Number(circle.getAttribute("stroke-width"));
+    const r = Number(circle.getAttribute("r"));
+
+    expect((strokeWidth * size) / 44).toBeCloseTo(strokePx);
+    expect(r + strokeWidth / 2).toBeCloseTo(22);
   });
 
   it("should apply different spinner colors", () => {

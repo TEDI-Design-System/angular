@@ -9,6 +9,8 @@ import {
   inject,
   input,
   model,
+  OnDestroy,
+  DoCheck,
   OnInit,
   Renderer2,
   signal,
@@ -24,7 +26,10 @@ import {
   TEDI_FIELD_CONTEXT,
 } from "../form-field/field-context.token";
 import { deriveControlState } from "../form-field/derive-control-state";
-import { controlDescribedBy } from "../form-field/control-described-by";
+import {
+  controlDescribedBy,
+  TEDI_DESCRIBABLE_CONTROL,
+} from "../form-field/control-described-by";
 
 export type TextareaSize = Exclude<InputSize, "large">;
 
@@ -39,6 +44,10 @@ export type TextareaSize = Exclude<InputSize, "large">;
     },
     {
       provide: TEDI_FORM_FIELD_CONTROL,
+      useExisting: forwardRef(() => TextareaComponent),
+    },
+    {
+      provide: TEDI_DESCRIBABLE_CONTROL,
       useExisting: forwardRef(() => TextareaComponent),
     },
   ],
@@ -57,14 +66,16 @@ export type TextareaSize = Exclude<InputSize, "large">;
     "[style.min-height]": "minHeightStyle()",
     "[style.max-height]": "maxHeightStyle()",
     "[attr.aria-invalid]": "invalid() || null",
+    "[attr.aria-required]": "required() || null",
     "[attr.aria-describedby]": "describedBy.attribute()",
     "[readOnly]": "readOnly()",
+    "[disabled]": "disabled()",
     "(input)": "handleInputChange($event)",
     "(blur)": "handleBlur()",
   },
 })
 export class TextareaComponent
-  implements OnInit, ControlValueAccessor, FormFieldControl
+  implements OnInit, DoCheck, OnDestroy, ControlValueAccessor, FormFieldControl
 {
   private el = inject<ElementRef<HTMLTextAreaElement>>(ElementRef);
   private renderer = inject(Renderer2);
@@ -110,18 +121,19 @@ export class TextareaComponent
    * Number of rows the field rests at, and the fewest it can ever show. With no
    * `height` set this is what sizes the textarea, so it is the input to reach
    * for when a field needs to be taller or shorter — in every mode, not just
-   * while `autoGrow` is on.
+   * while `autoGrow` is on. Values below 1 are treated as 1. It never rests
+   * below the native `rows` (2 by default), so set `rows="1"` for a single-row
+   * field.
    *
    * @default 3
    */
   minRows = input<number>(3);
   /**
    * Most rows the field shows before it starts scrolling. Caps `autoGrow`'s
-   * growth and how far the resize grip can be dragged.
-   *
-   * @default 12
+   * growth and how far the resize grip can be dragged. Unset, neither has a
+   * row limit.
    */
-  maxRows = input<number>(12);
+  maxRows = input<number | undefined>();
   /**
    * Exact resting height (e.g. `'7.5rem'`, `200` → `200px`), for the rare field
    * that has to match something other than a whole number of rows. Prefer
@@ -160,20 +172,27 @@ export class TextareaComponent
     return this.toCssSize(height);
   });
 
+  // Below one row the field is shorter than its own line of text and scrolls
+  // while empty.
+  readonly resolvedMinRows = computed(() => Math.max(1, this.minRows()));
+
   /**
    * `minRows` is the resting height as much as it is the floor: with no `height`
    * the textarea has nothing else to size to, so the floor is what it settles
    * at. That makes it the one number a consumer has to change.
    */
   readonly minHeightStyle = computed<string>(() =>
-    this.rowsToHeight(this.minRows()),
+    this.rowsToHeight(this.resolvedMinRows()),
   );
 
-  readonly maxHeightStyle = computed<string>(() => {
-    const limits = [this.rowsToHeight(this.maxRows())];
+  readonly maxHeightStyle = computed<string | null>(() => {
+    const limits: string[] = [];
+    const maxRows = this.maxRows();
     const maxHeight = this.maxHeight();
+    if (maxRows != null) limits.push(this.rowsToHeight(maxRows));
     if (maxHeight != null) limits.push(this.toCssSize(maxHeight));
 
+    if (limits.length === 0) return null;
     return limits.length === 1 ? limits[0] : `min(${limits.join(", ")})`;
   });
 
@@ -194,11 +213,22 @@ export class TextareaComponent
     () => this.readOnlyAttribute() || this.readOnlyProperty(),
   );
 
-  /** Textareas take no clear button, even inside a `clearable` form field. */
-  readonly clearButton = false;
+  /**
+   * Disables the textarea from a parent template. Combined with the
+   * reactive-forms disabled state and any input-group state, so a wrapping
+   * `tedi-form-field` sees it too.
+   */
+  readonly disabledInput = input(false, {
+    // eslint-disable-next-line @angular-eslint/no-input-rename
+    alias: "disabled",
+    transform: booleanAttribute,
+  });
 
   readonly disabled = computed(
-    () => this.formDisabled() || (this.fieldContext?.disabled() ?? false),
+    () =>
+      this.disabledInput() ||
+      this.formDisabled() ||
+      (this.fieldContext?.disabled() ?? false),
   );
 
   private readonly derived = deriveControlState();
@@ -209,6 +239,8 @@ export class TextareaComponent
 
   readonly dirty = this.derived.dirty;
 
+  readonly required = this.derived.required;
+
   readonly invalid = computed(
     () =>
       this.invalidInput() ||
@@ -216,8 +248,44 @@ export class TextareaComponent
       (this.fieldContext?.invalid() ?? false),
   );
 
+  /**
+   * The textarea reaches under a wrapping field's clear button and icon, so a
+   * classic scrollbar would land beneath them. Reported so the field can move
+   * them clear of it; overlay scrollbars take no room and stay at 0.
+   */
+  readonly scrollbarWidth = signal(0);
+
+  private resizeObserver: ResizeObserver | null = null;
+
   ngOnInit() {
     this.derived.connect();
+
+    // The content box narrows when a scrollbar appears, so this also catches
+    // overflow starting or stopping, not just resizes.
+    if (typeof ResizeObserver !== "undefined") {
+      this.resizeObserver = new ResizeObserver(() =>
+        this.measureScrollbarWidth(),
+      );
+      this.resizeObserver.observe(this.el.nativeElement);
+    }
+  }
+
+  ngDoCheck(): void {
+    this.derived.sync();
+  }
+
+  ngOnDestroy() {
+    this.resizeObserver?.disconnect();
+  }
+
+  private measureScrollbarWidth() {
+    const el = this.el.nativeElement;
+    const style = getComputedStyle(el);
+    const borders =
+      parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+    this.scrollbarWidth.set(
+      Math.max(0, el.offsetWidth - el.clientWidth - borders),
+    );
   }
 
   setDescribedBy(ids: string[]) {
@@ -255,7 +323,6 @@ export class TextareaComponent
 
   setDisabledState(isDisabled: boolean): void {
     this.formDisabled.set(isDisabled);
-    this.renderer.setProperty(this.el.nativeElement, "disabled", isDisabled);
   }
 
   handleInputChange(event: Event) {

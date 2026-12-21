@@ -23,7 +23,13 @@
         (keydown)="handleDropdownKeydown($event)"
       >
         @if (hasCustomContent()) {
-          <div class="tedi-filter-dropdown__custom-content">
+          <div
+            class="tedi-filter-dropdown__custom-content"
+            [class.tedi-filter-dropdown__custom-content--scrollable]="
+              resolvedMaxHeight() !== null
+            "
+            [style.max-height]="resolvedMaxHeight()"
+          >
             <ng-content select="[tediFilterContent]" />
           </div>
           @if (showClear()) {
@@ -49,6 +55,7 @@
           <div
             #optionsList
             class="tedi-filter-dropdown__options"
+            [style.max-height]="resolvedMaxHeight()"
             role="listbox"
             [attr.aria-label]="text()"
             [attr.aria-activedescendant]="activeDescendantId()"
@@ -78,14 +85,14 @@
                 [id]="getOptionId(i)"
                 (click)="!option.disabled && selectOption(option.value)"
               >
-                <tedi-dropdown-item-value
+                <tedi-option-content
                   [selected]="isOptionSelected(option.value)"
                   [disabled]="!!option.disabled"
                 >
-                  <tedi-dropdown-item-value-label>{{
+                  <tedi-option-content-label>{{
                     option.label
-                  }}</tedi-dropdown-item-value-label>
-                </tedi-dropdown-item-value>
+                  }}</tedi-option-content-label>
+                </tedi-option-content>
               </div>
             }
           </div>
@@ -126,15 +133,15 @@
               (keydown.space)="$event.preventDefault(); toggleSelectAll()"
               tabindex="0"
             >
-              <tedi-dropdown-item-value
+              <tedi-option-content
                 type="checkbox"
                 [selected]="allFilteredSelected()"
                 [indeterminate]="someFilteredSelected()"
               >
-                <tedi-dropdown-item-value-label>{{
+                <tedi-option-content-label>{{
                   resolvedSelectAllLabel()
-                }}</tedi-dropdown-item-value-label>
-              </tedi-dropdown-item-value>
+                }}</tedi-option-content-label>
+              </tedi-option-content>
             </div>
             <tedi-separator />
           }
@@ -142,6 +149,7 @@
           <div
             #optionsList
             class="tedi-filter-dropdown__options"
+            [style.max-height]="resolvedMaxHeight()"
             role="listbox"
             aria-multiselectable="true"
             [attr.aria-label]="text()"
@@ -169,15 +177,15 @@
                 [id]="getOptionId(i)"
                 (click)="!option.disabled && toggleOption(option.value)"
               >
-                <tedi-dropdown-item-value
+                <tedi-option-content
                   type="checkbox"
                   [selected]="isOptionSelected(option.value)"
                   [disabled]="!!option.disabled"
                 >
-                  <tedi-dropdown-item-value-label>{{
+                  <tedi-option-content-label>{{
                     option.label
-                  }}</tedi-dropdown-item-value-label>
-                </tedi-dropdown-item-value>
+                  }}</tedi-option-content-label>
+                </tedi-option-content>
               </div>
             }
           </div>

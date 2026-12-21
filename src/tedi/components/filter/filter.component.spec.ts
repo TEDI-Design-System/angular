@@ -54,7 +54,11 @@ class MultiselectHostComponent {
   standalone: true,
   imports: [FilterComponent, FilterContentDirective],
   template: `
-    <tedi-filter text="Aeg alates" [selected]="selected">
+    <tedi-filter
+      text="Aeg alates"
+      [selected]="selected"
+      [maxHeight]="maxHeight"
+    >
       <div tediFilterContent class="custom-datepicker">
         <p>Custom datepicker content</p>
       </div>
@@ -63,6 +67,7 @@ class MultiselectHostComponent {
 })
 class FilterWithCustomContentHostComponent {
   selected = false;
+  maxHeight: number | undefined = undefined;
 }
 
 @Component({
@@ -423,67 +428,63 @@ describe("FilterComponent", () => {
       fixture.detectChanges();
     });
 
-    it("should render dropdown-item-value for each option", () => {
+    it("should render option-content for each option", () => {
       const items = fixture.debugElement.queryAll(
-        By.css(".tedi-filter-dropdown__options tedi-dropdown-item-value"),
+        By.css(".tedi-filter-dropdown__options tedi-option-content"),
       );
       expect(items.length).toBe(TEST_OPTIONS.length);
     });
 
-    it("should render dropdown-item-value with checkbox type", () => {
+    it("should render option-content with checkbox type", () => {
       const items = fixture.debugElement.queryAll(
-        By.css(".tedi-filter-dropdown__options tedi-dropdown-item-value"),
+        By.css(".tedi-filter-dropdown__options tedi-option-content"),
       );
       items.forEach((item) => {
         expect(item.componentInstance.type()).toBe("checkbox");
       });
     });
 
-    it("should render dropdown-item-value-label for each option", () => {
+    it("should render option-content-label for each option", () => {
       const labels = fixture.debugElement.queryAll(
-        By.css(".tedi-filter-dropdown__options tedi-dropdown-item-value-label"),
+        By.css(".tedi-filter-dropdown__options tedi-option-content-label"),
       );
       expect(labels.length).toBe(TEST_OPTIONS.length);
       expect(labels[0].nativeElement.textContent.trim()).toBe("Option A");
     });
 
-    it("should pass selected state to dropdown-item-value", () => {
+    it("should pass selected state to option-content", () => {
       fixture.componentRef.setInput("value", ["a"]);
       fixture.detectChanges();
 
       const items = fixture.debugElement.queryAll(
-        By.css(".tedi-filter-dropdown__options tedi-dropdown-item-value"),
+        By.css(".tedi-filter-dropdown__options tedi-option-content"),
       );
       expect(items[0].componentInstance.selected()).toBe(true);
       expect(items[1].componentInstance.selected()).toBe(false);
     });
 
-    it("should pass disabled state to dropdown-item-value", () => {
+    it("should pass disabled state to option-content", () => {
       const items = fixture.debugElement.queryAll(
-        By.css(".tedi-filter-dropdown__options tedi-dropdown-item-value"),
+        By.css(".tedi-filter-dropdown__options tedi-option-content"),
       );
       expect(items[3].componentInstance.disabled()).toBe(true);
       expect(items[0].componentInstance.disabled()).toBe(false);
     });
 
-    it("should render select-all with dropdown-item-value checkbox type", () => {
+    it("should render select-all with option-content checkbox type", () => {
       const selectAll = fixture.debugElement.query(
-        By.css(
-          ".tedi-filter-dropdown__item--select-all tedi-dropdown-item-value",
-        ),
+        By.css(".tedi-filter-dropdown__item--select-all tedi-option-content"),
       );
       expect(selectAll).toBeTruthy();
       expect(selectAll.componentInstance.type()).toBe("checkbox");
     });
 
-    it("should pass indeterminate state to select-all dropdown-item-value", () => {
+    it("should pass indeterminate state to select-all option-content", () => {
       fixture.componentRef.setInput("value", ["a"]);
       fixture.detectChanges();
 
       const selectAll = fixture.debugElement.query(
-        By.css(
-          ".tedi-filter-dropdown__item--select-all tedi-dropdown-item-value",
-        ),
+        By.css(".tedi-filter-dropdown__item--select-all tedi-option-content"),
       );
       expect(selectAll.componentInstance.indeterminate()).toBe(true);
       expect(selectAll.componentInstance.selected()).toBe(false);
@@ -494,9 +495,7 @@ describe("FilterComponent", () => {
       fixture.detectChanges();
 
       const selectAll = fixture.debugElement.query(
-        By.css(
-          ".tedi-filter-dropdown__item--select-all tedi-dropdown-item-value",
-        ),
+        By.css(".tedi-filter-dropdown__item--select-all tedi-option-content"),
       );
       expect(selectAll.componentInstance.selected()).toBe(true);
       expect(selectAll.componentInstance.indeterminate()).toBe(false);
@@ -612,6 +611,47 @@ describe("FilterComponent", () => {
 
       component.onSearchClear();
       expect(component.searchTerm()).toBe("");
+    });
+  });
+
+  describe("maxHeight", () => {
+    const getOptionsList = (): HTMLElement =>
+      fixture.debugElement.query(By.css(".tedi-filter-dropdown__options"))
+        .nativeElement;
+
+    it("leaves the option list on the default token cap when not set", () => {
+      fixture.componentRef.setInput("options", TEST_OPTIONS);
+      fixture.detectChanges();
+      component.dropdown()?.showDropdown();
+      fixture.detectChanges();
+
+      expect(getOptionsList().style.maxHeight).toBe("");
+    });
+
+    it("treats a number as pixels on the single-select option list", () => {
+      fixture.componentRef.setInput("options", TEST_OPTIONS);
+      fixture.componentRef.setInput("maxHeight", 280);
+      fixture.detectChanges();
+      component.dropdown()?.showDropdown();
+      fixture.detectChanges();
+
+      expect(getOptionsList().style.maxHeight).toBe("280px");
+    });
+
+    it("uses a string as-is on the multiselect option list, outside search and clear", () => {
+      fixture.componentRef.setInput("options", TEST_OPTIONS);
+      fixture.componentRef.setInput("allowMultiple", true);
+      fixture.componentRef.setInput("showSearch", true);
+      fixture.componentRef.setInput("showClear", true);
+      fixture.componentRef.setInput("maxHeight", "20rem");
+      fixture.detectChanges();
+      component.dropdown()?.showDropdown();
+      fixture.detectChanges();
+
+      const list = getOptionsList();
+      expect(list.style.maxHeight).toBe("20rem");
+      expect(list.querySelector(".tedi-filter-dropdown__search")).toBeNull();
+      expect(list.querySelector(".tedi-filter-dropdown__clear")).toBeNull();
     });
   });
 
@@ -853,7 +893,7 @@ describe("FilterComponent", () => {
       expect(options.nativeElement.getAttribute("tabindex")).toBe("0");
     });
 
-    it("should not have tabbable checkbox inputs inside dropdown-item-value", () => {
+    it("should not have tabbable checkbox inputs inside option-content", () => {
       const checkboxes = fixture.debugElement.queryAll(
         By.css(".tedi-filter-dropdown__options input[type='checkbox']"),
       );
@@ -1257,9 +1297,9 @@ describe("FilterComponent", () => {
       expect(badge).toBeNull();
     });
 
-    it("should render default type dropdown-item-value", () => {
+    it("should render default type option-content", () => {
       const items = fixture.debugElement.queryAll(
-        By.css(".tedi-filter-dropdown__options tedi-dropdown-item-value"),
+        By.css(".tedi-filter-dropdown__options tedi-option-content"),
       );
       expect(items.length).toBe(TEST_OPTIONS.length);
       items.forEach((item) => {
@@ -1493,7 +1533,7 @@ describe("FilterComponent", () => {
 
     it("should not render multiselect checkboxes", () => {
       const checkboxes = hostFixture.debugElement.queryAll(
-        By.css("tedi-dropdown-item-value"),
+        By.css("tedi-option-content"),
       );
       expect(checkboxes.length).toBe(0);
     });
@@ -1527,6 +1567,30 @@ describe("FilterComponent", () => {
         By.css(".tedi-filter__button"),
       );
       expect(button.nativeElement.hasAttribute("aria-haspopup")).toBe(true);
+    });
+
+    it("caps custom content with maxHeight and makes it scrollable", () => {
+      const content = (): HTMLElement =>
+        hostFixture.debugElement.query(
+          By.css(".tedi-filter-dropdown__custom-content"),
+        ).nativeElement;
+
+      expect(content().style.maxHeight).toBe("");
+      expect(
+        content().classList.contains(
+          "tedi-filter-dropdown__custom-content--scrollable",
+        ),
+      ).toBe(false);
+
+      hostFixture.componentInstance.maxHeight = 200;
+      hostFixture.detectChanges();
+
+      expect(content().style.maxHeight).toBe("200px");
+      expect(
+        content().classList.contains(
+          "tedi-filter-dropdown__custom-content--scrollable",
+        ),
+      ).toBe(true);
     });
   });
 

@@ -18,12 +18,16 @@ import { FeedbackTextComponent } from "../feedback-text/feedback-text.component"
 import { TextComponent } from "../../base/text/text.component";
 import { LabelComponent } from "../../content/label/label.component";
 import { AlertComponent } from "../../notifications/alert/alert.component";
+import {
+  VISUAL_TEST_VIEWPORTS,
+  visualTest,
+} from "../../../../../.storybook/visual-test-story";
 
 const PSEUDO_STATE = ["Default", "Hover", "Active", "Disabled", "Focus"];
 
 /**
  * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.65.83?node-id=3486-37618&m=dev" target="_blank">Figma ↗</a><br />
- * <a href="https://www.tedi.ee/1ee8444b7/p/25f281-text-area" target="_blank">Zeroheight ↗</a>
+ * <a href="https://www.tedi.ee/1ee8444b7/p/25f281-textarea" target="_blank">Zeroheight ↗</a>
  *
  * Can be used with <a href="https://angular.dev/guide/forms/reactive-forms" target="_blank">Reactive forms</a> and with <a href="https://angular.dev/guide/forms/template-driven-forms" target="_blank">Template-driven forms</a>
  */
@@ -46,6 +50,9 @@ export default {
       ],
     }),
   ],
+  parameters: {
+    chromatic: { disableSnapshot: true },
+  },
   argTypes: {
     size: {
       description:
@@ -83,9 +90,43 @@ export default {
         type: { summary: "number | undefined" },
       },
     },
+    clearable: {
+      description:
+        "Whether the field shows a clear button once it has a value. Set `false` to opt out. Hidden while the textarea is read-only.",
+      control: {
+        type: "boolean",
+      },
+      table: {
+        category: "Form Field inputs",
+        type: { summary: "boolean" },
+        defaultValue: { summary: "true" },
+      },
+    },
+    showClearOnInteraction: {
+      description:
+        "Show the clear button only on hover or focus when the field has a value. Requires clearable.",
+      control: { type: "boolean" },
+      table: {
+        category: "Form Field inputs",
+        type: { summary: "boolean" },
+        defaultValue: { summary: "false" },
+      },
+    },
     readOnly: {
       description:
-        "Makes the field read-only, like the native `readonly` attribute, which is also accepted. The value can still be selected and submitted, but not edited.",
+        "Makes the field read-only, like the native `readonly` attribute, which is also accepted. The value can still be selected and submitted, but not edited, and a wrapping form field hides its clear button.",
+      control: {
+        type: "boolean",
+      },
+      table: {
+        category: "Textarea inputs",
+        type: { summary: "boolean" },
+        defaultValue: { summary: "false" },
+      },
+    },
+    disabled: {
+      description:
+        "Disables the textarea. Combines with the reactive-forms disabled state.",
       control: {
         type: "boolean",
       },
@@ -130,7 +171,7 @@ export default {
     minRows: {
       control: "number",
       description:
-        "Rows the field rests at, and the fewest it can ever show. With no `height` set this is what sizes the textarea, in every mode — reach for it first when a field needs to be taller or shorter.",
+        'Rows the field rests at, and the fewest it can ever show. With no `height` set this is what sizes the textarea, in every mode — reach for it first when a field needs to be taller or shorter. Values below 1 are treated as 1; set `rows="1"` for a single-row field.',
       table: {
         category: "Textarea inputs",
         type: { summary: "number" },
@@ -140,11 +181,10 @@ export default {
     maxRows: {
       control: "number",
       description:
-        "Most rows the field shows before it scrolls. Caps `autoGrow`'s growth and how far the resize grip can be dragged.",
+        "Most rows the field shows before it scrolls. Caps `autoGrow`'s growth and how far the resize grip can be dragged. Unset, neither has a row limit.",
       table: {
         category: "Textarea inputs",
-        type: { summary: "number" },
-        defaultValue: { summary: "12" },
+        type: { summary: "number | undefined" },
       },
     },
     height: {
@@ -169,17 +209,18 @@ export default {
 } as Meta<TextareaComponent>;
 
 export const Default: StoryObj = {
-  parameters: { chromatic: { disableSnapshot: true } },
   args: {
     size: "default",
+    clearable: true,
     resizable: true,
     autoGrow: false,
     minRows: 3,
-    maxRows: 12,
     readOnly: false,
+    disabled: false,
   },
   render: ({
     readOnly,
+    disabled,
     resizable,
     placeholder,
     autoGrow,
@@ -191,6 +232,7 @@ export const Default: StoryObj = {
   }) => ({
     props: {
       readOnly,
+      disabled,
       resizable,
       placeholder,
       autoGrow,
@@ -213,6 +255,7 @@ export const Default: StoryObj = {
           [height]="height"
           [maxHeight]="maxHeight"
           [readOnly]="readOnly"
+          [disabled]="disabled"
           [attr.placeholder]="placeholder"
         ></textarea>
       </tedi-form-field>
@@ -340,6 +383,23 @@ export const CharacterCount: StoryObj<TextareaComponent> = {
   }),
 };
 
+const LONG_VALUE =
+  "Rebane on väikese koera suurune ja pika koheva sabaga. Joostes hoiab ta saba horisontaalselt. Tema selja karvad on oranžid. Eestis eelistab ta elupaigana metsatukkasid. Rebane toitub peamiselt närilistest. Ta on ettevaatlik ja oskab hästi põgeneda. Rebase urul on alati mitu väljapääsu. Urud on põhiliselt kutsikate kasvatamiseks. Ta kaevab urud ise või kohendab mägra urge.";
+
+export const ClearButtonOnInteraction: StoryObj<TextareaComponent> = {
+  render: () => ({
+    props: {
+      longValue: LONG_VALUE,
+    },
+    template: `
+      <tedi-form-field [clearable]="true" [showClearOnInteraction]="true">
+        <label tedi-label for="clear-on-interaction">Label</label>
+        <textarea tedi-textarea id="clear-on-interaction" [value]="longValue"></textarea>
+      </tedi-form-field>
+    `,
+  }),
+};
+
 export const Placeholder: StoryObj<TextareaComponent> = {
   render: () => ({
     template: `
@@ -351,56 +411,65 @@ export const Placeholder: StoryObj<TextareaComponent> = {
   }),
 };
 
+const HEIGHT_EXAMPLES = [
+  {
+    label: "Default (minRows 3)",
+    id: "sizing-default",
+    placeholder: "Rests at three rows, drag to resize",
+  },
+  {
+    label: "Taller (minRows 6)",
+    id: "sizing-tall",
+    minRows: 6,
+    placeholder: "Rests at six rows",
+  },
+  {
+    label: "Bounded drag (minRows 3, maxRows 5)",
+    id: "sizing-bounded",
+    maxRows: 5,
+    placeholder: "The grip stops at five rows",
+  },
+  {
+    label: "Exact height (10rem, not resizable)",
+    id: "sizing-exact",
+    height: "10rem",
+    resizable: false,
+    placeholder: "Rests at 10rem",
+  },
+  {
+    label: "Auto grow (defaults: minRows 3, no row limit)",
+    id: "sizing-auto-grow",
+    autoGrow: true,
+    placeholder: "Type multiple lines to see it grow",
+  },
+  {
+    label: "Auto grow (minRows 3, maxRows 8)",
+    id: "sizing-auto-grow-bounded",
+    autoGrow: true,
+    maxRows: 8,
+    placeholder: "Grows up to eight rows, then scrolls",
+  },
+  {
+    label: "Auto grow, capped at 200px",
+    id: "sizing-auto-grow-capped",
+    autoGrow: true,
+    maxHeight: "200px",
+    placeholder: "Grows until 200px, then scrolls",
+  },
+];
+
 export const HeightExamples: StoryObj<TextareaComponent> = {
   parameters: {
     docs: {
       description: {
         story:
-          "`minRows` is the field's resting height — it sizes the textarea whether or not `autoGrow` is on, and is the floor a resize drag stops at. `maxRows` is the ceiling, for the drag and for `autoGrow` alike. `height` is the escape hatch for a field that has to match an exact measurement.",
+          "`minRows` is the field's resting height — it sizes the textarea whether or not `autoGrow` is on, and is the floor a resize drag stops at. `maxRows` is the ceiling, for the drag and for `autoGrow` alike; leave it unset for no row limit. `height` is the escape hatch for a field that has to match an exact measurement.",
       },
     },
   },
   render: () => ({
     props: {
-      heightExamples: [
-        {
-          label: "Default (minRows 3)",
-          id: "sizing-default",
-          placeholder: "Rests at three rows, drag to grow",
-        },
-        {
-          label: "Taller (minRows 6)",
-          id: "sizing-tall",
-          minRows: 6,
-          placeholder: "Rests at six rows",
-        },
-        {
-          label: "Bounded drag (minRows 3, maxRows 5)",
-          id: "sizing-bounded",
-          maxRows: 5,
-          placeholder: "The grip stops at five rows",
-        },
-        {
-          label: "Exact height (10rem, not resizable)",
-          id: "sizing-exact",
-          height: "10rem",
-          resizable: false,
-          placeholder: "Only when a row count will not do",
-        },
-        {
-          label: "Auto grow (minRows 3 to maxRows 12)",
-          id: "sizing-auto-grow",
-          autoGrow: true,
-          placeholder: "Type multiple lines to see it grow",
-        },
-        {
-          label: "Auto grow, capped at 200px",
-          id: "sizing-auto-grow-capped",
-          autoGrow: true,
-          maxHeight: "200px",
-          placeholder: "Grows until 200px, then scrolls",
-        },
-      ],
+      heightExamples: HEIGHT_EXAMPLES,
     },
     template: `
       <tedi-row [cols]="1" [gapY]="3">
@@ -417,7 +486,7 @@ export const HeightExamples: StoryObj<TextareaComponent> = {
                 [resizable]="example.resizable ?? true"
                 [autoGrow]="example.autoGrow || false"
                 [minRows]="example.minRows ?? 3"
-                [maxRows]="example.maxRows ?? 12"
+                [maxRows]="example.maxRows"
                 [height]="example.height"
                 [maxHeight]="example.maxHeight"
                 [attr.placeholder]="example.placeholder"
@@ -431,7 +500,7 @@ export const HeightExamples: StoryObj<TextareaComponent> = {
 };
 
 export const WithTemplateDrivenForms: StoryObj<TextareaComponent> = {
-  parameters: { chromatic: { disableSnapshot: true } },
+  parameters: { visualTest: false },
   render: () => ({
     props: {
       inputValue: "",
@@ -465,7 +534,7 @@ export const WithTemplateDrivenForms: StoryObj<TextareaComponent> = {
 };
 
 export const WithReactiveForms: StoryObj<TextareaComponent> = {
-  parameters: { chromatic: { disableSnapshot: true } },
+  parameters: { visualTest: false },
   render: () => {
     const control = new FormControl("", {
       nonNullable: true,
@@ -496,12 +565,41 @@ export const WithReactiveForms: StoryObj<TextareaComponent> = {
 };
 
 /**
- * The textarea paints its own surface, so it renders correctly with no wrapper
- * at all. A `tedi-form-field` is only needed for a label, feedback text or a
- * character counter.
+ * The textarea paints its own surface, so it renders correctly with no wrapper.
+ * Wrap it in a `tedi-form-field` when it needs a label, feedback text, a
+ * character counter or a clear button.
  */
 export const Standalone: StoryObj<TextareaComponent> = {
   render: () => ({
     template: `<textarea tedi-textarea placeholder="No wrapper"></textarea>`,
   }),
+};
+
+/** Chromatic snapshot for Textarea: add every new visual variant here too. */
+export const VisualTest: StoryObj<TextareaComponent> = {
+  tags: ["!dev", "!autodocs"],
+  parameters: {
+    chromatic: { disableSnapshot: false, viewports: VISUAL_TEST_VIEWPORTS },
+    pseudo: {
+      hover: "#Hover",
+      active: "#Active",
+      focusVisible: "#Focus",
+    },
+  },
+  render: () =>
+    visualTest([
+      { label: "Default", story: Default },
+      { label: "Size", story: Size },
+      { label: "States", story: States },
+      { label: "With hint", story: WithHint },
+      {
+        label: "With hint and character count",
+        story: WithHintAndCharacterCount,
+      },
+      { label: "Character count", story: CharacterCount },
+      { label: "Placeholder", story: Placeholder },
+      { label: "With value", story: ClearButtonOnInteraction },
+      { label: "Standalone", story: Standalone },
+      { label: "Height examples", story: HeightExamples },
+    ]),
 };

@@ -12,6 +12,7 @@ import {
   Injector,
   input,
   PLATFORM_ID,
+  runInInjectionContext,
   signal,
   Signal,
   TemplateRef,
@@ -39,6 +40,7 @@ import {
   createAngularTable,
   type ExpandedState,
   type FilterFn,
+  type Header,
   FlexRenderDirective,
   getCoreRowModel,
   getExpandedRowModel,
@@ -79,9 +81,12 @@ import {
   BreakpointService,
   type Breakpoint,
 } from "../../../services/breakpoint/breakpoint.service";
-import { ModalService } from "../../overlay/modal/modal.service";
 import type { ModalFullscreen } from "../../overlay/modal/modal.types";
-import { TableFilterModalComponent } from "./table-filter-modal/table-filter-modal.component";
+import { SheetComponent } from "../../overlay/sheet/sheet.component";
+import { SheetContentDirective } from "../../overlay/sheet/sheet-content.directive";
+import { SheetHeaderComponent } from "../../overlay/sheet/sheet-header/sheet-header.component";
+import { SheetBodyComponent } from "../../overlay/sheet/sheet-body/sheet-body.component";
+import { SheetFooterComponent } from "../../overlay/sheet/sheet-footer/sheet-footer.component";
 import { TEDI_TABLE_CONTEXT } from "./table.context";
 import { computeGroupSpans } from "./row-span.utils";
 import {
@@ -93,7 +98,7 @@ import type {
   TableControlColumn,
   TableControlColumnOrder,
   TableExpandTrigger,
-  TableFilterModalData,
+  TableFilterAction,
   TableFilterOptions,
   TablePaginationOptions,
   TablePersistOptions,
@@ -155,7 +160,7 @@ interface ResolvedPaginationSlot {
   boundaryCount: number;
   siblingCount: number;
   labels: TablePaginationOptions["labels"];
-  background: NonNullable<TablePaginationOptions["background"]>;
+  backgroundColor: NonNullable<TablePaginationOptions["backgroundColor"]>;
   align: NonNullable<TablePaginationOptions["align"]>;
   dividerPosition: NonNullable<TablePaginationOptions["dividerPosition"]>;
   hideResults: NonNullable<TablePaginationOptions["hideResults"]>;
@@ -180,7 +185,7 @@ const SLOT_DEFAULTS_BOTTOM: ResolvedPaginationSlot = {
   boundaryCount: 1,
   siblingCount: 1,
   labels: undefined,
-  background: "white",
+  backgroundColor: "white",
   align: "between",
   dividerPosition: "top",
   hideResults: false,
@@ -217,6 +222,9 @@ function resolveSlotOptions(
     const override = (value as Record<string, unknown>)[key];
     if (override !== undefined) merged[key] = override;
   }
+  if (value.backgroundColor === undefined && value.background !== undefined) {
+    merged["backgroundColor"] = value.background;
+  }
   return merged as unknown as ResolvedPaginationSlot;
 }
 
@@ -244,6 +252,11 @@ function slotShowsResults(slot: ResolvedPaginationSlot | null): boolean {
     PopoverComponent,
     PopoverContentComponent,
     PopoverTriggerDirective,
+    SheetComponent,
+    SheetContentDirective,
+    SheetHeaderComponent,
+    SheetBodyComponent,
+    SheetFooterComponent,
     CdkDropList,
     CdkDrag,
     CdkDragHandle,
@@ -431,8 +444,7 @@ export class TediTableComponent<TData> {
    * button. Pass a single string to use the same label in both states, or an
    * `{ open, close }` pair for distinct collapsed / expanded labels (`open` is
    * shown while collapsed, `close` while expanded). When unset, the button is
-   * icon-only and its accessible name comes from the translated
-   * expand/collapse-row labels.
+   * icon-only and named "Rea üksikasjad".
    * @default undefined
    */
   readonly expandButtonLabel = input<
@@ -502,15 +514,15 @@ export class TediTableComponent<TData> {
     "expand",
   ]);
   /**
-   * Below this breakpoint the column filter opens in a modal instead of the
-   * popover (which can be cramped or drift off-screen on small viewports).
+   * Below this breakpoint the column filter opens in a bottom sheet instead of
+   * the popover (which can be cramped or drift off-screen on small viewports).
    * Set `false` to always use the popover.
    * @default "sm"
    */
   readonly filterModalBreakpoint = input<Breakpoint | false>("sm");
   /**
-   * Fullscreen behaviour of the filter modal (see `filterModalBreakpoint`):
-   * `true` always fullscreen, `false` never, a breakpoint = fullscreen below it.
+   * Whether the filter sheet (see `filterModalBreakpoint`) fills the whole
+   * viewport height: `true` always, `false` never, a breakpoint = below it.
    * @default false
    */
   readonly filterModalFullscreen = input<ModalFullscreen>(false);
@@ -521,6 +533,14 @@ export class TediTableComponent<TData> {
    * @default "small"
    */
   readonly filterPopoverWidth = input<PopoverWidth>("small");
+  /**
+   * Footer buttons of the column filter popover and modal, in display order:
+   * `"apply"` commits the draft, `"clear"` removes the filter, `"cancel"`
+   * closes and keeps the applied filter. A single column can override it
+   * through `filterable: { actions }`.
+   * @default ["clear", "apply"]
+   */
+  readonly filterActions = input<TableFilterAction[]>(["clear", "apply"]);
   /**
    * Enables pagination and configures the bottom paginator slot. This is also
    * the source of truth for `pageSize` / `pageSizeOptions` — the top slot
@@ -615,6 +635,14 @@ export class TediTableComponent<TData> {
     undefined,
   );
   /**
+   * Accessible name of each row's selection checkbox or radio, e.g.
+   * `(row) => row.original.name`.
+   * @default "Vali rida"
+   */
+  readonly rowSelectionLabel = input<((row: Row<TData>) => string) | undefined>(
+    undefined,
+  );
+  /**
    * Makes data rows reorderable by **mouse drag and keyboard**. Mouse: drag a
    * row by its handle. Keyboard: `Tab` to a row's reorder handle, `Space`/`Enter`
    * to pick it up, Up/Down arrows to move it one position (clamped to the
@@ -662,7 +690,6 @@ export class TediTableComponent<TData> {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly translation = inject(TediTranslationService);
   private readonly breakpointService = inject(BreakpointService);
-  private readonly modalService = inject(ModalService);
   private readonly currentBreakpoint =
     this.breakpointService.currentBreakpoint();
 
@@ -681,11 +708,15 @@ export class TediTableComponent<TData> {
   );
 
   protected readonly placeholderLabel = this.translation.track("table.no-data");
-  protected readonly rowDetailsLabel =
-    this.translation.track("table.row-details");
   protected readonly dragColumnLabel =
     this.translation.track("table.drag-column");
   protected readonly dragRowLabel = this.translation.track("table.drag-row");
+  protected readonly columnReorderInstructions = this.translation.track(
+    "table.reorder.instructions",
+  );
+  protected readonly rowReorderInstructions = this.translation.track(
+    "table.row-reorder.instructions",
+  );
   protected readonly selectColumnLabel = this.translation.track(
     "table.select-column",
   );
@@ -1308,6 +1339,11 @@ export class TediTableComponent<TData> {
       untracked(() => this.reconcileFilterDrafts(filters));
     });
 
+    // Close the filter sheet when the layout switches to the popover triggers.
+    effect(() => {
+      if (!this.filterUsesSheet()) this.filterSheetOpen.set(false);
+    });
+
     // Measure the horizontal scroll extents so the sticky-column shadows only
     // show while there's off-edge content. Observe the container (viewport
     // changes) and the inner table (content-width changes, e.g. toggled
@@ -1355,6 +1391,8 @@ export class TediTableComponent<TData> {
   }
 
   protected handleRowClick(event: Event, row: Row<TData>): void {
+    // Clicks on rows that are neither interactive nor expand on click are ignored.
+    if (!this.interactive() && !this.rowExpandsOnClick(row)) return;
     // Clicks that land on an interactive control inside a cell (checkbox,
     // link, button, form field, …) must not also activate the row or toggle
     // its expansion — so consumers don't need to add `stopPropagation` by hand.
@@ -2145,21 +2183,44 @@ export class TediTableComponent<TData> {
     return this.translation.translate("table.filter-placeholder");
   }
 
-  protected selectAllLabel(): string {
-    return this.translation.translate(
-      "table.select-all",
-      untracked(() => this.table.getIsAllPageRowsSelected()),
+  protected readonly selectAllLabel =
+    this.translation.track("table.select-all");
+  protected readonly expandRowLabel =
+    this.translation.track("table.row-details");
+
+  protected selectRowLabel(row: Row<TData>): string {
+    return (
+      this.rowSelectionLabel()?.(row) ??
+      this.translation.translate("table.select-row")
     );
   }
 
-  protected selectRowLabel(row: Row<TData>): string {
-    return this.translation.translate("table.select-row", row.getIsSelected());
+  protected headerLabelId(header: Header<TData, unknown>): string {
+    return `${this.resolvedId()}-header-${header.id}`;
   }
 
-  protected expandRowLabel(isOpen: boolean): string {
-    return isOpen
-      ? this.translation.translate("table.collapse-row")
-      : this.translation.translate("table.expand-row");
+  // Keeps the sort, filter and drag buttons out of the column header's name.
+  protected headerLabelledBy(
+    header: Header<TData, unknown>,
+    rowIndex: number,
+    srHeaderLabel: string | null,
+  ): string | null {
+    if (
+      [SELECT_COLUMN_ID, EXPAND_COLUMN_ID, DRAG_COLUMN_ID].includes(
+        header.column.id,
+      )
+    ) {
+      return null;
+    }
+    const hasControls =
+      (this.reorderableColumns() &&
+        rowIndex === 0 &&
+        !this.isHeaderGroup(header)) ||
+      this.shouldRenderSortButtonAfterHeader(header) ||
+      this.shouldRenderFilterButton(header.column);
+    if (!hasControls) return null;
+    const labelId = this.headerLabelId(header);
+    return srHeaderLabel ? `${labelId}-sr ${labelId}` : labelId;
   }
 
   /** Whether the consumer opted the expand button into visible-label mode. */
@@ -2318,21 +2379,47 @@ export class TediTableComponent<TData> {
     return typeof value === "number";
   }
 
+  /** True when the column sets `sortable: true` and TanStack can sort it. */
+  private hasBuiltInSort(column: Column<TData, unknown>): boolean {
+    const def = column.columnDef as TediColumnDef<TData>;
+    return def.sortable === true && column.getCanSort();
+  }
+
   /**
-   * Returns true when the column opted into the built-in sort affordance
-   * (`sortable: true` on its `TediColumnDef`), TanStack reports it can sort
-   * (`enableSorting !== false`), and the rendered header content is a plain
-   * string / number. Custom header `TemplateRef`s and functions bow out of
-   * the shorthand and render via `flexRender` as-is.
+   * True for a sortable column with a plain string / number header: the title
+   * itself becomes the sort button.
    */
   protected shouldRenderSortableHeader(
     column: Column<TData, unknown>,
     content: unknown,
   ): boolean {
-    const def = column.columnDef as TediColumnDef<TData>;
-    if (def.sortable !== true) return false;
-    if (!column.getCanSort()) return false;
+    if (!this.hasBuiltInSort(column)) return false;
     return typeof content === "string" || typeof content === "number";
+  }
+
+  /**
+   * True for a sortable column with a custom header (template or component):
+   * the header renders as-is and an icon-only sort button follows it.
+   */
+  protected shouldRenderSortButtonAfterHeader(
+    header: Header<TData, unknown>,
+  ): boolean {
+    if (!this.hasBuiltInSort(header.column)) return false;
+    const def = header.column.columnDef.header;
+    const content =
+      typeof def === "function"
+        ? runInInjectionContext(this.injector, () => def(header.getContext()))
+        : def;
+    return typeof content !== "string" && typeof content !== "number";
+  }
+
+  /** Accessible name of the icon-only sort button: next action + column. */
+  protected sortAriaLabel(column: Column<TData, unknown>): string {
+    return this.translation.translate(
+      "table.sort",
+      column.getIsSorted(),
+      this.resolveColumnLabel(column),
+    );
   }
 
   /**
@@ -2424,12 +2511,16 @@ export class TediTableComponent<TData> {
     return this.translation.translate("table.filter-button-aria", label);
   }
 
-  protected filterApplyLabel(): string {
-    return this.translation.translate("table.filter-apply");
+  /** Footer buttons for the column's filter: the column's own `actions`, or
+   *  the table's `filterActions`. Repeated entries are dropped. */
+  protected filterActionsFor(col: Column<TData, unknown>): TableFilterAction[] {
+    const actions =
+      this.resolveFilterOptions(col)?.actions ?? this.filterActions();
+    return [...new Set(actions)];
   }
 
-  protected filterClearLabel(): string {
-    return this.translation.translate("table.filter-clear");
+  protected filterActionLabel(action: TableFilterAction): string {
+    return this.translation.translate(`table.filter-${action}`);
   }
 
   private getFilterDraft(
@@ -2506,7 +2597,7 @@ export class TediTableComponent<TData> {
    * Builds the per-column context object handed to the consumer's
    * `filterTemplate`. `$implicit` is wired to the context itself so
    * `<ng-template let-ctx>` resolves `ctx.value`, `ctx.setValue`,
-   * `ctx.apply()`, `ctx.clear()` and `ctx.column` without extra `let-*`
+   * `ctx.apply()`, `ctx.clear()`, `ctx.cancel()` and `ctx.column` without extra `let-*`
    * destructuring.
    */
   protected filterContextFor(
@@ -2517,9 +2608,9 @@ export class TediTableComponent<TData> {
   }
 
   /**
-   * Builds the filter context, wiring `apply` / `clear` to commit the draft and
-   * then run `close` (hide the popover, or close the modal — whichever opened
-   * the filter). Shared by the popover and the modal renderers.
+   * Builds the filter context, wiring `apply` / `clear` / `cancel` to update
+   * the draft and the applied filter and then run `close` (hide the popover, or close the sheet — whichever opened
+   * the filter). Shared by the popover and the sheet renderers.
    */
   private buildFilterContext(
     col: Column<TData, unknown>,
@@ -2538,6 +2629,10 @@ export class TediTableComponent<TData> {
         col.setFilterValue(undefined);
         close();
       },
+      cancel: () => {
+        draft.set(col.getFilterValue());
+        close();
+      },
       column: col,
     } as Omit<TediTableFilterContext<unknown, TData>, "$implicit">;
     (ctx as TediTableFilterContext<unknown, TData>).$implicit =
@@ -2545,61 +2640,58 @@ export class TediTableComponent<TData> {
     return ctx as TediTableFilterContext<unknown, TData>;
   }
 
-  /** True when the filter should open as a modal (viewport below
+  /** True when the filter should open in a sheet (viewport below
    *  `filterModalBreakpoint`) rather than the popover. */
-  protected readonly filterUsesModal = computed<boolean>(() => {
-    const bp = this.filterModalBreakpoint();
+  protected readonly filterUsesSheet = computed<boolean>(() =>
+    this.isBelowBreakpoint(this.filterModalBreakpoint()),
+  );
+
+  /** Whether the filter sheet fills the viewport height (`filterModalFullscreen`). */
+  protected readonly filterSheetFullscreen = computed<boolean>(() => {
+    const fullscreen = this.filterModalFullscreen();
+    return typeof fullscreen === "boolean"
+      ? fullscreen
+      : this.isBelowBreakpoint(fullscreen);
+  });
+
+  protected readonly filterSheetOpen = signal(false);
+  /** Column whose filter the sheet shows. Kept after closing, so the content stays during the close animation. */
+  protected readonly filterSheetColumn = signal<Column<TData, unknown> | null>(
+    null,
+  );
+
+  private isBelowBreakpoint(bp: Breakpoint | false): boolean {
     if (!bp) return false;
     const current = this.currentBreakpoint();
     if (!current) return false;
     const order: Breakpoint[] = ["xs", "sm", "md", "lg", "xl", "xxl"];
     return order.indexOf(current) < order.indexOf(bp);
-  });
+  }
 
   /**
-   * Opens the column filter in a modal (below `filterModalBreakpoint`). Reuses
+   * Opens the column filter in a sheet (below `filterModalBreakpoint`). Reuses
    * the same draft reset (`clearOnClose`) and context as the popover, but
-   * `apply` / `clear` close the modal instead.
+   * `apply` / `clear` / `cancel` close the sheet instead.
    */
-  protected openFilterModal(col: Column<TData, unknown>): void {
-    const tpl = this.filterTemplateFor(col);
-    if (!tpl) return;
+  protected openFilterSheet(col: Column<TData, unknown>): void {
+    if (!this.filterTemplateFor(col)) return;
     this.handleFilterTriggerClick(col);
-    this.modalService.open(TableFilterModalComponent, {
-      size: "small",
-      position: "bottom",
-      fullscreen: this.filterModalFullscreen(),
-      ariaLabel: this.filterAriaLabel(col),
-      data: {
-        columnLabel: this.resolveColumnLabel(col),
-        applyLabel: this.filterApplyLabel(),
-        clearLabel: this.filterClearLabel(),
-        template: tpl as TemplateRef<TediTableFilterContext<unknown, unknown>>,
-        buildContext: (close: () => void) =>
-          this.buildFilterContext(col, close) as TediTableFilterContext<
-            unknown,
-            unknown
-          >,
-      } satisfies TableFilterModalData,
-    });
+    this.filterSheetColumn.set(col);
+    this.filterSheetOpen.set(true);
   }
 
-  protected handleFilterApply(
+  protected filterSheetContextFor(
+    col: Column<TData, unknown>,
+  ): TediTableFilterContext<unknown, TData> {
+    return this.buildFilterContext(col, () => this.filterSheetOpen.set(false));
+  }
+
+  protected handleFilterAction(
+    action: TableFilterAction,
     col: Column<TData, unknown>,
     popover: PopoverComponent,
   ): void {
-    const draft = this.getFilterDraft(col.id, col.getFilterValue());
-    col.setFilterValue(draft());
-    popover.hidePopover(true);
-  }
-
-  protected handleFilterClear(
-    col: Column<TData, unknown>,
-    popover: PopoverComponent,
-  ): void {
-    this.getFilterDraft(col.id, col.getFilterValue()).set(undefined);
-    col.setFilterValue(undefined);
-    popover.hidePopover(true);
+    this.filterContextFor(col, popover)[action]();
   }
 
   /**

@@ -39,6 +39,8 @@ export interface PaginationBreakpointInputs {
   showArrowLabels?: boolean;
   arrowVariant?: ButtonVariant;
   dividerPosition?: PaginationDividerPosition;
+  backgroundColor?: PaginationBackground;
+  /** @deprecated Use `backgroundColor` instead. */
   background?: PaginationBackground;
 }
 
@@ -63,15 +65,19 @@ export interface PaginationItem {
 }
 
 export interface PaginationLabels {
-  /** Accessible label for the nav wrapper. @default 'Pagination' */
+  /** Accessible label for the nav wrapper. @default 'Pages' */
   ariaLabel: string;
   /** Previous button label (icon-only, used as aria-label). @default 'Previous page' */
   previous: string;
   /** Next button label (icon-only, used as aria-label). @default 'Next page' */
   next: string;
-  /** aria-label for a numeric page button. @default (page) => 'Go to page {page}' */
+  /** aria-label for a numeric page button. The current page also gets `aria-current="page"`. @default (page) => 'Page {page}' */
   pageAriaLabel: (page: number) => string;
-  /** aria-label for the currently active page. @default (page) => 'Current page, page {page}' */
+  /**
+   * aria-label for the current page.
+   * @default pageAriaLabel
+   * @deprecated The current page is conveyed by `aria-current="page"`; a different label makes screen readers announce it twice. Use `pageAriaLabel`.
+   */
   currentPageAriaLabel: (page: number) => string;
   /** Rendered to the left of the nav when `totalItems` is set. @default (count) => '{count} results' */
   results: (count: number) => string;
@@ -79,8 +85,8 @@ export interface PaginationLabels {
   pageSize: string;
   /** Announcement for the aria-live region when the page changes. @default (page, total) => 'Page {page} of {total}' */
   pageStatus: (page: number, pageCount: number) => string;
-  /** Title shown above the page-jump modal on mobile when `showModalTitle` is true. @default 'Select page' */
+  /** Title of the mobile page-jump sheet when `showModalTitle` is true. @default 'Select page' */
   pageTitle: string;
-  /** Title shown above the page-size modal on mobile when `showModalTitle` is true. @default 'Show per page' */
+  /** Title of the mobile page-size sheet when `showModalTitle` is true. @default 'Results per page' */
   pageSizeTitle: string;
 }

@@ -47,8 +47,8 @@ import { LabelComponent } from "../../content/label/label.component";
 import { LabelRowComponent } from "../label-row/label-row.component";
 import { TagComponent, TagEllipsis } from "../../tags/tag/tag.component";
 import { EllipsisComponent, EllipsisPosition } from "../../helpers/ellipsis";
-import { DropdownItemValueComponent } from "../../overlay/dropdown/dropdown-item-value/dropdown-item-value.component";
-import { DropdownItemValueLabelComponent } from "../../overlay/dropdown/dropdown-item-value/dropdown-item-value-label.component";
+import { OptionContentComponent } from "../../helpers/option-content/option-content.component";
+import { OptionContentLabelComponent } from "../../helpers/option-content/option-content-label.component";
 import {
   SelectOptionTemplateDirective,
   SelectValueTemplateDirective,
@@ -57,6 +57,11 @@ import {
   SelectValueContext,
 } from "./select-templates.directive";
 import { InputSize, InputState } from "../form-field/form-field.component";
+import { TEDI_FIELD_CONTEXT } from "../form-field/field-context.token";
+import {
+  controlDescribedBy,
+  TEDI_DESCRIBABLE_CONTROL,
+} from "../form-field/control-described-by";
 export type SelectInputSize = Exclude<InputSize, "large">;
 
 export interface SelectOption<T = unknown> {
@@ -103,8 +108,8 @@ export enum SpecialOptionControls {
     TextComponent,
     TagComponent,
     TediTranslationPipe,
-    DropdownItemValueComponent,
-    DropdownItemValueLabelComponent,
+    OptionContentComponent,
+    OptionContentLabelComponent,
     EllipsisComponent,
   ],
   templateUrl: "./select.component.html",
@@ -116,13 +121,17 @@ export enum SpecialOptionControls {
     class: "tedi-select",
     "[class.tedi-select--multiselect]": "allowMultiple()",
     "[class.tedi-select--clear-on-interaction]":
-      "showClearOnInteraction() && clearable() && !!selectedValues().length",
+      "showClearOnInteraction() && clearable() && !disabled() && !!selectedValues().length",
   },
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => SelectComponent),
       multi: true,
+    },
+    {
+      provide: TEDI_DESCRIBABLE_CONTROL,
+      useExisting: forwardRef(() => SelectComponent),
     },
   ],
 })
@@ -490,11 +499,24 @@ export class SelectComponent<T = unknown>
     return values.map((value) => (value == null ? "" : String(value)));
   });
 
-  readonly isInvalid = computed(() => this.state() === "error");
+  readonly isInvalid = computed(
+    () => this.state() === "error" || (this.fieldContext?.invalid() ?? false),
+  );
 
   readonly feedbackId = computed(() =>
     this.feedbackText() ? `${this.inputId()}-feedback` : null,
   );
+
+  /** Host and external `aria-describedby` ids, then the feedback text id. */
+  readonly describedBy = controlDescribedBy(() => this.feedbackId());
+
+  /**
+   * Links elements rendered outside the select (for example an application's
+   * own error message) to the combobox through `aria-describedby`.
+   */
+  setDescribedBy(ids: string[]): void {
+    this.describedBy.set(ids);
+  }
 
   hiddenTagsCount = computed(() => {
     const visible = this.visibleTagsCount();
@@ -548,6 +570,9 @@ export class SelectComponent<T = unknown>
   multiselectContainerRef = viewChild<ElementRef>("multiselectContainer");
   tagRefs = viewChildren("tagElement", { read: ElementRef });
   hostRef = inject(ElementRef);
+  private readonly fieldContext = inject(TEDI_FIELD_CONTEXT, {
+    optional: true,
+  });
   private ngZone = inject(NgZone);
   private renderer = inject(Renderer2);
   private document = inject(DOCUMENT);
@@ -949,7 +974,10 @@ export class SelectComponent<T = unknown>
   }
 
   onSearchKeydown(event: KeyboardEvent): void {
-    event.stopPropagation();
+    // Escape bubbles up while the dropdown is closed.
+    if (event.key !== "Escape" || this.isOpen()) {
+      event.stopPropagation();
+    }
 
     switch (event.key) {
       case "ArrowDown":
@@ -1022,6 +1050,10 @@ export class SelectComponent<T = unknown>
         new KeyboardEvent("keydown", { key, keyCode, bubbles: true }),
       );
     }
+  }
+
+  groupHeadingId(groupIndex: number): string {
+    return this.listboxId() + "-group-" + groupIndex;
   }
 
   // ---- Virtual scroll listbox (opt-in, replaces cdkListbox for flat menus) ----
@@ -1137,6 +1169,20 @@ export class SelectComponent<T = unknown>
       this.viewport()?.checkViewportSize();
       this.scrollActiveIntoView();
     });
+  }
+
+  /**
+   * Syncs the closed state when the overlay detaches. Focus goes back to the
+   * trigger only when it would otherwise be lost to the page, so a click or
+   * Tab that already moved focus elsewhere keeps it there.
+   */
+  onOverlayDetached(): void {
+    this.closeDropdown();
+
+    const active = this.document.activeElement;
+    if (!active || active === this.document.body) {
+      this.focusTrigger();
+    }
   }
 
   /** Set the active row on open: the first selected option, else the first navigable row. */

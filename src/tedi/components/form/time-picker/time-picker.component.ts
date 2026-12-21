@@ -55,6 +55,14 @@ const USER_GESTURE_OPTIONS: AddEventListenerOptions = {
 
 type WheelType = "hour" | "minute";
 
+const LAST_MINUTE_OF_DAY = 24 * 60 - 1;
+const toMinutes = (time: string): number => {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+};
+const formatMinutes = (total: number): string =>
+  `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+
 @Component({
   selector: "tedi-time-picker",
   standalone: true,
@@ -75,6 +83,7 @@ type WheelType = "hour" | "minute";
     "[class.tedi-time-picker--dropdown]": "variant() === 'dropdown'",
     "[class.tedi-time-picker--disabled]": "isDisabled()",
     "[class.tedi-time-picker--bordered]": "border()",
+    "[class.tedi-time-picker--empty]": "!safeValue()",
   },
   providers: [
     {
@@ -99,6 +108,10 @@ export class TimePickerComponent
   readonly showSlotIndicator = input<boolean>(false);
   /** Minute step for the `scroll` variant — e.g. `5` renders `00, 05, 10…`. */
   readonly minuteStep = input<number>(1);
+  /** Earliest selectable time (`HH:mm`); earlier times are disabled. */
+  readonly minTime = input<string | null>(null);
+  /** Latest selectable time (`HH:mm`); later times are disabled. */
+  readonly maxTime = input<string | null>(null);
   /** Disables interaction. Combines with the form-control disabled state. */
   readonly disabled = input<boolean>(false);
   /** Render the picker with a surrounding border — useful when embedded inside other content where it needs to stand apart. */
@@ -107,6 +120,11 @@ export class TimePickerComponent
   readonly trapFocus = input<boolean>(false);
   /** Emitted when the picker requests to be closed (Tab while `trapFocus` is `true`). */
   readonly closeRequested = output<void>();
+  /**
+   * Emitted when the user explicitly picks a value: a minute click or Enter on the minute column (`scroll`),
+   * or a slot/item selection (`slots`/`dropdown`). Scrolling or arrowing the wheels does not emit.
+   */
+  readonly selectionCommitted = output<void>();
 
   private readonly el = inject(ElementRef<HTMLElement>);
   private readonly uniqueId = inject(_IdGenerator).getId("tedi-time-picker-");
@@ -169,7 +187,7 @@ export class TimePickerComponent
    * row. The `value` model itself is left untouched — consumers using
    * reactive forms can still see their invalid state.
    */
-  private readonly safeValue = computed(() => {
+  protected readonly safeValue = computed(() => {
     const v = this.value()?.trim();
     return v && isValidTime(v) ? v : null;
   });
@@ -197,16 +215,30 @@ export class TimePickerComponent
   );
 
   readonly isDisabled = computed(() => this.disabled() || this.formDisabled());
+
+  private readonly bounds = computed(() => {
+    const min = this.minTime();
+    const max = this.maxTime();
+    return {
+      min: min && isValidTime(min) ? toMinutes(min) : 0,
+      max: max && isValidTime(max) ? toMinutes(max) : LAST_MINUTE_OF_DAY,
+    };
+  });
+
+  /** The wheel's position with no value: 12:00, or the allowed time nearest to it. */
+  private readonly parkedTime = computed(
+    () => this.clampToWheel(12 * 60) ?? 12 * 60,
+  );
   readonly gridStyle = computed(
-    () =>
-      `display: grid; grid-template-columns: repeat(${this.columns()}, 1fr)`,
+    () => `display: grid; --tedi-time-picker-grid-columns: ${this.columns()}`,
   );
 
-  // With no value the wheel parks on 12:00 (display only — nothing is emitted).
-  readonly selectedHourIndex = computed(() => this.selectedHour() ?? 12);
+  // With no value the wheel parks on `parkedTime` (display only, nothing is emitted).
+  readonly selectedHourIndex = computed(
+    () => this.selectedHour() ?? Math.floor(this.parkedTime() / 60),
+  );
   readonly selectedMinuteIndex = computed(() => {
-    const m = this.selectedMinute();
-    if (m === null) return 0;
+    const m = this.selectedMinute() ?? this.parkedTime() % 60;
     return Math.floor(m / this.minuteStep());
   });
 
@@ -219,6 +251,71 @@ export class TimePickerComponent
   readonly minuteActiveId = computed(
     () => `${this.uniqueId}minute-${this.highlightedMinuteIndex()}`,
   );
+
+  isTimeDisabled(time: string): boolean {
+    const t = toMinutes(time);
+    const { min, max } = this.bounds();
+    return t < min || t > max;
+  }
+
+  isHourDisabled(hour: string): boolean {
+    const h = parseInt(hour, 10) * 60;
+    const { min, max } = this.bounds();
+    return !this.minutes().some((m) => {
+      const t = h + parseInt(m, 10);
+      return t >= min && t <= max;
+    });
+  }
+
+  /** Whether `minute` is out of range in the hour a minute pick would use. */
+  isMinuteDisabled(minute: string): boolean {
+    const t = this.selectedHourIndex() * 60 + parseInt(minute, 10);
+    const { min, max } = this.bounds();
+    return t < min || t > max;
+  }
+
+  /** `total` moved onto the nearest wheel time inside the bounds, or `null` if there is none. */
+  private clampToWheel(total: number): number | null {
+    const { min, max } = this.bounds();
+    const step = this.minuteStep();
+    if (total < min) {
+      let h = Math.floor(min / 60);
+      let m = Math.ceil((min % 60) / step) * step;
+      if (m >= 60) {
+        h += 1;
+        m = 0;
+      }
+      const t = h * 60 + m;
+      return h < 24 && t <= max ? t : null;
+    }
+    if (total > max) {
+      const t =
+        Math.floor(max / 60) * 60 + Math.floor((max % 60) / step) * step;
+      return t >= min ? t : null;
+    }
+    return total;
+  }
+
+  /**
+   * Moves a wheel pick back inside the bounds. When that leaves the value as it
+   * was, the value effect won't realign the columns, so they are moved back here.
+   */
+  private commitWheelValue(candidate: string): void {
+    const clamped = this.clampToWheel(toMinutes(candidate));
+    const moved = clamped !== toMinutes(candidate);
+    if (moved) {
+      this.clearProgrammaticScroll("hour");
+      this.clearProgrammaticScroll("minute");
+    }
+    const newValue = clamped === null ? null : formatMinutes(clamped);
+    if (newValue === null || this.value() === newValue) {
+      if (moved) this.alignScroll("instant");
+      return;
+    }
+    this.value.set(newValue);
+    this.onTouched();
+    this.onChange(newValue);
+  }
 
   hourItemId(index: number): string {
     return `${this.uniqueId}hour-${index}`;
@@ -245,6 +342,7 @@ export class TimePickerComponent
       // Re-align the scroll wheel when the (sanitized) value changes. Reading
       // safeValue here intentionally skips realignment for invalid strings.
       this.safeValue();
+      this.parkedTime();
       if (!this.initialized) return;
       if (this.variant() !== "scroll") return;
       this.alignScroll("instant");
@@ -347,29 +445,22 @@ export class TimePickerComponent
     if (this.isDisabled()) return;
     const minute = this.selectedMinute();
     const minuteStr = minute !== null ? String(minute).padStart(2, "0") : "00";
-    const newValue = `${hour}:${minuteStr}`;
-    if (this.value() === newValue) return;
-    this.value.set(newValue);
-    this.onTouched();
-    this.onChange(newValue);
+    this.commitWheelValue(`${hour}:${minuteStr}`);
   }
 
   selectMinute(minute: string): void {
     if (this.isDisabled()) return;
-    const hour = this.selectedHour();
-    const hourStr = hour !== null ? String(hour).padStart(2, "0") : "00";
-    const newValue = `${hourStr}:${minute}`;
-    if (this.value() === newValue) return;
-    this.value.set(newValue);
-    this.onTouched();
-    this.onChange(newValue);
+    // With no value, use the hour the wheel is parked on.
+    const hourStr = String(this.selectedHourIndex()).padStart(2, "0");
+    this.commitWheelValue(`${hourStr}:${minute}`);
   }
 
   selectSlot(slot: string): void {
-    if (this.isDisabled()) return;
+    if (this.isDisabled() || this.isTimeDisabled(slot)) return;
     this.value.set(slot);
     this.onTouched();
     this.onChange(slot);
+    this.selectionCommitted.emit();
   }
 
   isSlotSelected(slot: string): boolean {
@@ -377,7 +468,7 @@ export class TimePickerComponent
   }
 
   onHourClick(hour: string): void {
-    if (this.isDisabled()) return;
+    if (this.isDisabled() || this.isHourDisabled(hour)) return;
     // The pointer went down to pick a row, not to scroll the column.
     this.hasUserGesture.hour = false;
     this.clearGestureTimer("hour");
@@ -388,7 +479,8 @@ export class TimePickerComponent
   }
 
   onMinuteClick(minute: string): void {
-    if (this.isDisabled()) return;
+    if (this.isDisabled() || this.isMinuteDisabled(minute)) return;
+    this.settlePendingScrollSelection();
     this.hasUserGesture.minute = false;
     this.clearGestureTimer("minute");
     const list = this.minutes();
@@ -396,6 +488,7 @@ export class TimePickerComponent
     if (idx >= 0) this.scrollColumnToIndex("minute", idx, "smooth");
     this.selectMinute(minute);
     this.minuteColumns()[0]?.nativeElement.focus({ preventScroll: true });
+    this.selectionCommitted.emit();
   }
 
   onColumnKeydown(event: KeyboardEvent, type: WheelType): void {
@@ -412,7 +505,16 @@ export class TimePickerComponent
 
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      if (type === "hour") this.focusOtherColumn("hour");
+      if (type === "hour") {
+        this.focusOtherColumn("hour");
+      } else {
+        // The highlight can be ahead of the value (no value yet, or a scroll
+        // still in its debounce), so commit the highlighted hour and minute.
+        this.settlePendingScrollSelection();
+        const minute = this.minutes()[this.highlightedMinuteIndex()];
+        if (minute !== undefined) this.selectMinute(minute);
+        this.selectionCommitted.emit();
+      }
       return;
     }
 
@@ -582,6 +684,24 @@ export class TimePickerComponent
   }
 
   /**
+   * Called before a minute commit, which may close the picker. A debounce left
+   * running would fire on the closed column, read scrollTop 0 and overwrite the
+   * value. The pending hour is applied from its highlighted row; the pending
+   * minute is dropped, as the commit picks the minute itself.
+   */
+  private settlePendingScrollSelection(): void {
+    (["hour", "minute"] as WheelType[]).forEach((type) => {
+      const timer = this.scrollDebounceTimer[type];
+      if (!timer) return;
+      clearTimeout(timer);
+      delete this.scrollDebounceTimer[type];
+      this.hasUserGesture[type] = false;
+      this.clearGestureTimer(type);
+      if (type === "hour") this.selectHour(this.hours[this.hourScrollIndex()]);
+    });
+  }
+
+  /**
    * Gecko hands a torn-down scroll container's offset to the one replacing it
    * in the same position, so a picker can arrive already scrolled to the
    * previous picker's row. Nothing marks that as not-the-user, which is how
@@ -599,14 +719,15 @@ export class TimePickerComponent
   }
 
   /** Roving-tabindex helper for dropdown items: only the selected item (or the first
-   * when nothing is selected yet) is in the tab sequence. */
+   * enabled one when nothing selectable is selected) is in the tab sequence. */
   getDropdownTabIndex(index: number): number {
     const slots = this.timeSlots();
     const selectedIndex = slots.indexOf(this.value() ?? "");
-    if (selectedIndex !== -1) {
-      return selectedIndex === index ? 0 : -1;
-    }
-    return index === 0 ? 0 : -1;
+    const stop =
+      selectedIndex !== -1 && !this.isTimeDisabled(slots[selectedIndex])
+        ? selectedIndex
+        : slots.findIndex((slot) => !this.isTimeDisabled(slot));
+    return index === stop ? 0 : -1;
   }
 
   onDropdownKeydown(event: KeyboardEvent): void {
@@ -678,8 +799,10 @@ export class TimePickerComponent
       const inputs = root.querySelectorAll<HTMLInputElement>(
         '.tedi-time-picker__grid input[type="radio"]',
       );
-      const checked = Array.from(inputs).find((input) => input.checked);
-      (checked ?? inputs[0])?.focus({ preventScroll: true });
+      const enabled = Array.from(inputs).filter((input) => !input.disabled);
+      (enabled.find((input) => input.checked) ?? enabled[0])?.focus({
+        preventScroll: true,
+      });
       return;
     }
 
@@ -695,6 +818,10 @@ export class TimePickerComponent
   }
 
   scrollToSelected(): void {
+    // A smooth scroll cut short by the picker closing (closeOnSelect) would
+    // otherwise keep its lock and stop alignScroll from moving the column.
+    this.clearProgrammaticScroll("hour");
+    this.clearProgrammaticScroll("minute");
     this.alignScroll("instant");
   }
 

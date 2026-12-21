@@ -10,13 +10,12 @@ import {
   IconComponent,
   SpinnerComponent,
   TediTranslationPipe,
-  warnDeprecated,
 } from "@tedi-design-system/angular/tedi";
 
 export type TagType = "primary" | "secondary" | "danger";
 
 /**
- * @deprecated Use Tag from TEDI-ready instead. This component will be removed from future versions.
+ * Internal, not exported. Kept only for community Multiselect.
  */
 @Component({
   selector: "tedi-tag",
@@ -67,10 +66,6 @@ export class TagComponent {
     }
     return classList.join(" ");
   });
-
-  constructor() {
-    warnDeprecated("Community tedi-tag", "Use Tag from TEDI-ready instead.");
-  }
 
   handleClose(event: Event) {
     this.closed.emit(event);

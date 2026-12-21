@@ -1,0 +1,351 @@
+@if (isMobile()) {
+  @if (showMobileOverlay()) {
+    <tedi-sidenav-overlay />
+  }
+  <nav
+    tedi-sidenav
+    [ariaLabel]="ariaLabel()"
+    [desktopBreakpoint]="mobileBreakpoint()"
+  >
+    <ul tedi-sidenav-list>
+      @for (item of items(); track item) {
+        <li
+          tedi-sidenav-item
+          [icon]="item.iconLeft()"
+          [href]="item.hasSubmenu() ? undefined : item.href()"
+          [route]="item.hasSubmenu() ? undefined : item.route()"
+          [target]="item.target()"
+          [rel]="item.rel()"
+          [selected]="item.selected()"
+          (click)="emitMobileClick(item, $event)"
+        >
+          <span class="tedi-top-nav__mobile-label">
+            <ng-container [ngTemplateOutlet]="item.start()" />
+            <ng-container [ngTemplateOutlet]="item.content()" />
+            @if (!item.hasSubmenu() && opensNewTab(item)) {
+              <span class="sr-only">{{
+                "anchor.new-tab" | tediTranslate
+              }}</span>
+            }
+            @if (!item.hasSubmenu() && item.iconRight(); as iconRight) {
+              <tedi-icon
+                class="tedi-top-nav__mobile-icon"
+                [name]="iconRight"
+                [size]="18"
+                color="inherit"
+              />
+            }
+            <ng-container [ngTemplateOutlet]="item.end()" />
+          </span>
+          @if (item.hasSubmenu()) {
+            <ul tedi-sidenav-dropdown>
+              @for (group of item.groups(); track group) {
+                @if (group.subitems().length && group.title(); as title) {
+                  <li tedi-sidenav-dropdown-item>
+                    {{ title }}
+                    <ul tedi-sidenav-dropdown-list>
+                      @for (subitem of group.subitems(); track subitem) {
+                        <li
+                          tedi-sidenav-dropdown-item
+                          [href]="subitem.href()"
+                          [route]="subitem.route()"
+                          [target]="subitem.target()"
+                          [rel]="subitem.rel()"
+                          [selected]="subitem.selected()"
+                          (click)="subitem.clicked.emit($event)"
+                        >
+                          @if (subitem.href() || subitem.route()) {
+                            <ng-container
+                              [ngTemplateOutlet]="subitem.content()"
+                            />
+                            @if (opensNewTab(subitem)) {
+                              <span class="sr-only">{{
+                                "anchor.new-tab" | tediTranslate
+                              }}</span>
+                            }
+                          } @else {
+                            <button
+                              type="button"
+                              class="tedi-top-nav__mobile-action"
+                            >
+                              <ng-container
+                                [ngTemplateOutlet]="subitem.content()"
+                              />
+                            </button>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  </li>
+                } @else {
+                  @for (subitem of group.subitems(); track subitem) {
+                    <li
+                      tedi-sidenav-dropdown-item
+                      [href]="subitem.href()"
+                      [route]="subitem.route()"
+                      [target]="subitem.target()"
+                      [rel]="subitem.rel()"
+                      [selected]="subitem.selected()"
+                      (click)="subitem.clicked.emit($event)"
+                    >
+                      @if (subitem.href() || subitem.route()) {
+                        <ng-container [ngTemplateOutlet]="subitem.content()" />
+                        @if (opensNewTab(subitem)) {
+                          <span class="sr-only">{{
+                            "anchor.new-tab" | tediTranslate
+                          }}</span>
+                        }
+                      } @else {
+                        <button
+                          type="button"
+                          class="tedi-top-nav__mobile-action"
+                        >
+                          <ng-container
+                            [ngTemplateOutlet]="subitem.content()"
+                          />
+                        </button>
+                      }
+                    </li>
+                  }
+                }
+              }
+            </ul>
+          }
+        </li>
+      }
+    </ul>
+  </nav>
+} @else {
+  <nav
+    class="tedi-top-nav__nav"
+    [attr.aria-label]="ariaLabel()"
+    (keydown)="handleTab($event)"
+    (focusin)="handleFocusIn($event)"
+    (focusout)="handleFocusOut($event)"
+    (pointerdown)="pointerFocus = true"
+    (pointerup)="pointerFocus = false"
+  >
+    <div class="tedi-top-nav__bar">
+      <ul class="tedi-top-nav__list" [style.max-width]="resolvedMaxWidth()">
+        @for (entry of entries(); track entry) {
+          @if (isEntryItem(entry)) {
+            @let open = openItem() === entry;
+            @let inline = open && submenuFit() === "content";
+            <li
+              class="tedi-top-nav__item"
+              [class.tedi-top-nav__item--has-inline-submenu]="inline"
+            >
+              @if (entry.hasSubmenu()) {
+                <button
+                  type="button"
+                  class="tedi-top-nav__link"
+                  [class.tedi-top-nav__link--selected]="
+                    open || entry.selected()
+                  "
+                  [attr.aria-expanded]="open"
+                  [attr.aria-controls]="open ? panelId : null"
+                  [attr.aria-current]="entry.selected() ? 'true' : null"
+                  (click)="toggleSubmenu(entry, $event)"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="itemContent"
+                    [ngTemplateOutletContext]="{ $implicit: entry, open }"
+                  />
+                </button>
+              } @else if (entry.route(); as route) {
+                <a
+                  class="tedi-top-nav__link"
+                  [class.tedi-top-nav__link--selected]="entry.selected()"
+                  [routerLink]="route"
+                  [target]="entry.target()"
+                  [attr.rel]="linkRel(entry)"
+                  [attr.aria-current]="entry.selected() ? 'page' : null"
+                  (click)="followItem(entry, $event)"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="itemContent"
+                    [ngTemplateOutletContext]="{ $implicit: entry }"
+                  />
+                </a>
+              } @else if (entry.href(); as href) {
+                <a
+                  class="tedi-top-nav__link"
+                  [class.tedi-top-nav__link--selected]="entry.selected()"
+                  [attr.href]="href"
+                  [attr.target]="entry.target() ?? null"
+                  [attr.rel]="linkRel(entry)"
+                  [attr.aria-current]="entry.selected() ? 'page' : null"
+                  (click)="followItem(entry, $event)"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="itemContent"
+                    [ngTemplateOutletContext]="{ $implicit: entry }"
+                  />
+                </a>
+              } @else {
+                <button
+                  type="button"
+                  class="tedi-top-nav__link"
+                  [class.tedi-top-nav__link--selected]="entry.selected()"
+                  [attr.aria-current]="entry.selected() ? 'true' : null"
+                  (click)="entry.clicked.emit($event)"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="itemContent"
+                    [ngTemplateOutletContext]="{ $implicit: entry }"
+                  />
+                </button>
+              }
+              @if (inline) {
+                <div
+                  class="tedi-top-nav__submenu tedi-top-nav__submenu--inline"
+                  [id]="panelId"
+                >
+                  <div class="tedi-top-nav__submenu-inner">
+                    <ng-container
+                      [ngTemplateOutlet]="groups"
+                      [ngTemplateOutletContext]="{ $implicit: entry }"
+                    />
+                  </div>
+                </div>
+              }
+            </li>
+          } @else {
+            <li class="tedi-top-nav__separator" aria-hidden="true">
+              <span class="tedi-top-nav__separator-line"></span>
+            </li>
+          }
+        }
+      </ul>
+    </div>
+    @if (submenuFit() === "full" && openItem(); as item) {
+      <div class="tedi-top-nav__submenu" [id]="panelId">
+        <div
+          class="tedi-top-nav__submenu-inner"
+          [style.max-width]="resolvedMaxWidth()"
+        >
+          <ng-container
+            [ngTemplateOutlet]="groups"
+            [ngTemplateOutletContext]="{ $implicit: item }"
+          />
+        </div>
+      </div>
+    }
+  </nav>
+}
+
+<ng-template #itemContent let-item let-open="open">
+  <ng-container [ngTemplateOutlet]="item.start()" />
+  @if (item.iconLeft(); as iconLeft) {
+    <tedi-icon
+      class="tedi-top-nav__icon"
+      [name]="iconLeft"
+      [size]="18"
+      color="inherit"
+    />
+  }
+  <span class="tedi-top-nav__label">
+    <ng-container [ngTemplateOutlet]="item.content()" />
+    @if (!item.hasSubmenu() && opensNewTab(item)) {
+      <span class="sr-only">{{ "anchor.new-tab" | tediTranslate }}</span>
+    }
+  </span>
+  @if (item.iconRight(); as iconRight) {
+    <tedi-icon
+      class="tedi-top-nav__icon"
+      [name]="iconRight"
+      [size]="18"
+      color="inherit"
+    />
+  }
+  @if (item.hasSubmenu()) {
+    <tedi-icon
+      class="tedi-top-nav__icon tedi-top-nav__chevron"
+      [class.tedi-top-nav__chevron--open]="open"
+      name="keyboard_arrow_down"
+      [size]="18"
+      color="inherit"
+    />
+  }
+  <ng-container [ngTemplateOutlet]="item.end()" />
+</ng-template>
+
+<ng-template #groups let-item>
+  @for (group of item.groups(); track group) {
+    <div class="tedi-top-nav__group">
+      @if (group.title(); as title) {
+        <p class="tedi-top-nav__group-title" [id]="group.titleId">
+          @if (group.icon(); as icon) {
+            <tedi-icon
+              class="tedi-top-nav__group-icon"
+              [name]="icon"
+              [size]="18"
+              color="inherit"
+            />
+          }
+          {{ title }}
+        </p>
+      }
+      <ul
+        class="tedi-top-nav__group-list"
+        [attr.aria-labelledby]="group.title() ? group.titleId : null"
+      >
+        @for (subitem of group.subitems(); track subitem) {
+          <li class="tedi-top-nav__subitem">
+            @if (subitem.route(); as route) {
+              <a
+                class="tedi-top-nav__subitem-link"
+                [class.tedi-top-nav__subitem-link--selected]="
+                  subitem.selected()
+                "
+                [routerLink]="route"
+                [target]="subitem.target()"
+                [attr.rel]="linkRel(subitem)"
+                [attr.aria-current]="subitem.selected() ? 'page' : null"
+                (click)="activateSubitem(subitem, $event)"
+              >
+                <ng-container [ngTemplateOutlet]="subitem.content()" />
+                @if (opensNewTab(subitem)) {
+                  <span class="sr-only">{{
+                    "anchor.new-tab" | tediTranslate
+                  }}</span>
+                }
+              </a>
+            } @else if (subitem.href(); as href) {
+              <a
+                class="tedi-top-nav__subitem-link"
+                [class.tedi-top-nav__subitem-link--selected]="
+                  subitem.selected()
+                "
+                [attr.href]="href"
+                [attr.target]="subitem.target() ?? null"
+                [attr.rel]="linkRel(subitem)"
+                [attr.aria-current]="subitem.selected() ? 'page' : null"
+                (click)="activateSubitem(subitem, $event)"
+              >
+                <ng-container [ngTemplateOutlet]="subitem.content()" />
+                @if (opensNewTab(subitem)) {
+                  <span class="sr-only">{{
+                    "anchor.new-tab" | tediTranslate
+                  }}</span>
+                }
+              </a>
+            } @else {
+              <button
+                type="button"
+                class="tedi-top-nav__subitem-link"
+                [class.tedi-top-nav__subitem-link--selected]="
+                  subitem.selected()
+                "
+                [attr.aria-current]="subitem.selected() ? 'true' : null"
+                (click)="activateSubitem(subitem, $event)"
+              >
+                <ng-container [ngTemplateOutlet]="subitem.content()" />
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</ng-template>

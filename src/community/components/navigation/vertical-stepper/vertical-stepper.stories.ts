@@ -4,9 +4,9 @@ import {
   moduleMetadata,
   StoryObj,
 } from "@storybook/angular";
+import { StatusBadgeComponent } from "@tedi-design-system/angular/tedi";
 import { VerticalStepperComponent } from "./vertical-stepper.component";
 import { VerticalStepperItemComponent } from "./vertical-stepper-item/vertical-stepper-item.component";
-import { StatusBadgeComponent } from "../../tags/status-badge/status-badge.component";
 
 /**
  * The `vertical-stepper` component is stepper where steps are displayed in vertical sequence.
@@ -159,7 +159,7 @@ export const Default: StoryObj<VerticalStepperComponent> = {
     template: `
       <tedi-vertical-stepper ${argsToTemplate(args)}>
         <tedi-vertical-stepper-item title="Default with description">
-          <span tedi-status-badge color="warning" status="none" item-description>Description</span>
+          <tedi-status-badge color="warning" text="Description" item-description />
         </tedi-vertical-stepper-item>
         <tedi-vertical-stepper-item
           completed
@@ -204,7 +204,7 @@ export const Compact: StoryObj<VerticalStepperComponent> = {
     template: `
       <tedi-vertical-stepper ${argsToTemplate(args)}>
         <tedi-vertical-stepper-item title="Default with description">
-          <span tedi-status-badge color="warning" status="none" item-description>Description</span>
+          <tedi-status-badge color="warning" text="Description" item-description />
         </tedi-vertical-stepper-item>
         <tedi-vertical-stepper-item
           completed
@@ -250,7 +250,7 @@ export const EnumeratedCompact: StoryObj<VerticalStepperComponent> = {
     template: `
       <tedi-vertical-stepper ${argsToTemplate(args)}>
         <tedi-vertical-stepper-item title="Default with description">
-          <span tedi-status-badge color="warning" status="none" item-description>Description</span>
+          <tedi-status-badge color="warning" text="Description" item-description />
         </tedi-vertical-stepper-item>
         <tedi-vertical-stepper-item
           completed

@@ -110,16 +110,23 @@ export class DropdownComponent implements OnDestroy {
   private readonly overlayContainer = inject(DropdownOverlayContainer);
   private scrollListener?: () => void;
   private skipNextGestureOutsideClick = false;
+  private pressingTrigger = false;
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
       document.addEventListener("focusin", this.handleFocusOut, true);
+      document.addEventListener("pointerdown", this.handlePointerDown, true);
+      document.addEventListener("click", this.handleClick, true);
+      document.addEventListener("pointercancel", this.handleClick, true);
     }
   }
 
   ngOnDestroy() {
     if (isPlatformBrowser(this.platformId)) {
       document.removeEventListener("focusin", this.handleFocusOut, true);
+      document.removeEventListener("pointerdown", this.handlePointerDown, true);
+      document.removeEventListener("click", this.handleClick, true);
+      document.removeEventListener("pointercancel", this.handleClick, true);
     }
     this.cleanupScrollListener();
   }
@@ -194,6 +201,15 @@ export class DropdownComponent implements OnDestroy {
     this.hideDropdown();
   }
 
+  handlePointerDown = (event: PointerEvent) => {
+    const triggerEl = this.dropdownTrigger()?.host.nativeElement;
+    this.pressingTrigger = !!triggerEl?.contains(event.target as Node);
+  };
+
+  handleClick = () => {
+    this.pressingTrigger = false;
+  };
+
   handleFocusOut = (event: FocusEvent) => {
     if (!this.isOpen()) return;
 
@@ -202,8 +218,16 @@ export class DropdownComponent implements OnDestroy {
     const triggerEl = this.dropdownTrigger().host.nativeElement;
     const contentEl = this.dropdownContent().host.nativeElement;
 
+    // Safari doesn't focus a tapped button: focus goes to its nearest focusable
+    // ancestor (e.g. a dialog container) before the click. Closing here would
+    // let that click reopen the panel, so a toggling tap could never close it.
+    // Only a press on the trigger counts: Shift+Tab onto a focusable wrapper closes.
+    const pressed = this.pressingTrigger;
+    this.pressingTrigger = false;
     const focusedInside =
-      triggerEl.contains(target) || contentEl.contains(target);
+      triggerEl.contains(target) ||
+      contentEl.contains(target) ||
+      (pressed && target.contains(triggerEl));
 
     if (!focusedInside) {
       this.hideDropdown();

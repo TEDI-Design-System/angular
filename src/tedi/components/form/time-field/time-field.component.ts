@@ -10,6 +10,7 @@ import {
   Injector,
   input,
   model,
+  DoCheck,
   OnInit,
   signal,
   ViewEncapsulation,
@@ -42,6 +43,10 @@ import {
   TEDI_FIELD_CONTEXT,
 } from "../form-field/field-context.token";
 import { deriveControlState } from "../form-field/derive-control-state";
+import {
+  controlDescribedBy,
+  TEDI_DESCRIBABLE_CONTROL,
+} from "../form-field/control-described-by";
 import {
   TimePickerModalComponent,
   TimePickerModalData,
@@ -83,6 +88,10 @@ export type TimeFieldUseNativePicker = boolean | "sm" | "md" | "lg" | "xl";
       provide: TEDI_FORM_FIELD_CONTROL,
       useExisting: forwardRef(() => TimeFieldComponent),
     },
+    {
+      provide: TEDI_DESCRIBABLE_CONTROL,
+      useExisting: forwardRef(() => TimeFieldComponent),
+    },
   ],
   host: {
     class: "tedi-time-field",
@@ -91,25 +100,45 @@ export type TimeFieldUseNativePicker = boolean | "sm" | "md" | "lg" | "xl";
   },
 })
 export class TimeFieldComponent
-  implements OnInit, ControlValueAccessor, FormFieldControl<string | null>
+  implements
+    OnInit,
+    DoCheck,
+    ControlValueAccessor,
+    FormFieldControl<string | null>
 {
   private readonly fieldContext = inject(TEDI_FIELD_CONTEXT, {
     optional: true,
   });
   private readonly derived = deriveControlState();
 
+  /**
+   * `aria-describedby` ids for the input — the wrapping form-field's feedback
+   * text, plus any set on `<tedi-time-field>` itself.
+   */
+  readonly describedBy = controlDescribedBy();
+
   /** Unique ID for label association and accessibility. */
   readonly inputId = input.required<string>();
+  /**
+   * `name` attribute of the input, used by native form submission. Omitted
+   * from the DOM when not set.
+   */
+  readonly name = input<string>();
   /** Selected time in `HH:mm` format. Two-way bindable. */
   readonly value = model<string | null>(null);
   /** Placeholder shown when the input is empty. */
   readonly placeholder = input<string>();
   /**
+   * Marks the input as required.
+   * @default false
+   */
+  readonly required = input<boolean>(false);
+  /**
    * Marks the field as invalid. Sets `aria-invalid` on the input and triggers
    * the error styling. Combines with the state derived from reactive forms.
    */
   // eslint-disable-next-line @angular-eslint/no-input-rename
-  protected readonly invalidInput = input<boolean>(false, { alias: "invalid" });
+  readonly invalidInput = input<boolean>(false, { alias: "invalid" });
   /** Disables interaction. Combines with the form-control disabled state. */
   // eslint-disable-next-line @angular-eslint/no-input-rename
   readonly disabledInput = input<boolean>(false, { alias: "disabled" });
@@ -136,7 +165,10 @@ export class TimeFieldComponent
   readonly useNativePicker = input<TimeFieldUseNativePicker>(false);
   /** What opens the picker: only the icon (`button`) or also clicking the input (`input`). */
   readonly pickerTrigger = input<TimeFieldPickerTrigger>("button");
-  /** Close the popover/modal as soon as the user picks a value. */
+  /**
+   * Close the popover as soon as the user picks a value. In the `scroll` variant only a minute click or
+   * Enter in the minute column closes it — scrolling or arrowing the wheels does not.
+   */
   readonly closeOnSelect = input<boolean>(false);
   /** Predefined `HH:mm` strings for the `slots` and `dropdown` variants. */
   readonly timeSlots = input<string[]>([]);
@@ -144,8 +176,19 @@ export class TimeFieldComponent
   readonly columns = input<number>(3);
   /** Show the radio indicator dot on each card in the `slots` variant. */
   readonly showSlotIndicator = input<boolean>(false);
-  /** Minute step for the `scroll` variant — e.g. `5` renders `00, 05, 10…`. */
+  /** Minute step for the `scroll` variant (e.g. `5` renders `00, 05, 10…`) and the native input's `step`. */
   readonly minuteStep = input<number>(1);
+  /** Earliest selectable time (`HH:mm`), applied to the picker and the native input's `min`; an earlier typed time is reverted on blur. */
+  readonly minTime = input<string | null>(null);
+  /** Latest selectable time (`HH:mm`), applied to the picker and the native input's `max`; a later typed time is reverted on blur. */
+  readonly maxTime = input<string | null>(null);
+  // Normalized once, so `9:00` reaches the picker and the native input as `09:00`.
+  protected readonly resolvedMinTime = computed(
+    () => normalizeTime(this.minTime() ?? "") || null,
+  );
+  protected readonly resolvedMaxTime = computed(
+    () => normalizeTime(this.maxTime() ?? "") || null,
+  );
   /** Open the picker in a modal: `true` always, `false` never, breakpoint name → modal below that breakpoint. */
   readonly modal = input<TimeFieldModal>("md");
   /** Make the mobile modal fullscreen: `true` always, `false` never, breakpoint name → fullscreen below that breakpoint. Only applies when the picker actually opens as a modal. */
@@ -199,7 +242,7 @@ export class TimeFieldComponent
     () => this.value() !== null && this.value() !== "",
   );
   readonly showClear = computed(
-    () => this.hasValue() && this.clearableResolved(),
+    () => this.hasValue() && this.clearableResolved() && !this.isDisabled(),
   );
   /** The clear button sits in the time field's action row, beside the picker. */
   readonly ownsClearButton = true;
@@ -220,6 +263,15 @@ export class TimeFieldComponent
   readonly customPickerVariant = computed(
     () => this.pickerVariant() as TimePickerVariant,
   );
+  // Native `step` counts from midnight, so a step that doesn't divide the hour would offer other minutes than the wheel.
+  readonly nativeStep = computed(() =>
+    this.useNativePickerResolved() &&
+    this.minuteStep() > 1 &&
+    60 % this.minuteStep() === 0
+      ? this.minuteStep() * 60
+      : null,
+  );
+
   readonly inputType = computed(() =>
     this.useNativePickerResolved() ? "time" : "text",
   );
@@ -248,6 +300,10 @@ export class TimeFieldComponent
   );
   popoverIsOpen(): boolean {
     return !!this.popover()?.isOpen();
+  }
+
+  ngDoCheck(): void {
+    this.derived.sync();
   }
 
   constructor() {
@@ -281,12 +337,17 @@ export class TimeFieldComponent
     this.formDisabled.set(disabled);
   }
 
+  setDescribedBy(ids: string[]): void {
+    this.describedBy.set(ids);
+  }
+
   handleInput(event: Event) {
     const value = (event.target as HTMLInputElement).value;
     this.inputValue.set(value);
 
     if (this.useNativePickerResolved()) {
       const next = value === "" ? null : value;
+      if (next !== null && !this.inBounds(next)) return;
       if (next !== this.value()) {
         this.value.set(next);
         this.onChange(next);
@@ -308,7 +369,7 @@ export class TimeFieldComponent
       return;
     }
 
-    if (normalized !== null) {
+    if (normalized !== null && this.inBounds(normalized)) {
       if (normalized !== this.value()) {
         this.value.set(normalized);
         this.onChange(normalized);
@@ -317,6 +378,14 @@ export class TimeFieldComponent
     } else {
       this.inputValue.set(this.value() ?? "");
     }
+  }
+
+  // The native input's `min`/`max` don't stop typing, so a time outside them is
+  // kept out of the value and reverted on blur.
+  private inBounds(time: string): boolean {
+    const min = this.resolvedMinTime();
+    const max = this.resolvedMaxTime();
+    return (!min || time >= min) && (!max || time <= max);
   }
 
   clearInput() {
@@ -414,6 +483,8 @@ export class TimeFieldComponent
       columns: this.columns(),
       showSlotIndicator: this.showSlotIndicator(),
       minuteStep: this.minuteStep(),
+      minTime: this.resolvedMinTime(),
+      maxTime: this.resolvedMaxTime(),
     };
 
     const ref = this.modalService.open<string | null, TimePickerModalData>(
@@ -474,7 +545,9 @@ export class TimeFieldComponent
       this.onTouched();
       this.onChange(newValue);
     }
+  }
 
+  onPickerSelectionCommitted() {
     if (this.closeOnSelect()) {
       this.closePopover();
     }

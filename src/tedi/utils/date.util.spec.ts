@@ -7,6 +7,7 @@ import {
   formatDate,
   formatLocaleDate,
   formatLocaleDateHint,
+  formatLocaleDayLabel,
   getDaysInMonth,
   getFirstDayOfWeek,
   getISOWeek,
@@ -18,11 +19,13 @@ import {
   isSameDay,
   isSameMonth,
   isSameYear,
+  nativeDateBounds,
   parseDate,
   parseLocaleDate,
   startOfMonth,
   startOfWeek,
   toggleDateInArray,
+  toNativeDate,
 } from "./date.util";
 
 describe("date.util", () => {
@@ -421,6 +424,30 @@ describe("date.util", () => {
     });
   });
 
+  describe("formatLocaleDayLabel", () => {
+    it("formats weekday, day and month without the year", () => {
+      expect(formatLocaleDayLabel(new Date(2026, 10, 16), "et-EE")).toBe(
+        "esmaspäev, 16. november",
+      );
+      expect(formatLocaleDayLabel(new Date(2026, 10, 16), "en-US")).toBe(
+        "Monday, November 16",
+      );
+    });
+
+    it("appends the year in the locale's format when asked", () => {
+      const date = new Date(2026, 11, 30);
+      expect(formatLocaleDayLabel(date, "et-EE", true)).toBe(
+        "kolmapäev, 30. detsember 2026",
+      );
+      expect(formatLocaleDayLabel(date, "en-US", true)).toBe(
+        "Wednesday, December 30, 2026",
+      );
+      expect(formatLocaleDayLabel(date, "ru-RU", true)).toBe(
+        "среда, 30 декабря 2026 г.",
+      );
+    });
+  });
+
   describe("getWeekdayNames", () => {
     it("returns 7 names starting at firstDayOfWeek=1 (Monday) in English", () => {
       const names = getWeekdayNames("en-US", "short", 1);
@@ -647,5 +674,46 @@ describe("date.util", () => {
       const grid = buildMonthGrid(new Date(2025, 1, 1), 1, true);
       expect(grid[5][6]).toEqual(new Date(2025, 2, 9));
     });
+  });
+});
+
+describe("toNativeDate", () => {
+  it("formats a zero-padded YYYY-MM-DD", () => {
+    expect(toNativeDate(new Date(987, 0, 5))).toBe("0987-01-05");
+  });
+});
+
+describe("nativeDateBounds", () => {
+  const today = () => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  };
+
+  it("is unbounded without constraints", () => {
+    expect(nativeDateBounds({})).toEqual({ min: undefined, max: undefined });
+  });
+
+  it("takes the later minimum and the earlier maximum", () => {
+    const { min, max } = nativeDateBounds({
+      minDate: new Date(2000, 0, 1),
+      maxDate: new Date(2999, 0, 1),
+      disablePast: true,
+      disableFuture: true,
+    });
+    expect(min).toEqual(today());
+    expect(max).toEqual(today());
+  });
+
+  it("keeps explicit dates tighter than today", () => {
+    const minDate = new Date(2999, 0, 1);
+    const maxDate = new Date(2000, 0, 1);
+    expect(
+      nativeDateBounds({
+        minDate,
+        maxDate,
+        disablePast: true,
+        disableFuture: true,
+      }),
+    ).toEqual({ min: minDate, max: maxDate });
   });
 });

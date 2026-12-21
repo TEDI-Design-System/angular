@@ -1,3 +1,5 @@
+@use "../../overlay/sheet/sheet-mixins" as sheet;
+
 .tedi-table-of-contents {
   --tedi-table-of-contents-padding: var(--card-padding-md-default);
 
@@ -7,8 +9,9 @@
   --tedi-table-of-contents-sticky-top: 1.5rem;
   --tedi-table-of-contents-sticky-bottom: 1.5rem;
   --tedi-table-of-contents-sticky-max-height: calc(
-    100dvh - var(--tedi-table-of-contents-sticky-top) -
-      var(--tedi-table-of-contents-sticky-bottom)
+    100dvh - var(--tedi-table-of-contents-sticky-top) - var(
+        --tedi-table-of-contents-sticky-bottom
+      )
   );
 
   display: block;
@@ -21,35 +24,12 @@
 .tedi-table-of-contents__container.tedi-table-of-contents--sticky {
   position: sticky;
   top: var(--tedi-table-of-contents-sticky-top);
-  display: flex;
-  flex-direction: column;
 
-  // Fill the viewport minus the top offset and a matching bottom gap. Override
-  // via `stickyMaxHeight` when the TOC scrolls inside a fixed-height container
-  // rather than the window (then 100dvh is the wrong basis).
+  // The whole card scrolls — heading included — once it exceeds the max height.
+  // Override the max height via `stickyMaxHeight` when the TOC scrolls inside a
+  // fixed-height container rather than the window (then 100dvh is the wrong basis).
   max-height: var(--tedi-table-of-contents-sticky-max-height);
-}
-
-.tedi-table-of-contents--sticky > .tedi-card-content {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.tedi-table-of-contents--sticky .tedi-table-of-contents__heading {
-  flex: none;
-}
-
-.tedi-table-of-contents--sticky nav {
-  flex: 1 1 auto;
-  min-height: 0;
-  margin-block: var(--card-padding-md-default);
   overflow-y: auto;
-}
-
-.tedi-table-of-contents--sticky .tedi-table-of-contents__list {
-  padding-block: 0;
 }
 
 .tedi-table-of-contents--transparent .tedi-table-of-contents__list {
@@ -86,7 +66,7 @@
   padding: var(--card-padding-md-default) 0;
 }
 
-.tedi-table-of-contents--bordered .tedi-table-of-contents__list {
+.tedi-table-of-contents--divided .tedi-table-of-contents__list {
   padding: var(--card-padding-xs) 0;
 }
 
@@ -104,14 +84,25 @@
   gap: var(--layout-grid-gutters-04);
   align-items: center;
   padding-block: var(--table-of-contents-padding-y);
-  padding-inline: var(--table-of-contents-padding-left-level-1);
+  padding-right: var(--table-of-contents-padding-left-level-1);
+
+  // The active bar is a left border, so subtract it to align text with the heading.
+  padding-left: calc(
+    var(--table-of-contents-padding-left-level-1) - var(
+        --table-of-contents-active-item-border-width
+      )
+  );
   border-left: var(--table-of-contents-active-item-border-width) solid
     transparent;
 }
 
 .tedi-table-of-contents__row--level-2 {
   padding-right: var(--list-padding-left-level-1);
-  padding-left: var(--list-padding-left-level-2);
+  padding-left: calc(
+    var(--table-of-contents-padding-left-level-2) - var(
+        --table-of-contents-active-item-border-width
+      )
+  );
 }
 
 .tedi-table-of-contents__number {
@@ -167,11 +158,11 @@
   border-left-color: var(--table-of-contents-border-active);
 }
 
-.tedi-table-of-contents--bordered .tedi-table-of-contents__row {
+.tedi-table-of-contents--divided .tedi-table-of-contents__row {
   border-bottom: var(--tedi-borders-01) solid var(--card-border-primary);
 }
 
-.tedi-table-of-contents--bordered
+.tedi-table-of-contents--divided
   .tedi-table-of-contents__list
   > .tedi-table-of-contents__item:last-child
   > .tedi-table-of-contents__row {
@@ -183,24 +174,49 @@
   inset-inline: 0;
   bottom: 0;
   z-index: var(--z-index-header);
-  display: flex;
-  gap: var(--layout-grid-gutters-16);
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--card-padding-md-default);
-  background: var(--card-background-primary);
-  border-top: var(--tedi-borders-01) solid var(--card-border-primary);
-  border-top-left-radius: var(--card-radius-rounded);
-  border-top-right-radius: var(--card-radius-rounded);
+  @include sheet.header-layout;
+
+  min-height: var(--sheet-header-height);
+  padding: var(--sheet-header-padding-sm) var(--sheet-header-padding-md);
+  touch-action: pan-x pinch-zoom;
+  cursor: grab;
+  user-select: none;
+  @include sheet.default-header;
+
+  border-radius: var(--sheet-header-radius-md) var(--sheet-header-radius-md) 0 0;
+  box-shadow: sheet.$shadow;
   transition: transform 0.3s ease;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &::before {
+    position: absolute;
+    top: sheet.$handle-offset;
+    left: 50%;
+    content: "";
+    @include sheet.handle;
+
+    transform: translateX(-50%);
+  }
 }
 
 .tedi-table-of-contents__bar--static {
-  position: static;
+  position: relative;
+  z-index: auto;
 }
 
 .tedi-table-of-contents__bar--hidden {
-  display: none;
+  visibility: hidden;
+}
+
+// Keep the trigger focusable during the closing animation.
+@media (prefers-reduced-motion: no-preference) {
+  .tedi-table-of-contents__bar--covered {
+    pointer-events: none;
+    opacity: 0;
+  }
 }
 
 .tedi-table-of-contents__bar--tucked {
@@ -211,44 +227,74 @@
   .tedi-table-of-contents__bar {
     transition: none;
   }
+
+  .tedi-table-of-contents__panel[data-status="close"] {
+    visibility: hidden;
+  }
 }
 
 .tedi-table-of-contents__bar-title {
-  margin: 0;
+  @include sheet.title;
+}
+
+.tedi-sheet__panel.tedi-table-of-contents__panel[data-status] {
+  --tedi-table-of-contents-drag: clamp(
+    0px,
+    var(--tedi-sheet-drag-offset),
+    var(--tedi-table-of-contents-travel)
+  );
+
+  display: grid;
+  grid-template-rows: auto 0fr;
+  align-content: start;
+  margin: 0 var(--tedi-table-of-contents-bar-right)
+    var(--tedi-table-of-contents-bar-bottom)
+    var(--tedi-table-of-contents-bar-left);
+  transform: translateY(0);
+  transition-property: grid-template-rows, margin;
+
+  &[data-status="open"] {
+    grid-template-rows: auto 1fr;
+    margin: 0 0 calc(-1 * var(--tedi-table-of-contents-drag));
+  }
+
+  &[data-swiping] {
+    grid-template-rows: auto var(--tedi-table-of-contents-row);
+    margin: 0
+      calc(
+        var(--tedi-table-of-contents-bar-right) *
+          var(--tedi-table-of-contents-remaining)
+      )
+      calc(
+        var(--tedi-table-of-contents-bar-bottom) *
+          var(--tedi-table-of-contents-remaining)
+      )
+      calc(
+        var(--tedi-table-of-contents-bar-left) *
+          var(--tedi-table-of-contents-remaining)
+      );
+  }
+
+  &[data-status="initial"],
+  &[data-swiping] {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-status="close"] {
+      // Match Sheet's CLOSE_DURATION.
+      transition-duration: 300ms;
+    }
+  }
+}
+
+// Let the panel clip the list to avoid a gap during expansion.
+.tedi-table-of-contents__panel .tedi-sheet-body {
+  min-height: 0;
+  overflow: visible;
 }
 
 .tedi-table-of-contents__sheet {
-  --tedi-table-of-contents-padding: var(--card-padding-md-default);
-
-  display: flex;
-  flex-direction: column;
-  max-height: 80dvh;
-}
-
-.tedi-table-of-contents__sheet-header {
-  display: flex;
-  flex: none;
-  gap: var(--layout-grid-gutters-16);
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--card-padding-md-default);
-  border-bottom: var(--tedi-borders-01) solid var(--card-border-primary);
-}
-
-.tedi-table-of-contents__sheet-nav {
-  flex: 1 1 auto;
-  min-height: 0;
+  max-height: calc(90dvh - var(--sheet-header-height));
   overflow-y: auto;
-}
-
-.tedi-table-of-contents__sheet-panel {
-  width: 100%;
-  overflow-y: auto;
-  background: var(--card-background-primary);
-  border-top-left-radius: var(--modal-radius);
-  border-top-right-radius: var(--modal-radius);
-}
-
-.tedi-table-of-contents__backdrop {
-  background: var(--general-surface-overlay);
 }

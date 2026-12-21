@@ -11,7 +11,7 @@ import {
 import {
   buildMonthGrid,
   DateRange,
-  formatLocaleDateLong,
+  formatLocaleDayLabel,
   formatMonthYear,
   getISOWeek,
   getWeekdayNames,
@@ -64,6 +64,8 @@ export class CalendarDayGridComponent {
   readonly unavailableDays = input<DayAvailabilityInput>(undefined);
   readonly inputDisabled = input<boolean>(false);
   readonly dayStatus = input<DayStatusFn | undefined>(undefined);
+  /** Months the calendar shows side by side; their days aren't marked selected as outside days here too. */
+  readonly shownMonths = input<Date[]>([]);
 
   private readonly translation = inject(TediTranslationService);
 
@@ -75,20 +77,12 @@ export class CalendarDayGridComponent {
     getWeekdayNames(this.localeCode(), "narrow", this.firstDayOfWeek()),
   );
 
-  readonly weekdayFullNames = computed(() =>
-    getWeekdayNames(this.localeCode(), "long", this.firstDayOfWeek()),
-  );
-
   readonly gridAriaLabel = computed(() =>
     formatMonthYear(this.month(), this.localeCode()),
   );
 
   readonly multiselectable = computed(
     () => this.mode() === "multiple" || this.mode() === "range",
-  );
-
-  readonly weekNumberHeaderLabel = computed(() =>
-    this.translation.translate("date-picker.week-number-header"),
   );
 
   weekNumberLabel(row: (Date | null)[]): string | null {
@@ -138,7 +132,9 @@ export class CalendarDayGridComponent {
     if (isSameDay(day, new Date())) {
       parts.push(this.translation.translate("date-picker.today"));
     }
-    parts.push(formatLocaleDateLong(day, this.localeCode()));
+    // The grid name carries the year, so only days from another year repeat it.
+    const otherYear = day.getFullYear() !== this.month().getFullYear();
+    parts.push(formatLocaleDayLabel(day, this.localeCode(), otherYear));
     const status = this.statusForDay(day);
     if (status?.label) parts.push(status.label);
     return parts.join(", ");
@@ -148,7 +144,7 @@ export class CalendarDayGridComponent {
     if (!day) return "";
     const modifiers: string[] = [];
     this.collectBaseModifiers(day, modifiers);
-    this.collectRangeModifiers(day, modifiers);
+    if (!this.isShownElsewhere(day)) this.collectRangeModifiers(day, modifiers);
     this.collectAvailabilityModifiers(day, modifiers);
     if (this.isDisabled(day)) modifiers.push("disabled");
     return [
@@ -220,8 +216,16 @@ export class CalendarDayGridComponent {
     }
   }
 
+  // An outside day whose own month has a grid of its own is selected there.
+  private isShownElsewhere(day: Date): boolean {
+    return (
+      !isSameMonth(day, this.month()) &&
+      this.shownMonths().some((month) => isSameMonth(day, month))
+    );
+  }
+
   isSelected(day: Date | null): boolean {
-    if (!day) return false;
+    if (!day || this.isShownElsewhere(day)) return false;
     const value = this.value();
     if (value === null) return false;
     const mode = this.mode();

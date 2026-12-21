@@ -166,6 +166,11 @@
 
   &__custom-content {
     padding: var(--dropdown-item-padding-y) var(--dropdown-item-padding-x);
+
+    &--scrollable {
+      min-height: 0;
+      overflow-y: auto;
+    }
   }
 
   &__search {
@@ -207,8 +212,8 @@
       color: var(--dropdown-item-active-text);
       background: var(--dropdown-item-active-background);
 
-      .tedi-dropdown-item-value__label,
-      .tedi-dropdown-item-value__meta {
+      .tedi-option-content__label,
+      .tedi-option-content__meta {
         color: inherit;
       }
 

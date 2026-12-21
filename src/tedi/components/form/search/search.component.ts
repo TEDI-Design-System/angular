@@ -26,8 +26,6 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
 import { ActiveDescendantKeyManager } from "@angular/cdk/a11y";
 import {
   CdkConnectedOverlay,
-  CdkOverlayOrigin,
-  ConnectedOverlayPositionChange,
   ConnectedPosition,
   OverlayModule,
 } from "@angular/cdk/overlay";
@@ -40,6 +38,11 @@ import {
 import { IconComponent } from "../../base/icon/icon.component";
 import { TextComponent } from "../../base/text/text.component";
 import { SpinnerComponent } from "../../loader/spinner/spinner.component";
+import { FIELD_OVERLAY_GAP } from "../form-field/field-overlay";
+import {
+  controlDescribedBy,
+  TEDI_DESCRIBABLE_CONTROL,
+} from "../form-field/control-described-by";
 import { TediTranslationService } from "../../../services/translation/translation.service";
 import { ComponentInputs } from "../../../types/inputs.type";
 import { getFocusableElements } from "../../../utils/elements.util";
@@ -88,13 +91,22 @@ export interface SearchButton {
   ariaLabel?: string;
 }
 
-/**
- * Flush against the field, flipping above when it would overflow. The panel
- * border meets the field border, so there is no offset.
- */
+/** Below the field, flipping above when it would overflow. */
 const SEARCH_OVERLAY_POSITIONS: ConnectedPosition[] = [
-  { originX: "start", originY: "bottom", overlayX: "start", overlayY: "top" },
-  { originX: "start", originY: "top", overlayX: "start", overlayY: "bottom" },
+  {
+    originX: "start",
+    originY: "bottom",
+    overlayX: "start",
+    overlayY: "top",
+    offsetY: FIELD_OVERLAY_GAP,
+  },
+  {
+    originX: "start",
+    originY: "top",
+    overlayX: "start",
+    overlayY: "bottom",
+    offsetY: -FIELD_OVERLAY_GAP,
+  },
 ];
 
 @Component({
@@ -124,12 +136,16 @@ const SEARCH_OVERLAY_POSITIONS: ConnectedPosition[] = [
       useExisting: forwardRef(() => SearchComponent),
       multi: true,
     },
+    {
+      provide: TEDI_DESCRIBABLE_CONTROL,
+      useExisting: forwardRef(() => SearchComponent),
+    },
   ],
   host: {
     role: "search",
     class: "tedi-search",
     "(focusout)": "onFocusOut($event)",
-    "[attr.aria-label]": "searchAriaLabel()",
+    "[attr.aria-label]": "ariaLabel() || null",
     "[style.--tedi-search-field-height]": "fieldHeight()",
     "[class.tedi-search--button-icon-only]": "!!button() && !button()?.text",
     "[class.tedi-search--has-button]": "!!button()",
@@ -141,9 +157,14 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
    */
   inputId = input.required<string>();
   /**
-   * Visible label text. When omitted, provide `ariaLabel` for accessibility.
+   * Label of the search field. Always set it; use `hideLabel` when it must not be visible.
    */
   label = input<string>();
+  /**
+   * Hides the label visually while keeping it as the field's name.
+   * @default false
+   */
+  hideLabel = input(false, { transform: booleanAttribute });
   /**
    * Value of the search input. Supports two-way binding and reactive forms.
    */
@@ -187,8 +208,8 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
    */
   feedbackText = input<ComponentInputs<FeedbackTextComponent>>();
   /**
-   * Accessible name for the search region. Falls back to `label`, then
-   * `placeholder`, then the translated "search" label.
+   * Accessible name for the search landmark. Unnamed by default; set it when the
+   * page has more than one search. It does not name the field.
    */
   ariaLabel = input<string>();
   /**
@@ -264,9 +285,11 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
   readonly suggestionTemplate = contentChild(SearchSuggestionTemplateDirective);
   readonly footerTemplate = contentChild(SearchFooterTemplateDirective);
 
-  private readonly inputRef = viewChild("searchInput", { read: ElementRef });
-  private readonly overlayOrigin = viewChild.required(CdkOverlayOrigin);
+  private readonly inputRef = viewChild.required("searchInput", {
+    read: ElementRef<HTMLInputElement>,
+  });
   private readonly connectedOverlay = viewChild(CdkConnectedOverlay);
+  private readonly formField = viewChild(FormFieldComponent);
   private readonly suggestionRows = viewChildren(SearchSuggestionComponent);
 
   private readonly formDisabled = signal(false);
@@ -296,10 +319,10 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
   readonly overlayPositions = SEARCH_OVERLAY_POSITIONS;
   readonly panelWidth = signal(0);
   /**
-   * True while the panel sits above the field on the fallback position, so the
-   * rounded edge can move to the side that is not joined to the field.
+   * The bordered input box, not the whole form field, so the panel overlays the
+   * hint instead of opening below it.
    */
-  readonly panelAbove = signal(false);
+  readonly panelOrigin = signal<Element>(this.hostElement.nativeElement);
 
   readonly isDisabled = computed(() => this.disabled() || this.formDisabled());
 
@@ -330,25 +353,21 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
     return button?.ariaLabel ?? this.translationService.translate("search");
   });
 
-  readonly feedbackId = computed(() =>
-    this.feedbackText() ? `${this.inputId()}-feedback` : null,
-  );
+  readonly feedbackId = computed(() => `${this.inputId()}-feedback`);
 
-  readonly searchAriaLabel = computed(
-    () =>
-      this.ariaLabel() ||
-      this.label() ||
-      this.placeholder() ||
-      this.translationService.translate("search"),
-  );
+  /** Host and external `aria-describedby` ids, forwarded to the inner form field. */
+  readonly describedBy = controlDescribedBy();
 
-  /**
-   * Accessible name for the input itself. A visible `label` already names it
-   * via `for`/`id`, so the attribute is only emitted when there is none —
-   * otherwise `aria-label` would silently override the visible text.
-   */
+  /** Links external description ids, such as an app's own error message, to the input. */
+  setDescribedBy(ids: string[]): void {
+    this.describedBy.set(ids);
+  }
+
+  /** Only without a `label`, which would otherwise be overridden. */
   readonly inputAriaLabel = computed(() =>
-    this.label() ? null : this.searchAriaLabel(),
+    this.label()
+      ? null
+      : this.placeholder() || this.translationService.translate("search"),
   );
 
   /**
@@ -460,6 +479,13 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
       untracked(() => this.resetActiveOption());
     });
 
+    effect(() => {
+      const ids = this.describedBy.attribute();
+      this.formField()?.setDescribedBy(
+        ids ? ids.split(/\s+/).filter(Boolean) : [],
+      );
+    });
+
     inject(DestroyRef).onDestroy(() => this.cleanupScrollListener());
   }
 
@@ -498,8 +524,16 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
   openPanel(): void {
     if (!this.autocomplete()) return;
 
+    this.panelOrigin.set(this.fieldSurface());
     this.panelWidth.set(this.hostElement.nativeElement.offsetWidth);
     this.panelOpen.set(true);
+  }
+
+  /** The box wrapping input and icons, or the input itself when it owns the surface. */
+  private fieldSurface(): Element {
+    const input = this.inputRef().nativeElement;
+
+    return input.closest(".tedi-form-field__box") ?? input;
   }
 
   closePanel(): void {
@@ -508,10 +542,6 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
     // The options leave the DOM with the panel, so a lingering active index
     // would leave `aria-activedescendant` pointing at a removed element.
     this.resetActiveOption();
-  }
-
-  onPositionChange(change: ConnectedOverlayPositionChange): void {
-    this.panelAbove.set(change.connectionPair.overlayY === "bottom");
   }
 
   onOverlayAttach(): void {
@@ -647,9 +677,7 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
   }
 
   private focusAfterField(): void {
-    const input = this.inputRef()?.nativeElement as HTMLElement | undefined;
-    if (!input) return;
-
+    const input = this.inputRef().nativeElement;
     const panel = this.panelElement();
     const focusables = getFocusableElements(
       this.hostElement.nativeElement.ownerDocument.body,
@@ -696,9 +724,7 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
   }
 
   focus(): void {
-    const input = this.inputRef()?.nativeElement as
-      HTMLInputElement | undefined;
-    input?.focus();
+    this.inputRef().nativeElement.focus();
   }
 
   writeValue(value: string | null): void {

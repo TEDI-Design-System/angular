@@ -1,5 +1,9 @@
-import { Component, signal } from "@angular/core";
+import { Component, input, signal } from "@angular/core";
 import { Meta, StoryObj, moduleMetadata } from "@storybook/angular";
+import {
+  VISUAL_TEST_VIEWPORTS,
+  visualTest,
+} from "../../../../../.storybook/visual-test-story";
 import { ButtonComponent } from "../../buttons/button/button.component";
 import { HorizontalStepperComponent } from "./horizontal-stepper.component";
 import { HorizontalStepperItemComponent } from "./horizontal-stepper-item/horizontal-stepper-item.component";
@@ -34,7 +38,7 @@ class StepClickNavigationDemoComponent {
   imports: [HorizontalStepperComponent, HorizontalStepperItemComponent],
   template: `
     <div style="max-width: 480px;">
-      <tedi-horizontal-stepper [ariaLabel]="'Vormi edenemine'" [compact]="true">
+      <tedi-horizontal-stepper [ariaLabel]="ariaLabel()" [compact]="true">
         @for (label of steps; track label; let i = $index) {
           <tedi-horizontal-stepper-item
             [label]="label"
@@ -49,6 +53,7 @@ class StepClickNavigationDemoComponent {
   `,
 })
 class CompactNavigationDemoComponent {
+  ariaLabel = input("Vormi edenemine");
   steps = STEPS;
   current = signal(1);
 }
@@ -118,7 +123,7 @@ class ExternalNavigationDemoComponent {
  * A horizontal stepper component for displaying multi-step progress flows.
  * Each step can be in default, selected, completed, or error state.
  */
-export default {
+const meta = {
   title: "TEDI-Ready/Components/Navigation/HorizontalStepper",
   component: HorizontalStepperComponent,
   decorators: [
@@ -126,6 +131,9 @@ export default {
       imports: [HorizontalStepperComponent, HorizontalStepperItemComponent],
     }),
   ],
+  parameters: {
+    chromatic: { disableSnapshot: true },
+  },
   argTypes: {
     ariaLabel: {
       name: "ariaLabel",
@@ -136,7 +144,7 @@ export default {
         category: "inputs",
       },
     },
-    background: {
+    backgroundColor: {
       control: "select",
       options: ["default", "transparent"],
       description: "Background style of the stepper container.",
@@ -144,6 +152,14 @@ export default {
         defaultValue: { summary: "default" },
         type: { summary: "'default' | 'transparent'" },
         category: "inputs",
+      },
+    },
+    background: {
+      description: "**Deprecated.** Use `backgroundColor` instead.",
+      control: false,
+      table: {
+        category: "inputs",
+        type: { summary: "'default' | 'transparent'" },
       },
     },
     compact: {
@@ -160,13 +176,15 @@ export default {
   },
 } as Meta<HorizontalStepperComponent>;
 
+export default meta;
+
 type Story = StoryObj<HorizontalStepperComponent>;
 
 export const Default: Story = {
   render: (props) => ({
     props,
     template: `
-      <tedi-horizontal-stepper [ariaLabel]="ariaLabel" [background]="background" [compact]="compact">
+      <tedi-horizontal-stepper [ariaLabel]="ariaLabel" [backgroundColor]="backgroundColor" [compact]="compact">
         <tedi-horizontal-stepper-item label="Kutse" selected />
         <tedi-horizontal-stepper-item label="Tahteavaldus" />
         <tedi-horizontal-stepper-item label="Geenianalüüs" />
@@ -176,7 +194,7 @@ export const Default: Story = {
   }),
   args: {
     ariaLabel: "Vormi edenemine",
-    background: "default",
+    backgroundColor: "default",
     compact: "sm",
   },
 };
@@ -185,7 +203,7 @@ export const SecondStep: Story = {
   render: (props) => ({
     props,
     template: `
-      <tedi-horizontal-stepper [ariaLabel]="'Vormi edenemine'" [background]="background">
+      <tedi-horizontal-stepper [ariaLabel]="ariaLabel" [backgroundColor]="backgroundColor">
         <tedi-horizontal-stepper-item label="Kutse" completed />
         <tedi-horizontal-stepper-item label="Tahteavaldus" selected />
         <tedi-horizontal-stepper-item label="Geenianalüüs" />
@@ -194,7 +212,8 @@ export const SecondStep: Story = {
     `,
   }),
   args: {
-    background: "default",
+    ariaLabel: "Vormi edenemine",
+    backgroundColor: "default",
   },
 };
 
@@ -202,7 +221,7 @@ export const ThirdStep: Story = {
   render: (props) => ({
     props,
     template: `
-      <tedi-horizontal-stepper [ariaLabel]="'Vormi edenemine'" [background]="background">
+      <tedi-horizontal-stepper [ariaLabel]="ariaLabel" [backgroundColor]="backgroundColor">
         <tedi-horizontal-stepper-item label="Kutse" completed />
         <tedi-horizontal-stepper-item label="Tahteavaldus" completed />
         <tedi-horizontal-stepper-item label="Geenianalüüs" selected />
@@ -211,7 +230,8 @@ export const ThirdStep: Story = {
     `,
   }),
   args: {
-    background: "default",
+    ariaLabel: "Vormi edenemine",
+    backgroundColor: "default",
   },
 };
 
@@ -220,13 +240,13 @@ export const WithErrors: Story = {
     props,
     template: `
       <div style="display: flex; flex-direction: column; gap: 16px;">
-        <tedi-horizontal-stepper [ariaLabel]="'Veaga vorm'" [background]="background">
+        <tedi-horizontal-stepper [ariaLabel]="'Veaga vorm'" [backgroundColor]="backgroundColor">
           <tedi-horizontal-stepper-item label="Kutse" error />
           <tedi-horizontal-stepper-item label="Tahteavaldus" selected />
           <tedi-horizontal-stepper-item label="Geenianalüüs" />
           <tedi-horizontal-stepper-item label="Vastus" />
         </tedi-horizontal-stepper>
-        <tedi-horizontal-stepper [ariaLabel]="'Vorm vea kirjeldusega'" [background]="background">
+        <tedi-horizontal-stepper [ariaLabel]="'Vorm vea kirjeldusega'" [backgroundColor]="backgroundColor">
           <tedi-horizontal-stepper-item label="Kutse" completed />
           <tedi-horizontal-stepper-item label="Tahteavaldus" error description="Sammus esinevad vead" />
           <tedi-horizontal-stepper-item label="Geenianalüüs" selected />
@@ -236,7 +256,7 @@ export const WithErrors: Story = {
     `,
   }),
   args: {
-    background: "default",
+    backgroundColor: "default",
   },
 };
 
@@ -245,25 +265,25 @@ export const WithDescriptions: Story = {
     props,
     template: `
       <div style="display: flex; flex-direction: column; gap: 16px;">
-        <tedi-horizontal-stepper [ariaLabel]="'Kirjeldustega sammud (samm 1)'" [background]="background">
+        <tedi-horizontal-stepper [ariaLabel]="'Kirjeldustega sammud (samm 1)'" [backgroundColor]="backgroundColor">
           <tedi-horizontal-stepper-item label="Kutse" selected />
           <tedi-horizontal-stepper-item label="Tahteavaldus" />
           <tedi-horizontal-stepper-item label="Geenianalüüs" description="Ametnik täidab" />
           <tedi-horizontal-stepper-item label="Vastus" description="Ametnik täidab" />
         </tedi-horizontal-stepper>
-        <tedi-horizontal-stepper [ariaLabel]="'Kirjeldustega sammud (samm 2)'" [background]="background">
+        <tedi-horizontal-stepper [ariaLabel]="'Kirjeldustega sammud (samm 2)'" [backgroundColor]="backgroundColor">
           <tedi-horizontal-stepper-item label="Kutse" completed />
           <tedi-horizontal-stepper-item label="Tahteavaldus" selected />
           <tedi-horizontal-stepper-item label="Geenianalüüs" description="Ametnik täidab" />
           <tedi-horizontal-stepper-item label="Vastus" description="Ametnik täidab" />
         </tedi-horizontal-stepper>
-        <tedi-horizontal-stepper [ariaLabel]="'Kirjeldustega sammud (samm 3)'" [background]="background">
+        <tedi-horizontal-stepper [ariaLabel]="'Kirjeldustega sammud (samm 3)'" [backgroundColor]="backgroundColor">
           <tedi-horizontal-stepper-item label="Kutse" completed />
           <tedi-horizontal-stepper-item label="Tahteavaldus" completed />
           <tedi-horizontal-stepper-item label="Geenianalüüs" selected description="Ametnik täidab" />
           <tedi-horizontal-stepper-item label="Vastus" description="Ametnik täidab" />
         </tedi-horizontal-stepper>
-        <tedi-horizontal-stepper [ariaLabel]="'Kirjeldustega sammud (samm 4)'" [background]="background">
+        <tedi-horizontal-stepper [ariaLabel]="'Kirjeldustega sammud (samm 4)'" [backgroundColor]="backgroundColor">
           <tedi-horizontal-stepper-item label="Kutse" completed />
           <tedi-horizontal-stepper-item label="Tahteavaldus" completed />
           <tedi-horizontal-stepper-item label="Geenianalüüs" completed description="Ametnik täidab" />
@@ -273,7 +293,7 @@ export const WithDescriptions: Story = {
     `,
   }),
   args: {
-    background: "default",
+    backgroundColor: "default",
   },
 };
 
@@ -281,7 +301,7 @@ export const TransparentBackground: Story = {
   render: (props) => ({
     props,
     template: `
-      <tedi-horizontal-stepper [ariaLabel]="'Vormi edenemine'" background="transparent">
+      <tedi-horizontal-stepper [ariaLabel]="ariaLabel" backgroundColor="transparent">
         <tedi-horizontal-stepper-item label="Kutse" completed />
         <tedi-horizontal-stepper-item label="Tahteavaldus" selected />
         <tedi-horizontal-stepper-item label="Geenianalüüs" />
@@ -289,6 +309,9 @@ export const TransparentBackground: Story = {
       </tedi-horizontal-stepper>
     `,
   }),
+  args: {
+    ariaLabel: "Vormi edenemine",
+  },
 };
 
 /**
@@ -298,9 +321,10 @@ export const TransparentBackground: Story = {
  * user can jump between steps.
  */
 export const Compact: Story = {
-  render: () => ({
+  render: (args) => ({
     moduleMetadata: { imports: [CompactNavigationDemoComponent] },
-    template: `<story-compact-navigation />`,
+    props: { ariaLabel: args.ariaLabel },
+    template: `<story-compact-navigation [ariaLabel]="ariaLabel" />`,
   }),
   parameters: {
     docs: {
@@ -330,6 +354,9 @@ export class FormWizardComponent {
       },
     },
   },
+  args: {
+    ariaLabel: "Vormi edenemine",
+  },
 };
 
 /**
@@ -343,6 +370,7 @@ export const ClickToNavigate: Story = {
     template: `<story-step-click-navigation />`,
   }),
   parameters: {
+    visualTest: false,
     docs: {
       source: {
         type: "code",
@@ -427,4 +455,47 @@ export class FormWizardComponent {
       },
     },
   },
+};
+
+/** Chromatic snapshot for HorizontalStepper: add every new visual variant here too. */
+export const VisualTest: Story = {
+  tags: ["!dev", "!autodocs"],
+  parameters: {
+    controls: { disable: true },
+    chromatic: { disableSnapshot: false, viewports: VISUAL_TEST_VIEWPORTS },
+  },
+  render: () =>
+    visualTest(
+      [
+        {
+          label: "First step",
+          story: Default,
+          args: { ariaLabel: "Vormi edenemine (samm 1)" },
+        },
+        {
+          label: "Second step",
+          story: SecondStep,
+          args: { ariaLabel: "Vormi edenemine (samm 2)" },
+        },
+        {
+          label: "Third step",
+          story: ThirdStep,
+          args: { ariaLabel: "Vormi edenemine (samm 3)" },
+        },
+        { label: "With errors", story: WithErrors },
+        { label: "With descriptions", story: WithDescriptions },
+        {
+          label: "Transparent background",
+          story: TransparentBackground,
+          args: { ariaLabel: "Vormi edenemine (läbipaistev)" },
+        },
+        {
+          label: "Compact",
+          story: Compact,
+          args: { ariaLabel: "Vormi edenemine (kompaktne)" },
+        },
+        { label: "External navigation", story: ExternalNavigation },
+      ],
+      { args: meta.args },
+    ),
 };

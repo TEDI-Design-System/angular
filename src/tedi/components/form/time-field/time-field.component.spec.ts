@@ -52,10 +52,84 @@ describe("TimeFieldComponent", () => {
     expect(component.value()).toBeNull();
   });
 
+  describe("min and max time", () => {
+    it.each([
+      ["09:00", "17:00"],
+      ["9:00", "17:00"],
+    ])(
+      "passes min %p and max %p to the native input normalized",
+      (min, max) => {
+        fixture.componentRef.setInput("useNativePicker", true);
+        fixture.componentRef.setInput("minTime", min);
+        fixture.componentRef.setInput("maxTime", max);
+        fixture.detectChanges();
+        const input = el.querySelector("input")!;
+        expect(input.getAttribute("min")).toBe("09:00");
+        expect(input.getAttribute("max")).toBe("17:00");
+      },
+    );
+
+    it("keeps a typed native time outside the bounds out of the value and reverts it on blur", () => {
+      fixture.componentRef.setInput("useNativePicker", true);
+      fixture.componentRef.setInput("minTime", "10:00");
+      fixture.componentRef.setInput("value", "11:00");
+      fixture.detectChanges();
+      const input = el.querySelector("input")!;
+      input.value = "09:00";
+      input.dispatchEvent(new Event("input"));
+      expect(component.value()).toBe("11:00");
+      component.handleBlur();
+      expect(component.value()).toBe("11:00");
+      expect(component.inputValue()).toBe("11:00");
+    });
+
+    it("keeps a typed time past maxTime out of the value on blur", () => {
+      fixture.componentRef.setInput("maxTime", "17:00");
+      fixture.detectChanges();
+      component.inputValue.set("18:00");
+      component.handleBlur();
+      expect(component.value()).toBeNull();
+    });
+
+    it("leaves min and max off the text input", () => {
+      fixture.componentRef.setInput("minTime", "09:00");
+      fixture.detectChanges();
+      expect(el.querySelector("input")!.hasAttribute("min")).toBe(false);
+    });
+  });
+
   describe("input", () => {
     it("should have correct id", () => {
       const input = el.querySelector("input");
       expect(input?.id).toBe("test-id");
+    });
+
+    it("sets the name attribute when provided", () => {
+      fixture.componentRef.setInput("name", "start-time");
+      fixture.detectChanges();
+
+      expect(el.querySelector("input")?.getAttribute("name")).toBe(
+        "start-time",
+      );
+    });
+
+    it("omits the name attribute when not set", () => {
+      expect(el.querySelector("input")?.hasAttribute("name")).toBe(false);
+    });
+
+    it("sets no aria-describedby when nothing describes the field", () => {
+      expect(el.querySelector("input")?.hasAttribute("aria-describedby")).toBe(
+        false,
+      );
+    });
+
+    it("marks the input required", () => {
+      expect(el.querySelector("input")?.required).toBe(false);
+
+      fixture.componentRef.setInput("required", true);
+      fixture.detectChanges();
+
+      expect(el.querySelector("input")?.required).toBe(true);
     });
 
     it("should show placeholder when provided", () => {
@@ -331,13 +405,6 @@ describe("TimeFieldComponent", () => {
       expect(component.invalid()).toBe(true);
     });
 
-    it("should expose invalid signal driven by the invalid input", () => {
-      expect(component.invalid()).toBe(false);
-      fixture.componentRef.setInput("invalid", true);
-      fixture.detectChanges();
-      expect(component.invalid()).toBe(true);
-    });
-
     it("should provide focus method that focuses the input", () => {
       const input = el.querySelector(
         ".tedi-time-field__input",
@@ -382,6 +449,19 @@ describe("TimeFieldComponent", () => {
       ) as HTMLInputElement;
       expect(input).toBeTruthy();
       expect(input.type).toBe("time");
+    });
+
+    it("should set the native step from minuteStep", () => {
+      const input = el.querySelector(
+        ".tedi-time-field__input",
+      ) as HTMLInputElement;
+      expect(input.hasAttribute("step")).toBe(false);
+      fixture.componentRef.setInput("minuteStep", 15);
+      fixture.detectChanges();
+      expect(input.getAttribute("step")).toBe("900");
+      fixture.componentRef.setInput("minuteStep", 7);
+      fixture.detectChanges();
+      expect(input.hasAttribute("step")).toBe(false);
     });
 
     it("should render trigger button without popover", () => {
@@ -635,6 +715,8 @@ describe("TimeFieldComponent", () => {
           timeSlots: ["09:00", "09:30"],
           columns: 2,
           minuteStep: 5,
+          minTime: null,
+          maxTime: null,
         }),
       );
     });
@@ -916,7 +998,7 @@ describe("TimeFieldComponent", () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
-    it("should close the popover when closeOnSelect is true", () => {
+    it("should NOT close the popover on a value change alone", () => {
       fixture.componentRef.setInput("closeOnSelect", true);
       fixture.detectChanges();
 
@@ -926,6 +1008,21 @@ describe("TimeFieldComponent", () => {
 
       component.onPickerValueChange("09:15");
 
+      expect(hideSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("onPickerSelectionCommitted", () => {
+    it("should close the popover when closeOnSelect is true", () => {
+      fixture.componentRef.setInput("closeOnSelect", true);
+      fixture.detectChanges();
+
+      const hideSpy = jest
+        .spyOn(component.popover()!, "hidePopover")
+        .mockImplementation(() => {});
+
+      component.onPickerSelectionCommitted();
+
       expect(hideSpy).toHaveBeenCalled();
     });
 
@@ -934,7 +1031,7 @@ describe("TimeFieldComponent", () => {
         .spyOn(component.popover()!, "hidePopover")
         .mockImplementation(() => {});
 
-      component.onPickerValueChange("09:15");
+      component.onPickerSelectionCommitted();
 
       expect(hideSpy).not.toHaveBeenCalled();
     });
@@ -994,6 +1091,32 @@ describe("TimeFieldComponent", () => {
       component.onPickerOpen();
 
       expect(component.dropdownMinWidth()).toBe(240);
+    });
+
+    it("should align the picker, then focus it, after render", () => {
+      component.popover()!.showPopover();
+      fixture.detectChanges();
+      const picker = component.timePicker()!;
+      const scrollSpy = jest
+        .spyOn(picker, "scrollToSelected")
+        .mockImplementation(() => {});
+      // A real focus inside TestBed.tick re-enters tick (NG0101).
+      const focusSpy = jest
+        .spyOn(picker, "focusActiveItem")
+        .mockImplementation(() => {});
+
+      component.onPickerOpen();
+      expect(scrollSpy).not.toHaveBeenCalled();
+
+      TestBed.tick();
+
+      expect(scrollSpy).toHaveBeenCalledTimes(1);
+      expect(focusSpy).toHaveBeenCalledTimes(1);
+      expect(scrollSpy.mock.invocationCallOrder[0]).toBeLessThan(
+        focusSpy.mock.invocationCallOrder[0],
+      );
+
+      component.popover()!.hidePopover();
     });
 
     it("should reset dropdown min-width for non-dropdown variants", () => {
@@ -1085,6 +1208,21 @@ describe("TimeFieldComponent with ReactiveFormsModule", () => {
     fixture.detectChanges();
 
     expect(host.control.value).toBe("15:45");
+  });
+
+  it("should hide the clear button when FormControl is disabled", () => {
+    host.control.setValue("14:30");
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector(".tedi-time-field__clear"),
+    ).not.toBeNull();
+
+    host.control.disable();
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector(".tedi-time-field__clear"),
+    ).toBeNull();
   });
 
   it("should disable component when FormControl is disabled", () => {
@@ -1192,12 +1330,75 @@ describe("TimeFieldComponent inside FormFieldComponent", () => {
     expect(el.querySelector("tedi-feedback-text")).toBeTruthy();
   });
 
+  it("associates the feedback text with the input via aria-describedby", () => {
+    const feedbackId = el
+      .querySelector("tedi-feedback-text")
+      ?.getAttribute("id");
+
+    expect(feedbackId).toBeTruthy();
+    expect(el.querySelector("input")?.getAttribute("aria-describedby")).toBe(
+      feedbackId,
+    );
+  });
+
   it("should sync FormControl value", () => {
     host.control.setValue("09:00");
     fixture.detectChanges();
 
     const input = el.querySelector("input");
     expect(input?.value).toBe("09:00");
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [
+    TimeFieldComponent,
+    FormFieldComponent,
+    LabelComponent,
+    FeedbackTextComponent,
+  ],
+  template: `
+    <p id="own-hint">Own hint</p>
+    <tedi-form-field>
+      <label tedi-label for="described-time">Time</label>
+      <tedi-time-field inputId="described-time" aria-describedby="own-hint" />
+      @if (showFeedback) {
+        <tedi-feedback-text id="fb" text="Error" type="error" />
+      }
+    </tedi-form-field>
+  `,
+})
+class DescribedByHostComponent {
+  showFeedback = false;
+}
+
+describe("TimeFieldComponent aria-describedby", () => {
+  function createHost(showFeedback: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DescribedByHostComponent],
+      providers: [{ provide: TEDI_TRANSLATION_DEFAULT_TOKEN, useValue: "et" }],
+    });
+    const fixture = TestBed.createComponent(DescribedByHostComponent);
+    fixture.componentInstance.showFeedback = showFeedback;
+    fixture.detectChanges();
+    return fixture.nativeElement;
+  }
+
+  function describedBy(el: HTMLElement): string | null {
+    return (
+      el.querySelector("input.tedi-time-field__input") as HTMLInputElement
+    ).getAttribute("aria-describedby");
+  }
+
+  it("forwards an aria-describedby set on the host to the input", () => {
+    expect(describedBy(createHost(false))).toBe("own-hint");
+  });
+
+  it("merges the host's own ids with the ones form-field pushes", () => {
+    const ids = describedBy(createHost(true))?.split(" ") ?? [];
+    expect(ids).toContain("own-hint");
+    expect(ids).toContain("fb");
   });
 });
 

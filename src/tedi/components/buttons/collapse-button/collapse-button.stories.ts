@@ -16,8 +16,13 @@ import {
 import {
   CollapseButtonComponent,
   type CollapseButtonArrowType,
+  type CollapseButtonExpandDirection,
   type CollapseButtonSize,
 } from "./collapse-button.component";
+import {
+  VISUAL_TEST_VIEWPORTS,
+  visualTest,
+} from "../../../../../.storybook/visual-test-story";
 import { RowComponent } from "../../helpers/grid/row/row.component";
 import { ColComponent } from "../../helpers/grid/col/col.component";
 import { type TextColor, TextComponent } from "../../base/text/text.component";
@@ -37,6 +42,7 @@ const PSEUDO_STATE = ["Default", "Hover", "Active", "Focus"];
       [closeText]="closeText()"
       [hideText]="hideText()"
       [arrowType]="arrowType()"
+      [expandDirection]="expandDirection()"
       [size]="size()"
       [inverted]="inverted()"
       [ariaLabel]="ariaLabel()"
@@ -50,6 +56,7 @@ class CollapseButtonDemoComponent {
   readonly closeText = input<string | undefined>(undefined);
   readonly hideText = input(false);
   readonly arrowType = input<CollapseButtonArrowType>("default");
+  readonly expandDirection = input<CollapseButtonExpandDirection>("down");
   readonly size = input<CollapseButtonSize>("default");
   readonly inverted = input(false);
   readonly ariaLabel = input<string | undefined>(undefined);
@@ -60,13 +67,17 @@ type StatesArgs = {
   closeText?: string;
   hideText?: boolean;
   arrowType?: CollapseButtonArrowType;
+  expandDirection?: CollapseButtonExpandDirection;
   inverted?: boolean;
   ariaLabel?: string;
   titleColor?: TextColor;
+  stateAttr?: string;
 };
 
-const StatesTemplate: StoryFn<StatesArgs> = ({
+// VisualTest passes stateAttr "attr.data-state": the docs stories repeat the same ids in every variant.
+const statesTemplate: StoryFn<StatesArgs> = ({
   titleColor = "primary",
+  stateAttr = "id",
   ...args
 }) => ({
   props: { ...args, titleColor, pseudoState: PSEUDO_STATE },
@@ -81,22 +92,24 @@ const StatesTemplate: StoryFn<StatesArgs> = ({
               <tedi-col [width]="4" style="display: flex; gap: 1rem; align-items: center;">
                 <button
                   tedi-collapse-button
-                  [id]="state"
+                  [${stateAttr}]="state"
                   [openText]="openText"
                   [closeText]="closeText"
                   [hideText]="hideText"
                   [arrowType]="arrowType"
+                  [expandDirection]="expandDirection"
                   [inverted]="inverted"
                   [ariaLabel]="ariaLabel"
                 ></button>
                 <button
                   tedi-collapse-button
-                  [id]="state"
+                  [${stateAttr}]="state"
                   [open]="true"
                   [openText]="openText"
                   [closeText]="closeText"
                   [hideText]="hideText"
                   [arrowType]="arrowType"
+                  [expandDirection]="expandDirection"
                   [inverted]="inverted"
                   [ariaLabel]="ariaLabel"
                 ></button>
@@ -114,24 +127,26 @@ const StatesTemplate: StoryFn<StatesArgs> = ({
               <tedi-col [width]="4" style="display: flex; gap: 1rem; align-items: center;">
                 <button
                   tedi-collapse-button
-                  [id]="state"
+                  [${stateAttr}]="state"
                   size="small"
                   [openText]="openText"
                   [closeText]="closeText"
                   [hideText]="hideText"
                   [arrowType]="arrowType"
+                  [expandDirection]="expandDirection"
                   [inverted]="inverted"
                   [ariaLabel]="ariaLabel"
                 ></button>
                 <button
                   tedi-collapse-button
-                  [id]="state"
+                  [${stateAttr}]="state"
                   [open]="true"
                   size="small"
                   [openText]="openText"
                   [closeText]="closeText"
                   [hideText]="hideText"
                   [arrowType]="arrowType"
+                  [expandDirection]="expandDirection"
                   [inverted]="inverted"
                   [ariaLabel]="ariaLabel"
                 ></button>
@@ -162,7 +177,7 @@ const PSEUDO_PARAMS = {
  *   <code>openChange</code>.
  * </p>
  */
-export default {
+const meta: Meta<CollapseButtonDemoComponent> = {
   title: "TEDI-Ready/Components/Buttons/CollapseButton",
   component: CollapseButtonComponent,
   decorators: [
@@ -180,12 +195,14 @@ export default {
     status: {
       type: ["devComponent"],
     },
+    chromatic: { disableSnapshot: true },
   },
   args: {
     openText: "Open",
     closeText: "Close",
     hideText: false,
     arrowType: "default",
+    expandDirection: "down",
     size: "default",
     inverted: false,
     ariaLabel: "Toggle details",
@@ -226,6 +243,17 @@ export default {
         defaultValue: { summary: "default" },
       },
     },
+    expandDirection: {
+      description:
+        "Direction the chevron points when collapsed; reverses when expanded.",
+      control: { type: "inline-radio" },
+      options: ["down", "up"],
+      table: {
+        category: "inputs",
+        type: { summary: "CollapseButtonExpandDirection" },
+        defaultValue: { summary: "down" },
+      },
+    },
     size: {
       description: "Visual size.",
       control: { type: "inline-radio" },
@@ -255,7 +283,9 @@ export default {
       },
     },
   },
-} as Meta<CollapseButtonDemoComponent>;
+};
+
+export default meta;
 
 type DemoStory = StoryObj<CollapseButtonDemoComponent>;
 
@@ -274,7 +304,7 @@ export const States: StoryObj<StatesArgs> = {
     openText: "Open",
     closeText: "Close",
   },
-  render: StatesTemplate,
+  render: statesTemplate,
 };
 
 export const IconOnly: StoryObj<StatesArgs> = {
@@ -284,7 +314,20 @@ export const IconOnly: StoryObj<StatesArgs> = {
     arrowType: "default",
     ariaLabel: "Toggle details",
   },
-  render: StatesTemplate,
+  render: statesTemplate,
+};
+
+/** For content that opens upwards, such as a bottom-aligned `tedi-sheet`. */
+export const ExpandUp: StoryObj<StatesArgs> = {
+  parameters: PSEUDO_PARAMS,
+  args: {
+    hideText: false,
+    arrowType: "default",
+    expandDirection: "up",
+    openText: "Open",
+    closeText: "Close",
+  },
+  render: statesTemplate,
 };
 
 export const SecondaryButton: StoryObj<StatesArgs> = {
@@ -294,7 +337,7 @@ export const SecondaryButton: StoryObj<StatesArgs> = {
     arrowType: "secondary",
     ariaLabel: "Toggle details",
   },
-  render: StatesTemplate,
+  render: statesTemplate,
 };
 
 export const WithTextInverted: StoryObj<StatesArgs> = {
@@ -310,7 +353,7 @@ export const WithTextInverted: StoryObj<StatesArgs> = {
     openText: "Open",
     closeText: "Close",
   },
-  render: StatesTemplate,
+  render: statesTemplate,
 };
 
 export const IconOnlyInverted: StoryObj<StatesArgs> = {
@@ -325,5 +368,53 @@ export const IconOnlyInverted: StoryObj<StatesArgs> = {
     titleColor: "white",
     ariaLabel: "Toggle details",
   },
-  render: StatesTemplate,
+  render: statesTemplate,
+};
+
+const VT_STATES = { stateAttr: "attr.data-state" };
+
+const onBrand = (story: StoryObj<StatesArgs>) => ({
+  args: story.args,
+  render: (args: never, context: never) => {
+    const result = (story.render as StoryFn<StatesArgs>)(args, context);
+    return {
+      ...result,
+      template: `<div class="bg bg-primary"><div class="w-100">${result.template}</div></div>`,
+    };
+  },
+});
+
+/** Chromatic snapshot for CollapseButton: add every new visual variant here too. */
+export const VisualTest: StoryObj<StatesArgs> = {
+  tags: ["!dev", "!autodocs"],
+  parameters: {
+    chromatic: { disableSnapshot: false, viewports: VISUAL_TEST_VIEWPORTS },
+    controls: { disable: true },
+    pseudo: {
+      hover: '[data-state="Hover"]',
+      active: '[data-state="Active"]',
+      focusVisible: '[data-state="Focus"]',
+    },
+  },
+  render: () =>
+    visualTest(
+      [
+        { label: "Default", story: Default },
+        { label: "With text", story: States, args: VT_STATES },
+        { label: "Icon only", story: IconOnly, args: VT_STATES },
+        { label: "Expand up", story: ExpandUp, args: VT_STATES },
+        { label: "Secondary button", story: SecondaryButton, args: VT_STATES },
+        {
+          label: "With text inverted",
+          story: onBrand(WithTextInverted),
+          args: VT_STATES,
+        },
+        {
+          label: "Icon only inverted",
+          story: onBrand(IconOnlyInverted),
+          args: VT_STATES,
+        },
+      ],
+      { args: meta.args },
+    ),
 };

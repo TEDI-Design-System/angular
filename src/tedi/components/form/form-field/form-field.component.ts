@@ -7,6 +7,7 @@ import {
   forwardRef,
   inject,
   input,
+  signal,
   ViewEncapsulation,
   booleanAttribute,
 } from "@angular/core";
@@ -32,6 +33,7 @@ import {
   TEDI_FIELD_CONTEXT,
 } from "./field-context.token";
 import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
+import { TEDI_DESCRIBABLE_CONTROL } from "./control-described-by";
 
 export type { InputSize };
 export type InputState = "valid" | "error" | "default";
@@ -67,6 +69,10 @@ let formFieldIdCounter = 0;
       provide: TEDI_FIELD_CONTEXT,
       useExisting: forwardRef(() => FormFieldComponent),
     },
+    {
+      provide: TEDI_DESCRIBABLE_CONTROL,
+      useExisting: forwardRef(() => FormFieldComponent),
+    },
   ],
   host: {
     "[class]": "hostClasses()",
@@ -86,7 +92,7 @@ export class FormFieldComponent implements FieldContext {
   /**
    * Whether the field shows a clear button once the control holds a value. The
    * single source of truth for every control inside it — date and time fields
-   * read it too instead of declaring their own input. A textarea never gets one.
+   * read it too instead of declaring their own input.
    * @default true
    */
   clearable = input(true, { transform: booleanAttribute });
@@ -113,6 +119,11 @@ export class FormFieldComponent implements FieldContext {
     descendants: true,
   });
 
+  /** Receives the ids instead when the control is not a form-field control, such as a select. */
+  private readonly describableControl = contentChild(TEDI_DESCRIBABLE_CONTROL, {
+    descendants: true,
+  });
+
   readonly feedback = contentChild(FeedbackTextComponent, {
     descendants: true,
   });
@@ -121,7 +132,11 @@ export class FormFieldComponent implements FieldContext {
   private readonly id = `tedi-form-field-${formFieldIdCounter++}`;
 
   constructor() {
-    effect(() => this.control()?.setDescribedBy?.(this.describedByIds()));
+    effect(() =>
+      (this.control() ?? this.describableControl())?.setDescribedBy?.(
+        this.describedByIds(),
+      ),
+    );
   }
 
   /**
@@ -147,6 +162,10 @@ export class FormFieldComponent implements FieldContext {
   });
 
   readonly ownsSurface = computed(() => this.hasBox());
+
+  readonly controlScrollbarWidth = computed(
+    () => `${this.control()?.scrollbarWidth?.() ?? 0}px`,
+  );
 
   readonly disabled = computed(() => this.inputGroup?.disabled() ?? false);
 
@@ -177,10 +196,22 @@ export class FormFieldComponent implements FieldContext {
     this.characterLimit() != null ? `${this.id}-character-count` : null,
   );
 
+  private readonly externalDescribedBy = signal<string[]>([]);
+
+  /** Ids linked to the control: external ones, then the feedback text and the counter. */
   readonly describedByIds = computed(() => {
-    const ids = [this.feedback()?.elementId(), this.characterCountId()];
-    return ids.filter((id): id is string => !!id);
+    const ids = [
+      ...this.externalDescribedBy(),
+      this.feedback()?.elementId(),
+      this.characterCountId(),
+    ];
+    return [...new Set(ids.filter((id): id is string => !!id))];
   });
+
+  /** Links external description ids to the control, ahead of the field's own feedback text. */
+  setDescribedBy(ids: string[]): void {
+    this.externalDescribedBy.set(ids);
+  }
 
   readonly validationState = computed<ValidationState>(() => {
     const feedbackType = this.feedback()?.type();
@@ -230,12 +261,19 @@ export class FormFieldComponent implements FieldContext {
   readonly showClearButton = computed(
     () =>
       this.renderClearButton() &&
+      !this.isDisabled() &&
       !!this.control()?.value() &&
       !this.control()?.readOnly?.(),
   );
 
+  /**
+   * Focus goes back to the control: the button hides once the value is gone, so
+   * it would otherwise drop to the page.
+   */
   clear() {
-    this.control()?.reset?.();
+    const control = this.control();
+    control?.reset?.();
+    control?.focus?.();
   }
 
   /**

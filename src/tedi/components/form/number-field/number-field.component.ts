@@ -1,7 +1,9 @@
 import {
+  afterEveryRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   input,
   model,
@@ -10,8 +12,8 @@ import {
   ElementRef,
   signal,
   ViewChild,
+  viewChild,
 } from "@angular/core";
-import { LiveAnnouncer } from "@angular/cdk/a11y";
 import { ButtonComponent } from "../../buttons/button/button.component";
 import { TediTranslationPipe } from "../../../services/translation/translation.pipe";
 import { TediTranslationService } from "../../../services/translation/translation.service";
@@ -20,6 +22,10 @@ import { IconComponent } from "../../base/icon/icon.component";
 import { TextComponent } from "../../base/text/text.component";
 import { LabelComponent } from "../../content/label/label.component";
 import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
+import {
+  controlDescribedBy,
+  TEDI_DESCRIBABLE_CONTROL,
+} from "../form-field/control-described-by";
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
 
 export type NumberFieldSize = "default" | "small";
@@ -44,6 +50,10 @@ export type NumberFieldSize = "default" | "small";
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => NumberFieldComponent),
       multi: true,
+    },
+    {
+      provide: TEDI_DESCRIBABLE_CONTROL,
+      useExisting: forwardRef(() => NumberFieldComponent),
     },
   ],
 })
@@ -118,7 +128,25 @@ export class NumberFieldComponent implements ControlValueAccessor {
   private onChange: (value: number) => void = () => {};
   private onTouched: () => void = () => {};
   private translationService = inject(TediTranslationService);
-  private liveAnnouncer = inject(LiveAnnouncer);
+  private readonly liveRegion =
+    viewChild.required<ElementRef<HTMLElement>>("liveRegion");
+  private announceTimer?: ReturnType<typeof setTimeout>;
+  private clearTimer?: ReturnType<typeof setTimeout>;
+
+  private readonly externalLabelId = signal<string | null>(null);
+
+  protected readonly labelId = computed(() =>
+    this.label() ? `${this.inputId()}-label` : this.externalLabelId(),
+  );
+
+  /** Without a label element the buttons are described by a hidden copy of `ariaLabel`. */
+  protected readonly ariaLabelTextId = computed(() =>
+    !this.labelId() && this.ariaLabel() ? `${this.inputId()}-name` : null,
+  );
+
+  protected readonly stepperDescriptionId = computed(
+    () => this.labelId() ?? this.ariaLabelTextId(),
+  );
 
   readonly isInvalid = computed(() => {
     const min = this.min();
@@ -149,6 +177,30 @@ export class NumberFieldComponent implements ControlValueAccessor {
     this.feedbackText() ? `${this.inputId()}-feedback` : null,
   );
 
+  /** Host and external `aria-describedby` ids, then the feedback text id. */
+  readonly describedBy = controlDescribedBy(() => this.feedbackId());
+
+  constructor() {
+    // Every render, not only on input changes: an external label can be added or re-identified later.
+    afterEveryRender(() => {
+      const label = this.label()
+        ? undefined
+        : this.inputRef.nativeElement.labels?.[0];
+      if (label) label.id ||= `${this.inputId()}-label`;
+      this.externalLabelId.set(label?.id ?? null);
+    });
+
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.announceTimer);
+      clearTimeout(this.clearTimer);
+    });
+  }
+
+  /** Links external description ids, such as an app's own error message, to the input. */
+  setDescribedBy(ids: string[]): void {
+    this.describedBy.set(ids);
+  }
+
   writeValue(value?: number): void {
     this.value.set(value ? (isNaN(value) ? 0 : value) : 0);
   }
@@ -175,6 +227,14 @@ export class NumberFieldComponent implements ControlValueAccessor {
   }
 
   handleButtonClick(action: "decrement" | "increment") {
+    // At the limit the button stays focusable (aria-disabled) so focus is not lost; ignore its clicks.
+    if (
+      action === "decrement"
+        ? this.decrementDisabled()
+        : this.incrementDisabled()
+    ) {
+      return;
+    }
     const delta = action === "decrement" ? -1 : 1;
     const nextValue = this.value() + this.step() * delta;
     this.value.set(nextValue);
@@ -184,10 +244,24 @@ export class NumberFieldComponent implements ControlValueAccessor {
   }
 
   announceValue(value: number) {
-    this.liveAnnouncer.announce(
-      this.translationService.translate("numberField.quantityUpdated", value),
-      "polite",
+    const region = this.liveRegion().nativeElement;
+    const text = this.translationService.translate(
+      "numberField.quantityUpdated",
+      value,
+      this.suffix(),
     );
+
+    // JAWS + Firefox skips atomic regions and reads both values on a text change; a fresh node is a clean addition.
+    clearTimeout(this.announceTimer);
+    clearTimeout(this.clearTimer);
+    region.replaceChildren();
+    this.announceTimer = setTimeout(() => {
+      const message = region.ownerDocument.createElement("span");
+      message.textContent = text;
+      region.append(message);
+      // A stale value must not be found later when reading through the page.
+      this.clearTimer = setTimeout(() => region.replaceChildren(), 5000);
+    }, 100);
   }
 
   handleInputChange(event: Event) {

@@ -11,6 +11,7 @@ import {
   input,
   linkedSignal,
   model,
+  DoCheck,
   OnInit,
   output,
   Renderer2,
@@ -39,6 +40,9 @@ import {
   CalendarView,
   DateFieldMode,
   DateRange,
+  DayAvailabilityInput,
+  MonthPredicate,
+  YearPredicate,
 } from "../../content/calendar/types";
 import {
   FormFieldControl,
@@ -50,7 +54,11 @@ import {
   TEDI_FIELD_CONTEXT,
 } from "../form-field/field-context.token";
 import { deriveControlState } from "../form-field/derive-control-state";
-import { controlDescribedBy } from "../form-field/control-described-by";
+import { overlayMaxHeight } from "../../../utils/overlay.util";
+import {
+  controlDescribedBy,
+  TEDI_DESCRIBABLE_CONTROL,
+} from "../form-field/control-described-by";
 import {
   breakpointInput,
   BreakpointInput,
@@ -61,11 +69,14 @@ import {
   formatLocaleDate,
   formatLocaleDateHint,
   isSameDay,
+  nativeDateBounds,
   parseLocaleDate,
   startOfMonth,
+  toNativeDate,
 } from "../../../utils/date.util";
 import { matchAny, Matcher } from "../../../utils/matchers.util";
 import { ModalService } from "../../overlay/modal/modal.service";
+import { FIELD_OVERLAY_GAP } from "../form-field/field-overlay";
 import { ModalRef } from "../../overlay/modal/modal-ref";
 import { ModalFullscreen } from "../../overlay/modal/modal.types";
 import {
@@ -74,14 +85,11 @@ import {
 } from "./date-field-modal/date-field-modal.component";
 import { TediTranslationPipe } from "../../../services/translation/translation.pipe";
 
-type DateFieldValue = Date | Date[] | DateRange | null;
-type DateFieldFormatter = (value: DateFieldValue) => string;
-type DateFieldParser = (value: string) => DateFieldValue | undefined;
-type DayAvailabilityInput = Date[] | ((d: Date) => boolean) | undefined;
-type MonthPredicate = (month: Date) => boolean;
-type YearPredicate = (year: Date) => boolean;
-type DateFieldCalendarTrigger = "input" | "button";
-type DateFieldModalInput = boolean | "sm" | "md" | "lg" | "xl";
+export type DateFieldValue = Date | Date[] | DateRange | null;
+export type DateFieldFormatter = (value: DateFieldValue) => string;
+export type DateFieldParser = (value: string) => DateFieldValue | undefined;
+export type DateFieldCalendarTrigger = "input" | "button";
+export type DateFieldModalInput = boolean | "sm" | "md" | "lg" | "xl";
 export type DateFieldUseNativePicker = boolean | "sm" | "md" | "lg" | "xl";
 export type DateFieldSize = "default" | "small";
 
@@ -111,6 +119,10 @@ export type DateFieldSize = "default" | "small";
       useExisting: forwardRef(() => DateFieldComponent),
     },
     {
+      provide: TEDI_DESCRIBABLE_CONTROL,
+      useExisting: forwardRef(() => DateFieldComponent),
+    },
+    {
       provide: TEDI_FIELD_CONTEXT,
       useFactory: (field: DateFieldComponent) => field.childContext,
       deps: [forwardRef(() => DateFieldComponent)],
@@ -127,7 +139,11 @@ export type DateFieldSize = "default" | "small";
   },
 })
 export class DateFieldComponent
-  implements OnInit, ControlValueAccessor, FormFieldControl<DateFieldValue>
+  implements
+    OnInit,
+    DoCheck,
+    ControlValueAccessor,
+    FormFieldControl<DateFieldValue>
 {
   private readonly fieldContext = inject(TEDI_FIELD_CONTEXT, {
     optional: true,
@@ -336,6 +352,8 @@ export class DateFieldComponent
   readonly modal = input<DateFieldModalInput>(false);
   /** Make the modal fullscreen: `true` always, `false` never, breakpoint name → fullscreen below that breakpoint. Only applies when the calendar actually opens as a modal. */
   readonly fullscreen = input<ModalFullscreen>(false);
+  /** Stretch the calendar across the modal body, scaling its cells (Calendar `fullWidth`). Only applies in modal mode. */
+  readonly calendarFullWidth = input(false);
   /**
    * Custom formatter for the input's display string. Overrides the locale-aware
    * default. Receives the `DateFieldValue` and returns a string.
@@ -363,6 +381,7 @@ export class DateFieldComponent
 
   readonly currentMonth = signal<Date>(new Date());
   readonly overlayOpen = signal<boolean>(false);
+  readonly overlayMaxHeight = signal<number | null>(null);
 
   private readonly openedBy = signal<DateFieldCalendarTrigger>("button");
 
@@ -376,10 +395,30 @@ export class DateFieldComponent
         ? { originX: "start", overlayX: "start" }
         : { originX: "end", overlayX: "end" };
     return [
-      { ...aligned, originY: "bottom", overlayY: "top", offsetY: 4 },
-      { ...aligned, originY: "top", overlayY: "bottom", offsetY: -4 },
-      { ...opposite, originY: "bottom", overlayY: "top", offsetY: 4 },
-      { ...opposite, originY: "top", overlayY: "bottom", offsetY: -4 },
+      {
+        ...aligned,
+        originY: "bottom",
+        overlayY: "top",
+        offsetY: FIELD_OVERLAY_GAP,
+      },
+      {
+        ...aligned,
+        originY: "top",
+        overlayY: "bottom",
+        offsetY: -FIELD_OVERLAY_GAP,
+      },
+      {
+        ...opposite,
+        originY: "bottom",
+        overlayY: "top",
+        offsetY: FIELD_OVERLAY_GAP,
+      },
+      {
+        ...opposite,
+        originY: "top",
+        overlayY: "bottom",
+        offsetY: -FIELD_OVERLAY_GAP,
+      },
     ];
   });
 
@@ -533,7 +572,26 @@ export class DateFieldComponent
     if (!this.useNativePickerEffective()) return "";
     const v = this.value();
     if (!(v instanceof Date)) return "";
-    return this.toIsoDate(v);
+    return toNativeDate(v);
+  });
+
+  private readonly nativeBounds = computed(() =>
+    nativeDateBounds({
+      minDate: this.minDate(),
+      maxDate: this.maxDate(),
+      disablePast: this.disablePast(),
+      disableFuture: this.disableFuture(),
+    }),
+  );
+
+  readonly nativeMin = computed(() => {
+    const min = this.nativeBounds().min;
+    return min ? toNativeDate(min) : undefined;
+  });
+
+  readonly nativeMax = computed(() => {
+    const max = this.nativeBounds().max;
+    return max ? toNativeDate(max) : undefined;
   });
 
   readonly effectivePlaceholder = computed(() => {
@@ -590,7 +648,10 @@ export class DateFieldComponent
   private initialOpenEmit = true;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.cleanupScrollListener());
+    inject(DestroyRef).onDestroy(() => {
+      this.cleanupScrollListener();
+      this.stopResizeTracking();
+    });
 
     effect(() => {
       const v = this.value();
@@ -624,6 +685,10 @@ export class DateFieldComponent
         this.overlayOpen.set(false);
       });
     });
+  }
+
+  ngDoCheck(): void {
+    this.derived.sync();
   }
 
   writeValue(value: DateFieldValue): void {
@@ -776,13 +841,31 @@ export class DateFieldComponent
   }
 
   handleOverlayAttached(): void {
+    this.updateOverlayMaxHeight();
+    this.startResizeTracking();
     this.calendar()?.focusActiveCell();
     if (this.hideOnScroll()) {
       this.setupScrollListener();
     }
   }
 
+  private readonly updateOverlayMaxHeight = () =>
+    this.overlayMaxHeight.set(overlayMaxHeight(this.hostEl.nativeElement));
+
+  // Set only once the overlay has attached in a browser, so teardown never touches `window` on the server.
+  private stopResizeTracking: () => void = () => {};
+
+  private startResizeTracking(): void {
+    this.stopResizeTracking();
+    window.addEventListener("resize", this.updateOverlayMaxHeight);
+    this.stopResizeTracking = () => {
+      window.removeEventListener("resize", this.updateOverlayMaxHeight);
+      this.stopResizeTracking = () => {};
+    };
+  }
+
   handleOverlayDetached(): void {
+    this.stopResizeTracking();
     this.cleanupScrollListener();
     this.closeOverlay();
   }
@@ -871,6 +954,7 @@ export class DateFieldComponent
       showOutsideDays: this.showOutsideDays(),
       showWeekNumbers: this.showWeekNumbers(),
       numberOfMonths: this.numberOfMonthsResolved(),
+      calendarFullWidth: this.calendarFullWidth(),
       monthYearSelectType: this.monthYearSelectType(),
       required: this.required(),
       disabledMatchers: this.resolvedDisabledMatchers(),
@@ -895,7 +979,9 @@ export class DateFieldComponent
         // month count so a multi-month calendar fits side by side, and add the
         // modal's two outer borders so the border-box content leaves room for
         // it without a 2px horizontal scroll.
-        maxWidth: `calc(${this.numberOfMonthsResolved()} * var(--tedi-containers-03) + 2 * var(--tedi-borders-01))`,
+        maxWidth: this.calendarFullWidth()
+          ? undefined
+          : `calc(${this.numberOfMonthsResolved()} * var(--tedi-containers-03) + 2 * var(--tedi-borders-01))`,
       },
     );
     this.modalRef = ref;
@@ -1012,13 +1098,6 @@ export class DateFieldComponent
   private startOfToday(): Date {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  }
-
-  private toIsoDate(date: Date): string {
-    const y = date.getFullYear().toString().padStart(4, "0");
-    const m = (date.getMonth() + 1).toString().padStart(2, "0");
-    const d = date.getDate().toString().padStart(2, "0");
-    return `${y}-${m}-${d}`;
   }
 
   private queryNativeInput(): HTMLInputElement | null {
