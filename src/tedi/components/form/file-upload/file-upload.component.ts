@@ -69,11 +69,11 @@ interface FileRejection {
 let fileUploadIdCounter = 0;
 
 /**
- * Closing the file dialog leaves the screen reader busy, and a message inserted
- * during it is dropped rather than queued. Kept private so it stays out of the
- * published API; the spec mirrors it.
+ * A screen reader busy with a closing file dialog, or with the control focus
+ * just moved to, drops a message inserted meanwhile rather than queueing it.
+ * Kept private so it stays out of the published API; the spec mirrors it.
  */
-const ADD_ANNOUNCE_DELAY = 300;
+const ANNOUNCE_DELAY = 700;
 
 /**
  * Identifies a file well enough to spot a repeat selection. Name alone is not
@@ -139,6 +139,7 @@ export class FileUploadComponent
   private readonly announcer = inject(ToastAnnouncerService);
   private readonly breakpointService = inject(BreakpointService);
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly document = inject(DOCUMENT);
   private readonly fieldContext = inject(TEDI_FIELD_CONTEXT, {
     optional: true,
@@ -146,12 +147,10 @@ export class FileUploadComponent
   private readonly fileInput =
     viewChild<ElementRef<HTMLInputElement>>("fileInput");
   private readonly addButton = viewChild("addButton", { read: ElementRef });
-  private addAnnounceTimeout?: ReturnType<typeof setTimeout>;
+  private announceTimeout?: ReturnType<typeof setTimeout>;
   private readonly uploadStates: UploadStates = new Map();
-  /** The selection result waiting out the file dialog, if one is. */
-  private pendingSelection?: string;
-  /** Upload results that arrived during that wait. */
-  private pendingResults: string[] = [];
+  /** Messages waiting out the delay, in the order they happened. */
+  private pending: string[] = [];
 
   /**
    * Selected files, and the value of a bound form control. Bind a stable
@@ -489,7 +488,7 @@ export class FileUploadComponent
   }
 
   ngOnDestroy(): void {
-    clearTimeout(this.addAnnounceTimeout);
+    clearTimeout(this.announceTimeout);
   }
 
   writeValue(files: FileUploadFile[] | null): void {
@@ -597,6 +596,7 @@ export class FileUploadComponent
   protected removeFile(file: FileUploadFile): void {
     if (!this.isEditable()) return;
 
+    const removedIndex = this.files().indexOf(file);
     const remaining = this.files().filter((current) => current !== file);
 
     this.clearRejectionWhenResolved(remaining);
@@ -606,19 +606,52 @@ export class FileUploadComponent
     this.onTouched();
     this.afterUserRemoval(
       this.translations.translate("file-upload.removed", file.name ?? ""),
+      removedIndex,
     );
   }
 
   /**
-   * Focus goes to the add button because the button the user just pressed
-   * leaves the DOM, and the add button is the one control that is always
-   * there.
+   * The pressed button leaves the DOM, so focus would fall to `<body>`. After a
+   * single removal it goes to the next file's remove button, or the nearest one
+   * before it, so several files can be removed in a row. With none to take it,
+   * it goes to the add button, the one control that is always there.
    */
-  private afterUserRemoval(message: string): void {
-    this.announce(message);
-    afterNextRender(() => this.addButton()?.nativeElement.focus(), {
-      injector: this.injector,
-    });
+  private afterUserRemoval(message: string, removedIndex?: number): void {
+    this.announceDelayed(message);
+    afterNextRender(
+      () => {
+        const buttons = Array.from(
+          this.host.nativeElement.querySelectorAll(".tedi-file-upload__tag"),
+          (tag) => tag.querySelector<HTMLElement>("button"),
+        );
+        const target =
+          removedIndex === undefined
+            ? undefined
+            : (buttons.slice(removedIndex).find(Boolean) ??
+              buttons.slice(0, removedIndex).reverse().find(Boolean));
+
+        (target ?? this.addButton()?.nativeElement)?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /**
+   * Restarts the wait, so quick successive removals are read together once
+   * focus has settled, instead of each cutting the last one off.
+   */
+  private announceDelayed(message: string): void {
+    if (!message) return;
+
+    clearTimeout(this.announceTimeout);
+    this.pending.push(message);
+    this.announceTimeout = setTimeout(() => {
+      const messages = this.pending;
+
+      this.announceTimeout = undefined;
+      this.pending = [];
+      this.announce(messages.join(". "));
+    }, ANNOUNCE_DELAY);
   }
 
   // A single-file field swaps its file for the one picked, the same file
@@ -725,27 +758,18 @@ export class FileUploadComponent
       );
     }
 
-    // Delayed, because a message inserted while the file dialog closes is lost
-    // in the transition. Polite, so it does not cut off the name of the control
-    // that receives focus. Removal needs no delay — no dialog is involved there.
-    clearTimeout(this.addAnnounceTimeout);
-    this.pendingSelection = messages.join(". ");
-    this.addAnnounceTimeout = setTimeout(
-      () => this.announce(this.pendingSelection ?? ""),
-      ADD_ANNOUNCE_DELAY,
-    );
+    this.announceDelayed(messages.join(". "));
   }
 
   /**
-   * An upload result waits behind a selection result still waiting out the file
-   * dialog. It is queued apart from it, so a newer selection or a removal
-   * replaces the selection text only.
+   * An upload result joins the selection or removal results still waiting out
+   * the delay, so the two are not read out of order.
    */
   private announceUploadResult(message: string): void {
-    if (this.pendingSelection === undefined) {
+    if (this.announceTimeout === undefined) {
       this.announce(message);
     } else {
-      this.pendingResults.push(message);
+      this.pending.push(message);
     }
   }
 
@@ -830,17 +854,9 @@ export class FileUploadComponent
    * Adding files rebuilds the tags beside such a node — wholesale when
    * `multiple` is off and the file is replaced — and a live region updated in
    * the same breath as the subtree around it is dropped by screen readers.
-   *
-   * A removal supersedes a pending selection result: letting that one fire
-   * afterwards would read the two in the wrong order. Upload results queued
-   * behind it are still read.
+   * Polite, so it does not cut off the name of the control that receives focus.
    */
-  private announce(text: string): void {
-    const message = [text, ...this.pendingResults].filter(Boolean).join(". ");
-
-    clearTimeout(this.addAnnounceTimeout);
-    this.pendingSelection = undefined;
-    this.pendingResults = [];
+  private announce(message: string): void {
     this.announcer.announce(message, "polite");
   }
 }
