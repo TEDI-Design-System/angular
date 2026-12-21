@@ -1,5 +1,4 @@
 import { type Meta, type StoryObj, moduleMetadata } from "@storybook/angular";
-import { Component, computed, inject, signal } from "@angular/core";
 import { DropdownComponent, DropdownPosition } from "./dropdown.component";
 import {
   DropdownTriggerAriaHasPopup,
@@ -24,23 +23,18 @@ import { OptionContentLabelComponent } from "../../helpers/option-content/option
 import { OptionContentMetaComponent } from "../../helpers/option-content/option-content-meta.component";
 import { ButtonComponent } from "../../buttons/button/button.component";
 import { IconComponent } from "../../base";
-import { RowComponent } from "../../helpers/grid/row/row.component";
-import { ColComponent } from "../../helpers/grid/col/col.component";
 import { CheckboxComponent } from "../../form/checkbox/checkbox.component";
-import { StatusBadgeComponent } from "../../tags/status-badge/status-badge.component";
+import { FilterComponent } from "../../filter/filter.component";
 import { TagComponent } from "../../tags/tag/tag.component";
-import { RadioComponent } from "../../form/radio/radio.component";
-import { RadioGroupComponent } from "../../form/radio-group/radio-group.component";
-import { LabelComponent } from "../../content/label/label.component";
 import { SheetComponent } from "../sheet/sheet.component";
+import { TooltipComponent } from "../tooltip/tooltip.component";
+import { TooltipTriggerComponent } from "../tooltip/tooltip-trigger/tooltip-trigger.component";
+import { TooltipContentComponent } from "../tooltip/tooltip-content/tooltip-content.component";
 import { SheetContentDirective } from "../sheet/sheet-content.directive";
 import { SheetTriggerDirective } from "../sheet/sheet-trigger.directive";
+import { SheetCloseDirective } from "../sheet/sheet-close.directive";
 import { SheetHeaderComponent } from "../sheet/sheet-header/sheet-header.component";
 import { SheetBodyComponent } from "../sheet/sheet-body/sheet-body.component";
-import {
-  Breakpoint,
-  BreakpointService,
-} from "../../../services/breakpoint/breakpoint.service";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 const POSITIONS: DropdownPosition[] = [
@@ -106,6 +100,10 @@ const STORY_TABLE_STYLE = `
       width: 12.5rem;
     }
 
+    .story-table--short-labels thead th:first-child {
+      width: 9rem;
+    }
+
     .story-table tbody th,
     .story-table tbody td {
       padding: var(--table-data-padding-y) var(--table-data-padding-x);
@@ -169,6 +167,9 @@ export default {
   decorators: [
     moduleMetadata({
       imports: [
+        TooltipComponent,
+        TooltipTriggerComponent,
+        TooltipContentComponent,
         DropdownComponent,
         DropdownTriggerDirective,
         DropdownContentComponent,
@@ -186,10 +187,8 @@ export default {
         OptionContentMetaComponent,
         ButtonComponent,
         IconComponent,
-        RowComponent,
-        ColComponent,
         CheckboxComponent,
-        StatusBadgeComponent,
+        FilterComponent,
         TagComponent,
       ],
     }),
@@ -357,8 +356,7 @@ export default {
       },
     },
     indent: {
-      description:
-        "Nesting level; each level indents the item by 2rem, or by 1rem in a `tree` dropdown.",
+      description: "Nesting level; each level indents the item by 1rem.",
       control: "number",
       table: {
         category: "dropdown-item",
@@ -446,7 +444,7 @@ export const Position: Story = {
     template: `
       ${STORY_TABLE_STYLE}
       <div class="story-table-box">
-        <table class="story-table">
+        <table class="story-table story-table--short-labels">
           <thead>
             <tr>
               <th scope="col">Position</th>
@@ -634,16 +632,21 @@ const TYPE_ROWS = [
       </tedi-dropdown>`,
   ]),
   typeRow("Action default", [
-    `<tedi-dropdown>
-      <button tedi-button tedi-dropdown-trigger variant="secondary" aria-label="Lisa" ariaHaspopup="menu">
-        <tedi-icon name="add" />
-      </button>
-      <tedi-dropdown-content dropdownRole="menu">
-        <li tedi-dropdown-item>Loo kontakt</li>
-        <li tedi-dropdown-item>Loo rakendus</li>
-        <li tedi-dropdown-item>Loo arve</li>
-      </tedi-dropdown-content>
-    </tedi-dropdown>`,
+    `<tedi-tooltip>
+      <tedi-tooltip-trigger>
+        <tedi-dropdown>
+          <button tedi-button tedi-dropdown-trigger variant="secondary" aria-label="Lisa" ariaHaspopup="menu">
+            <tedi-icon name="add" />
+          </button>
+          <tedi-dropdown-content dropdownRole="menu">
+            <li tedi-dropdown-item>Loo kontakt</li>
+            <li tedi-dropdown-item>Loo rakendus</li>
+            <li tedi-dropdown-item>Loo arve</li>
+          </tedi-dropdown-content>
+        </tedi-dropdown>
+      </tedi-tooltip-trigger>
+      <tedi-tooltip-content>Lisa</tedi-tooltip-content>
+    </tedi-tooltip>`,
   ]),
   typeRow("Actions with icon", [
     `<tedi-dropdown>
@@ -1059,6 +1062,209 @@ export const Type: Story = {
   }),
 };
 
+const CREATE_ACTIONS = ["Loo kontakt", "Loo rakendus", "Loo arve"];
+
+// Dropdown items cannot render outside a dropdown, so the sheet rows are buttons styled like items.
+// The class is the consumer's to define, so "Show code" shows the same rule.
+const CREATE_ACTIONS_CSS = `
+.create-actions {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.create-actions__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: var(--dropdown-item-padding-y) var(--dropdown-item-padding-x);
+  font: inherit;
+  color: var(--dropdown-item-default-text);
+  text-align: start;
+  cursor: pointer;
+  background: var(--dropdown-item-default-background);
+  border: 0;
+}
+
+.create-actions__item:hover {
+  color: var(--dropdown-item-hover-text);
+  background: var(--dropdown-item-hover-background);
+}
+`;
+
+const indent = (text: string, spaces: number) =>
+  text
+    .trim()
+    .split("\n")
+    .map((line) => (line ? " ".repeat(spaces) + line : line))
+    .join("\n");
+
+// "Show code" snippet: the story shows both modes at once, this shows how to switch between them.
+const RESPONSIVENESS_SOURCE = `@Component({
+  selector: "app-create-actions",
+  imports: [
+    ButtonComponent,
+    IconComponent,
+    DropdownComponent,
+    DropdownTriggerDirective,
+    DropdownContentComponent,
+    DropdownItemComponent,
+    SheetComponent,
+    SheetTriggerDirective,
+    SheetContentDirective,
+    SheetCloseDirective,
+    SheetHeaderComponent,
+    SheetBodyComponent,
+    TooltipComponent,
+    TooltipTriggerComponent,
+    TooltipContentComponent,
+  ],
+  styles: \`
+${indent(CREATE_ACTIONS_CSS, 4)}
+  \`,
+  template: \`
+    @if (isMobile()) {
+      <tedi-tooltip>
+        <tedi-tooltip-trigger>
+          <tedi-sheet>
+            <button tedi-button tediSheetTrigger variant="secondary" aria-label="Lisa">
+              <tedi-icon name="add" />
+            </button>
+            <ng-template tediSheetContent>
+              <tedi-sheet-header title="Lisategevused" variant="default" />
+              <tedi-sheet-body padding="none">
+                <ul class="create-actions">
+                  @for (action of actions; track action) {
+                    <li>
+                      <button type="button" class="create-actions__item" tediSheetClose>{{ action }}</button>
+                    </li>
+                  }
+                </ul>
+              </tedi-sheet-body>
+            </ng-template>
+          </tedi-sheet>
+        </tedi-tooltip-trigger>
+        <tedi-tooltip-content>Lisa</tedi-tooltip-content>
+      </tedi-tooltip>
+    } @else {
+      <tedi-tooltip>
+        <tedi-tooltip-trigger>
+          <tedi-dropdown>
+            <button tedi-button tedi-dropdown-trigger variant="secondary" aria-label="Lisa" ariaHaspopup="menu">
+              <tedi-icon name="add" />
+            </button>
+            <tedi-dropdown-content dropdownRole="menu">
+              @for (action of actions; track action) {
+                <li tedi-dropdown-item>{{ action }}</li>
+              }
+            </tedi-dropdown-content>
+          </tedi-dropdown>
+        </tedi-tooltip-trigger>
+        <tedi-tooltip-content>Lisa</tedi-tooltip-content>
+      </tedi-tooltip>
+    }
+  \`,
+})
+export class CreateActionsComponent {
+  private readonly breakpoint = inject(BreakpointService).currentBreakpoint();
+
+  readonly actions = ["Loo kontakt", "Loo rakendus", "Loo arve"];
+  readonly isMobile = computed(() => ["xs", "sm"].includes(this.breakpoint() ?? ""));
+}`;
+
+/**
+ * Below `md` the trigger and the items grow to touch size on their own. Dropdown has no sheet mode:
+ * to show the items in a `tedi-sheet` on small screens, as the Mobile row does, pick the component
+ * with `BreakpointService` (see "Show code").
+ */
+export const Responsiveness: Story = {
+  parameters: {
+    chromatic: { disableSnapshot: true },
+    docs: { source: { language: "typescript", code: RESPONSIVENESS_SOURCE } },
+  },
+  render: () => ({
+    moduleMetadata: {
+      imports: [
+        SheetComponent,
+        SheetTriggerDirective,
+        SheetContentDirective,
+        SheetCloseDirective,
+        SheetHeaderComponent,
+        SheetBodyComponent,
+      ],
+    },
+    props: { actions: CREATE_ACTIONS },
+    template: `
+      ${STORY_TABLE_STYLE}
+      <style>${CREATE_ACTIONS_CSS}</style>
+      <div class="story-table-box">
+        <table class="story-table">
+          <thead>
+            <tr>
+              <th scope="col">Mode</th>
+              <th scope="col">Component</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">
+                <tedi-tag type="secondary">Desktop</tedi-tag>
+              </th>
+              <td>
+                <tedi-tooltip>
+                  <tedi-tooltip-trigger>
+                    <tedi-dropdown>
+                      <button tedi-button tedi-dropdown-trigger variant="secondary" aria-label="Lisa" ariaHaspopup="menu">
+                        <tedi-icon name="add" />
+                      </button>
+                      <tedi-dropdown-content dropdownRole="menu">
+                        @for (action of actions; track action) {
+                          <li tedi-dropdown-item>{{ action }}</li>
+                        }
+                      </tedi-dropdown-content>
+                    </tedi-dropdown>
+                  </tedi-tooltip-trigger>
+                  <tedi-tooltip-content>Lisa</tedi-tooltip-content>
+                </tedi-tooltip>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">
+                <tedi-tag type="secondary">Mobile</tedi-tag>
+              </th>
+              <td>
+                <tedi-tooltip>
+                  <tedi-tooltip-trigger>
+                    <tedi-sheet>
+                      <button tedi-button tediSheetTrigger variant="secondary" aria-label="Lisa" type="button">
+                        <tedi-icon name="add" />
+                      </button>
+                      <ng-template tediSheetContent>
+                        <tedi-sheet-header title="Lisategevused" variant="default" />
+                        <tedi-sheet-body padding="none">
+                          <ul class="create-actions">
+                            @for (action of actions; track action) {
+                              <li>
+                                <button type="button" class="create-actions__item" tediSheetClose>{{ action }}</button>
+                              </li>
+                            }
+                          </ul>
+                        </tedi-sheet-body>
+                      </ng-template>
+                    </tedi-sheet>
+                  </tedi-tooltip-trigger>
+                  <tedi-tooltip-content>Lisa</tedi-tooltip-content>
+                </tedi-tooltip>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    `,
+  }),
+};
+
 type Representative = { name: string; code: string };
 
 type FilterChoice = { label: string; value: string };
@@ -1067,15 +1273,7 @@ type FilterConfig = {
   label: string;
   options: FilterChoice[];
   selected: string[];
-  query: string;
-  searchable?: boolean;
-  footer?: string;
 };
-
-const filterVisible = (filter: FilterConfig) =>
-  filter.options.filter((option) =>
-    option.label.toLowerCase().includes(filter.query.trim().toLowerCase()),
-  );
 
 // Sits in the header under the search field, spaced like an item row.
 const USAGE_EMPTY =
@@ -1087,14 +1285,11 @@ const USAGE_BOX =
 /**
  * Dropdowns in context.
  *
- * - **Filters**: a row of filters, each a `tedi-dropdown` with checkbox items. The last one adds a
- *   search field in `tedi-dropdown-header`, "Vali kõik" above a separator, a `maxHeight` and a
- *   `tedi-dropdown-footer` action. For a real filter bar, use `tedi-filter` (see Filter → Examples).
+ * - **Filters**: a row of `tedi-filter` components, which build their panels on the dropdown.
  * - **Search with footer**: a search field in `tedi-dropdown-header` sits above the items, outside
  *   the menu, so the field keeps its own semantics and gets focus when the user opens the dropdown.
- *
- * Both announce the search result in a `role="status"` region under the search field: the number
- * of results for screen readers only, and a visible "Tulemusi ei leitud" when nothing matches.
+ *   A `role="status"` region under the field announces the search result: the number of results
+ *   for screen readers only, and a visible "Tulemusi ei leitud" when nothing matches.
  */
 export const UsageExample: Story = {
   name: "Usage example",
@@ -1112,7 +1307,6 @@ export const UsageExample: Story = {
             { label: "Hambaarsti vastuvõtt", value: "hambaarst" },
           ],
           selected: ["optometrist", "silmaarst"],
-          query: "",
         },
         {
           label: "Arst",
@@ -1122,7 +1316,6 @@ export const UsageExample: Story = {
             { label: "Dr Jaan Saar", value: "saar" },
           ],
           selected: [],
-          query: "",
         },
         {
           label: "Ajavahemik",
@@ -1132,46 +1325,8 @@ export const UsageExample: Story = {
             { label: "Viimane aasta", value: "year" },
           ],
           selected: [],
-          query: "",
-        },
-        {
-          label: "Raviasutus",
-          options: [
-            { label: "Fertilitas", value: "fertilitas" },
-            { label: "Ida-Tallinna Keskhaigla", value: "itk" },
-            { label: "Lääne-Tallinna Keskhaigla", value: "ltkh" },
-            { label: "Põhja-Eesti Regionaalhaigla", value: "perh" },
-            { label: "Tallinna Lastehaigla", value: "lastehaigla" },
-          ],
-          selected: ["perh", "lastehaigla"],
-          query: "",
-          searchable: true,
-          footer: "Lisa asutus",
         },
       ] as FilterConfig[],
-      visible: filterVisible,
-      allSelected: (filter: FilterConfig) => {
-        const visible = filterVisible(filter);
-        return (
-          visible.length > 0 &&
-          visible.every((option) => filter.selected.includes(option.value))
-        );
-      },
-      someSelected: (filter: FilterConfig) =>
-        filterVisible(filter).some((option) =>
-          filter.selected.includes(option.value),
-        ),
-      toggle: (filter: FilterConfig, value: string) => {
-        filter.selected = filter.selected.includes(value)
-          ? filter.selected.filter((v) => v !== value)
-          : [...filter.selected, value];
-      },
-      toggleAll: (filter: FilterConfig) => {
-        const values = filterVisible(filter).map((option) => option.value);
-        const all = values.every((v) => filter.selected.includes(v));
-        const rest = filter.selected.filter((v) => !values.includes(v));
-        filter.selected = all ? rest : [...rest, ...values];
-      },
       query: "",
       representatives: [
         { name: "Lauri Lepp", code: "49504080254" },
@@ -1196,65 +1351,13 @@ export const UsageExample: Story = {
         <div [style]="box">
           <div class="flex flex-wrap gap-2">
             @for (filter of filters; track filter.label) {
-              <tedi-dropdown
-                [width]="filter.searchable ? 300 : 'auto'"
-                [maxHeight]="filter.searchable ? '12rem' : undefined"
-              >
-                <button tedi-button tedi-dropdown-trigger variant="secondary" size="small" ariaHaspopup="menu">
-                  <span class="flex align-items-center gap-1">
-                    {{ filter.label }}
-                    @if (filter.selected.length) {
-                      <tedi-status-badge [text]="'' + filter.selected.length" color="brand" />
-                    }
-                  </span>
-                  <tedi-icon name="arrow_drop_down" variant="filled" [size]="18" color="inherit" />
-                </button>
-                <tedi-dropdown-content dropdownRole="menu">
-                  @if (filter.searchable) {
-                    <div tedi-dropdown-header>
-                      <tedi-search [inputId]="'filter-search-' + $index" [ariaLabel]="'Otsi: ' + filter.label" [(value)]="filter.query" />
-                      <div role="status">
-                        @if (filter.query.trim()) {
-                          @if (visible(filter).length) {
-                            <span class="sr-only">{{ "search.results-count" | tediTranslate: visible(filter).length }}</span>
-                          } @else {
-                            <p tedi-text color="tertiary" [style]="emptyStyle">{{ "search.no-results" | tediTranslate }}</p>
-                          }
-                        }
-                      </div>
-                    </div>
-                  }
-                  @if (filter.searchable && visible(filter).length) {
-                    <li tedi-dropdown-item [closeOnSelect]="false" (itemSelect)="toggleAll(filter)">
-                      <tedi-option-content
-                        type="checkbox"
-                        [selected]="allSelected(filter)"
-                        [indeterminate]="someSelected(filter) && !allSelected(filter)"
-                      >
-                        <tedi-option-content-label>Vali kõik</tedi-option-content-label>
-                      </tedi-option-content>
-                    </li>
-                  }
-                  @if (filter.searchable && visible(filter).length) {
-                    <li tedi-dropdown-separator></li>
-                  }
-                  @for (option of visible(filter); track option.value) {
-                    <li tedi-dropdown-item [closeOnSelect]="false" (itemSelect)="toggle(filter, option.value)">
-                      <tedi-option-content type="checkbox" [selected]="filter.selected.includes(option.value)">
-                        <tedi-option-content-label>{{ option.label }}</tedi-option-content-label>
-                      </tedi-option-content>
-                    </li>
-                  }
-                  @if (filter.footer) {
-                    <div tedi-dropdown-footer class="flex">
-                      <button tedi-button variant="secondary" size="small" class="flex-fill">
-                        <tedi-icon name="add" [size]="18" color="inherit" />
-                        {{ filter.footer }}
-                      </button>
-                    </div>
-                  }
-                </tedi-dropdown-content>
-              </tedi-dropdown>
+              <tedi-filter
+                [text]="filter.label"
+                variant="secondary"
+                [allowMultiple]="true"
+                [options]="filter.options"
+                [(value)]="filter.selected"
+              />
             }
           </div>
         </div>
@@ -1300,120 +1403,6 @@ export const UsageExample: Story = {
         </div>
       </div>
     `,
-  }),
-};
-
-const SORT_OPTIONS = [
-  "Uuemad ees",
-  "Vanemad ees",
-  "Taotluse nimi A–Ü",
-  "Taotluse nimi Ü–A",
-];
-
-const BELOW_MD: Breakpoint[] = ["xs", "sm"];
-
-/** A sort dropdown that becomes a sheet below `md`. */
-@Component({
-  standalone: true,
-  selector: "story-dropdown-mobile-sheet",
-  imports: [
-    DropdownComponent,
-    DropdownTriggerDirective,
-    DropdownContentComponent,
-    DropdownItemComponent,
-    SheetComponent,
-    SheetTriggerDirective,
-    SheetContentDirective,
-    SheetHeaderComponent,
-    SheetBodyComponent,
-    RadioGroupComponent,
-    RadioComponent,
-    LabelComponent,
-    ButtonComponent,
-    IconComponent,
-  ],
-  template: `
-    @if (isMobile()) {
-      <tedi-sheet [(open)]="sheetOpen">
-        <button tedi-button tediSheetTrigger variant="neutral" type="button">
-          Sorteeri: {{ sort() }}
-          <tedi-icon name="expand_more" [size]="18" color="inherit" />
-        </button>
-        <ng-template tediSheetContent>
-          <tedi-sheet-header title="Sorteeri" variant="default" closeButton />
-          <tedi-sheet-body>
-            <tedi-radio-group
-              ariaLabel="Sorteeri"
-              direction="vertical"
-              name="mobile-sheet-sort"
-              [value]="sort()"
-              (valueChange)="choose($event)"
-            >
-              @for (option of options; track option) {
-                <label
-                  tedi-label
-                  color="primary"
-                  class="flex align-items-center gap-2"
-                >
-                  <input tedi-radio type="radio" [value]="option" />
-                  {{ option }}
-                </label>
-              }
-            </tedi-radio-group>
-          </tedi-sheet-body>
-        </ng-template>
-      </tedi-sheet>
-    } @else {
-      <tedi-dropdown
-        [value]="sort()"
-        (valueChange)="sort.set($event ?? sort())"
-      >
-        <button
-          tedi-button
-          tedi-dropdown-trigger
-          variant="neutral"
-          ariaHaspopup="listbox"
-        >
-          Sorteeri: {{ sort() }}
-          <tedi-icon name="expand_more" [size]="18" color="inherit" />
-        </button>
-        <tedi-dropdown-content dropdownRole="listbox">
-          @for (option of options; track option) {
-            <li tedi-dropdown-item [value]="option">{{ option }}</li>
-          }
-        </tedi-dropdown-content>
-      </tedi-dropdown>
-    }
-  `,
-})
-class DropdownMobileSheetComponent {
-  private readonly breakpoint = inject(BreakpointService).currentBreakpoint();
-
-  readonly options = SORT_OPTIONS;
-  readonly sort = signal(SORT_OPTIONS[0]);
-  readonly sheetOpen = signal(false);
-  readonly isMobile = computed(() => {
-    const current = this.breakpoint();
-    return !!current && BELOW_MD.includes(current);
-  });
-
-  choose(value: string | null) {
-    if (value) this.sort.set(value);
-    this.sheetOpen.set(false);
-  }
-}
-
-/**
- * Dropdown has no mobile mode of its own. To show the choices in a `tedi-sheet` on small screens,
- * pick the component with `BreakpointService` and render the options as a `tedi-radio-group` in
- * the sheet. Choosing an option closes the sheet. Resize the canvas below `md` to see the sheet.
- */
-export const MobileSheet: Story = {
-  name: "Mobile sheet",
-  parameters: { chromatic: { disableSnapshot: true } },
-  render: () => ({
-    moduleMetadata: { imports: [DropdownMobileSheetComponent] },
-    template: `<story-dropdown-mobile-sheet />`,
   }),
 };
 
@@ -1536,65 +1525,6 @@ export const WithCheckboxTrigger: Story = {
         </tedi-dropdown-content>
       </tedi-dropdown>
       <p>Valitud {{ selection.count }} rida {{ total }}-st</p>
-    `,
-  }),
-};
-
-/**
- * Items with `[closeOnSelect]="false"` keep the dropdown open after activation
- * and emit `(itemSelect)` for both mouse click and keyboard (Enter / Space).
- * Useful for multi-select checkbox menus where the user toggles several
- * options in a row — e.g. a column-visibility chooser. Disabled items don't
- * emit `itemSelect`, so consumers don't need to guard against them in their
- * handlers.
- */
-export const KeepOpenOnSelect: Story = {
-  parameters: { chromatic: { disableSnapshot: true } },
-  name: "Keep open on select (multi-select)",
-  args: {
-    position: "bottom-start",
-    preventOverflow: true,
-    dropdownRole: "menu",
-    ariaHaspopup: "menu",
-  },
-  render: (args) => ({
-    props: {
-      ...args,
-      filters: [
-        { id: "active", label: "Aktiivne", selected: true },
-        { id: "inactive", label: "Mitteaktiivne", selected: false },
-        { id: "archived", label: "Arhiveeritud", selected: false },
-        { id: "drafts", label: "Mustandid", selected: true },
-      ] as Array<{ id: string; label: string; selected: boolean }>,
-      toggleFilter(
-        filters: Array<{ id: string; selected: boolean }>,
-        id: string,
-      ) {
-        const target = filters.find((f) => f.id === id);
-        if (target) target.selected = !target.selected;
-      },
-    },
-    template: `
-      <tedi-dropdown [position]="position" [preventOverflow]="preventOverflow">
-        <button tedi-button tedi-dropdown-trigger variant="neutral" [ariaHaspopup]="ariaHaspopup">
-          <tedi-icon name="filter_list" [size]="18" color="inherit" />
-          Filtrid
-        </button>
-        <tedi-dropdown-content [dropdownRole]="dropdownRole">
-          @for (filter of filters; track filter.id) {
-            <li
-              tedi-dropdown-item
-              [value]="filter.id"
-              [closeOnSelect]="false"
-              (itemSelect)="toggleFilter(filters, filter.id)"
-            >
-              <tedi-option-content type="checkbox" [selected]="filter.selected">
-                <tedi-option-content-label>{{ filter.label }}</tedi-option-content-label>
-              </tedi-option-content>
-            </li>
-          }
-        </tedi-dropdown-content>
-      </tedi-dropdown>
     `,
   }),
 };

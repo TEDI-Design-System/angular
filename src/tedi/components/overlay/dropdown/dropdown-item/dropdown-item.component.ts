@@ -82,8 +82,7 @@ export class DropdownItemComponent {
   readonly closeOnSelect = input(true);
 
   /**
-   * Nesting level; each level indents the item by 2rem, or by 1rem in a
-   * `tree` dropdown.
+   * Nesting level; each level indents the item by 1rem.
    * @default 0
    */
   readonly indent = input<number | undefined>(0);
@@ -101,6 +100,7 @@ export class DropdownItemComponent {
    * Fires when the item is activated via click or keyboard (Enter / Space).
    * Use to react to selection without depending on click event ordering with
    * the host's built-in `onClick` handler.
+   * A disabled item does not emit.
    */
   readonly itemSelect = output<void>();
 

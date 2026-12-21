@@ -15,7 +15,11 @@ import { TextComponent } from "../../base/text/text.component";
 import { ButtonComponent } from "../../buttons/button/button.component";
 import { SearchComponent } from "../../form/search/search.component";
 import { SelectComponent } from "../../form/select/select.component";
+import { SelectOptionTemplateDirective } from "../../form/select/select-templates.directive";
 import { DropdownComponent } from "../../overlay/dropdown/dropdown.component";
+import { TooltipComponent } from "../../overlay/tooltip/tooltip.component";
+import { TooltipTriggerComponent } from "../../overlay/tooltip/tooltip-trigger/tooltip-trigger.component";
+import { TooltipContentComponent } from "../../overlay/tooltip/tooltip-content/tooltip-content.component";
 import { DropdownContentComponent } from "../../overlay/dropdown/dropdown-content/dropdown-content.component";
 import { DropdownHeaderDirective } from "../../overlay/dropdown/dropdown-header/dropdown-header.directive";
 import { DropdownItemComponent } from "../../overlay/dropdown/dropdown-item/dropdown-item.component";
@@ -135,6 +139,17 @@ const STORY_TABLE_STYLE = `
     .story-table__examples > * {
       min-width: 0;
       max-width: 100%;
+    }
+
+    /* A single item shown on its own, without the panel's frame or rounded corners. */
+    .story-table .story-table__state {
+      --dropdown-item-radius: 0;
+
+      width: 264px;
+      max-width: 100%;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
     }
 
     @media (max-width: 35.98rem) {
@@ -304,6 +319,10 @@ export default {
         ButtonComponent,
         SearchComponent,
         SelectComponent,
+        SelectOptionTemplateDirective,
+        TooltipComponent,
+        TooltipTriggerComponent,
+        TooltipContentComponent,
         DropdownComponent,
         DropdownContentComponent,
         DropdownHeaderDirective,
@@ -492,12 +511,12 @@ const TYPE_ROWS = [
   {
     label: "Radio selection",
     content: `
-      @for (divided of [true, false]; track divided) {
+      @for (divided of [true, false]; track divided; let i = $index) {
         <div app-dropdown-item-showcase>
           <tedi-dropdown-content [style]="menu(270)" dropdownRole="listbox" [divided]="divided">
             @for (city of cities; track city) {
-              <li tedi-dropdown-item [value]="city" [closeOnSelect]="false" (itemSelect)="city$.set(city)">
-                <tedi-option-content type="radio" [selected]="city$() === city">
+              <li tedi-dropdown-item [value]="city" [closeOnSelect]="false" (itemSelect)="selectedCities[i].set(city)">
+                <tedi-option-content type="radio" [selected]="selectedCities[i]() === city">
                   <tedi-option-content-label>{{ city }}</tedi-option-content-label>
                 </tedi-option-content>
               </li>
@@ -643,7 +662,7 @@ export const Type: Story = {
           );
         },
         cities: ["Tallinn", "Tartu", "Elva", "Rakvere"],
-        city$: signal("Tallinn"),
+        selectedCities: [signal("Tallinn"), signal("Tallinn")],
         links: ["Juurdepääs terviseandmetele", "Tahteavaldus", "Kontaktid"],
         actions: [
           { icon: "download", label: "Laadi alla" },
@@ -699,18 +718,18 @@ export const Divided: Story = {
     props: {
       menu: menuStyle,
       cities: ["Tallinn", "Tartu"],
-      city$: signal("Tallinn"),
+      selectedCities: [signal("Tallinn"), signal("Tallinn")],
     },
     template: storyTable(
       "Divided",
-      [false, true].map((divided) => ({
+      [false, true].map((divided, i) => ({
         label: divided ? "True" : "False",
         content: `
           <div app-dropdown-item-showcase>
             <tedi-dropdown-content [style]="menu(437)" dropdownRole="listbox" [divided]="${divided}">
               @for (city of cities; track city) {
-                <li tedi-dropdown-item [value]="city" [closeOnSelect]="false" (itemSelect)="city$.set(city)">
-                  <tedi-option-content type="radio" [selected]="city$() === city">
+                <li tedi-dropdown-item [value]="city" [closeOnSelect]="false" (itemSelect)="selectedCities[${i}].set(city)">
+                  <tedi-option-content type="radio" [selected]="selectedCities[${i}]() === city">
                     <tedi-option-content-label>{{ city }}</tedi-option-content-label>
                   </tedi-option-content>
                 </li>
@@ -737,7 +756,7 @@ export const States: Story = {
         label: state.label,
         content: `
           <div app-dropdown-item-showcase selectedValue="selected">
-            <tedi-dropdown-content dropdownRole="listbox" style="width: 264px; max-width: 100%; border: 0; box-shadow: none">
+            <tedi-dropdown-content class="story-table__state" dropdownRole="listbox">
               <li
                 tedi-dropdown-item
                 id="${state.id}-item"
@@ -825,7 +844,19 @@ export const UsageExample: Story = {
 
         <div [style]="box">
           <div style="max-width: 437px">
-            <tedi-select inputId="usage-city" ariaLabel="Linn" [options]="cityOptions" [value]="city" />
+            <tedi-select
+              inputId="usage-city"
+              ariaLabel="Linn"
+              [options]="cityOptions"
+              [value]="city"
+              (selectionChange)="city = $event"
+            >
+              <ng-template tediSelectOption let-item>
+                <tedi-option-content type="radio" [selected]="item === city">
+                  <tedi-option-content-label>{{ item }}</tedi-option-content-label>
+                </tedi-option-content>
+              </ng-template>
+            </tedi-select>
           </div>
         </div>
 
@@ -848,46 +879,56 @@ export const UsageExample: Story = {
         </div>
 
         <div [style]="box">
-          <tedi-dropdown>
-            <button tedi-button tedi-dropdown-trigger variant="secondary" aria-label="Lisa" ariaHaspopup="menu">
-              <tedi-icon name="add" />
-            </button>
-            <tedi-dropdown-content dropdownRole="menu">
-              @for (label of ["Lisa pöördumine", "Lisa toetus", "Lisa teenus"]; track label) {
-                <li tedi-dropdown-item>
-                  <tedi-option-content>
-                    <tedi-option-content-label>{{ label }}</tedi-option-content-label>
-                  </tedi-option-content>
-                </li>
-              }
-            </tedi-dropdown-content>
-          </tedi-dropdown>
+          <tedi-tooltip>
+            <tedi-tooltip-trigger>
+              <tedi-dropdown>
+                <button tedi-button tedi-dropdown-trigger variant="secondary" aria-label="Lisa" ariaHaspopup="menu">
+                  <tedi-icon name="add" />
+                </button>
+                <tedi-dropdown-content dropdownRole="menu">
+                  @for (label of ["Lisa pöördumine", "Lisa toetus", "Lisa teenus"]; track label) {
+                    <li tedi-dropdown-item>
+                      <tedi-option-content>
+                        <tedi-option-content-label>{{ label }}</tedi-option-content-label>
+                      </tedi-option-content>
+                    </li>
+                  }
+                </tedi-dropdown-content>
+              </tedi-dropdown>
+            </tedi-tooltip-trigger>
+            <tedi-tooltip-content>Lisa</tedi-tooltip-content>
+          </tedi-tooltip>
         </div>
 
         <div [style]="box">
-          <tedi-dropdown>
-            <button tedi-button tedi-dropdown-trigger variant="secondary" aria-label="Rohkem toiminguid" ariaHaspopup="menu">
-              <tedi-icon name="more_vert" />
-            </button>
-            <tedi-dropdown-content dropdownRole="menu">
-              <li tedi-dropdown-item>
-                <tedi-option-content icon="person">
-                  <tedi-option-content-label>Seo isikuga</tedi-option-content-label>
-                </tedi-option-content>
-              </li>
-              <li tedi-dropdown-item>
-                <tedi-option-content icon="edit">
-                  <tedi-option-content-label>Muuda</tedi-option-content-label>
-                </tedi-option-content>
-              </li>
-              <li tedi-dropdown-separator></li>
-              <li tedi-dropdown-item>
-                <tedi-option-content icon="delete">
-                  <tedi-option-content-label>Kustuta</tedi-option-content-label>
-                </tedi-option-content>
-              </li>
-            </tedi-dropdown-content>
-          </tedi-dropdown>
+          <tedi-tooltip>
+            <tedi-tooltip-trigger>
+              <tedi-dropdown>
+                <button tedi-button tedi-dropdown-trigger variant="secondary" aria-label="Rohkem toiminguid" ariaHaspopup="menu">
+                  <tedi-icon name="more_vert" />
+                </button>
+                <tedi-dropdown-content dropdownRole="menu">
+                  <li tedi-dropdown-item>
+                    <tedi-option-content icon="person">
+                      <tedi-option-content-label>Seo isikuga</tedi-option-content-label>
+                    </tedi-option-content>
+                  </li>
+                  <li tedi-dropdown-item>
+                    <tedi-option-content icon="edit">
+                      <tedi-option-content-label>Muuda</tedi-option-content-label>
+                    </tedi-option-content>
+                  </li>
+                  <li tedi-dropdown-separator></li>
+                  <li tedi-dropdown-item>
+                    <tedi-option-content icon="delete">
+                      <tedi-option-content-label>Kustuta</tedi-option-content-label>
+                    </tedi-option-content>
+                  </li>
+                </tedi-dropdown-content>
+              </tedi-dropdown>
+            </tedi-tooltip-trigger>
+            <tedi-tooltip-content>Rohkem toiminguid</tedi-tooltip-content>
+          </tedi-tooltip>
         </div>
 
         <div [style]="box">

@@ -41,7 +41,7 @@
     box-shadow:
       inset 0 0 0 var(--tedi-borders-02)
         var(--general-effect-colors-focus-outset-outer-shadow),
-      inset 0 0 0 var(--tedi-borders-03)
+      inset 0 0 0 var(--tedi-borders-04)
         var(--general-effect-colors-focus-outset-inner-shadow);
   }
 
@@ -57,7 +57,7 @@
 
   &.tedi-dropdown-item--indent {
     // TODO: replace with `var(--dropdown-item-indent)` once core PR #189 is released.
-    --_tedi-dropdown-indent-step: var(--tedi-dimensions-14);
+    --_tedi-dropdown-indent-step: var(--tedi-dimensions-10);
 
     padding-left: calc(
       var(--_tedi-dropdown-item-indent) + var(--dropdown-item-padding-x)
@@ -84,8 +84,6 @@
   }
 
   &.tedi-dropdown-item--indent.tedi-dropdown-item--tree-item {
-    --_tedi-dropdown-indent-step: 1rem;
-
     padding-left: calc(
       var(--dropdown-item-padding-x) + var(--_tedi-dropdown-tree-branch) +
         var(--_tedi-dropdown-item-indent)
