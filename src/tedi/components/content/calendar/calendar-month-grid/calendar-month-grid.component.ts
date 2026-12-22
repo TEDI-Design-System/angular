@@ -7,10 +7,17 @@ import {
   output,
   ViewEncapsulation,
 } from "@angular/core";
-import { getMonthNames, isSameMonth } from "../../../../utils/date.util";
+import {
+  DateRange,
+  getMonthNames,
+  isSameMonth,
+} from "../../../../utils/date.util";
 import { TediTranslationService } from "../../../../services/translation/translation.service";
+import { isStrictlyBetween } from "../calendar-range.util";
 
 type MonthPredicate = (month: Date) => boolean;
+
+const monthKey = (date: Date) => date.getFullYear() * 12 + date.getMonth();
 
 @Component({
   selector: "tedi-calendar-month-grid",
@@ -23,6 +30,7 @@ type MonthPredicate = (month: Date) => boolean;
 export class CalendarMonthGridComponent {
   readonly year = input.required<number>();
   readonly selectedMonth = input<Date | null>(null);
+  readonly range = input<DateRange | null>(null);
   readonly localeCode = input<string>("et-EE");
   readonly monthNameFormat = input<"long" | "short">("short");
   readonly isMonthDisabled = input<MonthPredicate>(() => false);
@@ -60,9 +68,25 @@ export class CalendarMonthGridComponent {
   }
 
   isSelected(index: number): boolean {
+    const date = this.monthDate(index);
     const selected = this.selectedMonth();
-    if (!selected) return false;
-    return isSameMonth(selected, this.monthDate(index));
+    if (selected && isSameMonth(selected, date)) return true;
+    const range = this.range();
+    if (!range) return false;
+    return (
+      isSameMonth(range.from, date) ||
+      (!!range.to && isSameMonth(range.to, date))
+    );
+  }
+
+  isRangeMiddle(index: number): boolean {
+    const range = this.range();
+    if (!range?.to) return false;
+    return isStrictlyBetween(
+      monthKey(this.monthDate(index)),
+      monthKey(range.from),
+      monthKey(range.to),
+    );
   }
 
   isCurrent(index: number): boolean {

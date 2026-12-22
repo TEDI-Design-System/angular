@@ -91,6 +91,28 @@ export type DateFieldModalInput = boolean | "sm" | "md" | "lg" | "xl";
 export type DateFieldUseNativePicker = boolean | "sm" | "md" | "lg" | "xl";
 export type DateFieldSize = "default" | "small";
 
+const sameOptionalDay = (a?: Date, b?: Date): boolean =>
+  a && b ? isSameDay(a, b) : !a && !b;
+
+function sameDateFieldValue(
+  a: DateFieldValue | undefined,
+  b: DateFieldValue | undefined,
+): boolean {
+  if (a == null || b == null) return a === b;
+  if (a instanceof Date || b instanceof Date) {
+    return a instanceof Date && b instanceof Date && isSameDay(a, b);
+  }
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((d, i) => isSameDay(d, b[i]))
+    );
+  }
+  return isSameDay(a.from, b.from) && sameOptionalDay(a.to, b.to);
+}
+
 @Component({
   selector: "tedi-date-field",
   standalone: true,
@@ -643,6 +665,8 @@ export class DateFieldComponent
   );
 
   private initialOpenEmit = true;
+  // Calendar picks re-anchor on the next open so the page doesn't move mid-pick.
+  private calendarPick: { value: DateFieldValue } | null = null;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -652,6 +676,10 @@ export class DateFieldComponent
 
     effect(() => {
       const v = this.value();
+      if (this.calendarPick && sameDateFieldValue(v, this.calendarPick.value)) {
+        return;
+      }
+      this.calendarPick = null;
       const anchor = this.deriveAnchor(v) ?? this.initialMonth() ?? null;
       if (anchor) {
         this.currentMonth.set(startOfMonth(anchor));
@@ -749,6 +777,7 @@ export class DateFieldComponent
       this.overlayOpen.set(false);
       this.onTouched();
     } else {
+      this.anchorToCalendarPick();
       this.openedBy.set(trigger);
       this.overlayOpen.set(true);
     }
@@ -808,6 +837,7 @@ export class DateFieldComponent
     const calendar = this.calendar();
     if (!calendar) return;
     const newValue = calendar.value();
+    this.calendarPick = { value: newValue };
     this.typedText.set(null);
     this.value.set(newValue);
     this.onChange(newValue);
@@ -940,7 +970,15 @@ export class DateFieldComponent
     inputEl.focus();
   }
 
+  private anchorToCalendarPick(): void {
+    if (!this.calendarPick) return;
+    this.calendarPick = null;
+    const anchor = this.deriveAnchor(this.value());
+    if (anchor) this.currentMonth.set(startOfMonth(anchor));
+  }
+
   private openModal(): void {
+    this.anchorToCalendarPick();
     this.overlayOpen.set(true);
     const data: DateFieldModalData = {
       value: this.value(),

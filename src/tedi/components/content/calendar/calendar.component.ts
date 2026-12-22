@@ -12,6 +12,7 @@ import {
   inject,
   Injector,
   input,
+  linkedSignal,
   model,
   output,
   signal,
@@ -213,7 +214,6 @@ export class CalendarComponent implements ControlValueAccessor {
   readonly yearPageSize = YEAR_PAGE_SIZE;
 
   private readonly cvaDisabled = signal(false);
-  private readonly internalYearPageStart = signal<number | null>(null);
   readonly hoveredDay = signal<Date | null>(null);
   // Tracks the viewport width so the fit-columns measurement re-runs on resize.
   private readonly viewportWidth = signal(0);
@@ -308,16 +308,30 @@ export class CalendarComponent implements ControlValueAccessor {
     return new Date().getFullYear() + 20;
   });
 
-  readonly yearPageStart = computed(() => {
-    const explicit = this.internalYearPageStart();
-    if (explicit !== null) return explicit;
-    return this.currentMonth().getFullYear() - 5;
+  // Stays on the page the user is on while the anchor year is visible on it.
+  readonly yearPageStart = linkedSignal<Date, number>({
+    source: this.currentMonth,
+    computation: (month, previous) => {
+      const year = month.getFullYear();
+      const start = previous?.value;
+      if (start !== undefined && year >= start && year < start + YEAR_PAGE_SIZE)
+        return start;
+      return year - 5;
+    },
   });
 
   readonly selectedSingle = computed<Date | null>(() => {
     const v = this.value();
     if (this.mode() !== "single") return null;
     return v instanceof Date ? v : null;
+  });
+
+  readonly selectedRange = computed<DateRange | null>(() => {
+    const v = this.value();
+    if (this.mode() !== "range") return null;
+    if (!v || v instanceof Date || Array.isArray(v)) return null;
+    if (!(v.from instanceof Date)) return null;
+    return v.to instanceof Date ? v : { from: v.from };
   });
 
   readonly computedDisabledMatchers = computed<Matcher[]>(() => {
@@ -398,7 +412,7 @@ export class CalendarComponent implements ControlValueAccessor {
     } else if (view === "months") {
       this.currentMonth.set(addYears(this.currentMonth(), -1));
     } else {
-      this.internalYearPageStart.set(this.yearPageStart() - this.yearPageSize);
+      this.yearPageStart.set(this.yearPageStart() - this.yearPageSize);
     }
   }
 
@@ -410,7 +424,7 @@ export class CalendarComponent implements ControlValueAccessor {
     } else if (view === "months") {
       this.currentMonth.set(addYears(this.currentMonth(), 1));
     } else {
-      this.internalYearPageStart.set(this.yearPageStart() + this.yearPageSize);
+      this.yearPageStart.set(this.yearPageStart() + this.yearPageSize);
     }
   }
 
@@ -433,7 +447,7 @@ export class CalendarComponent implements ControlValueAccessor {
     this.view.set(nextView);
     if (nextView === "years") {
       const currentYear = this.currentMonth().getFullYear();
-      this.internalYearPageStart.set(currentYear - 5);
+      this.yearPageStart.set(currentYear - 5);
     }
   }
 
@@ -650,15 +664,11 @@ export class CalendarComponent implements ControlValueAccessor {
         return;
       case "PageUp":
         event.preventDefault();
-        this.internalYearPageStart.set(
-          this.yearPageStart() - this.yearPageSize,
-        );
+        this.yearPageStart.set(this.yearPageStart() - this.yearPageSize);
         return;
       case "PageDown":
         event.preventDefault();
-        this.internalYearPageStart.set(
-          this.yearPageStart() + this.yearPageSize,
-        );
+        this.yearPageStart.set(this.yearPageStart() + this.yearPageSize);
         return;
       default:
         return;

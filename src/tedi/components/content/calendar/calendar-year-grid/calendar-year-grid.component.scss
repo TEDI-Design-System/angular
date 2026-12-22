@@ -45,6 +45,11 @@
       border-color: var(--form-datepicker-today-border);
     }
 
+    &--range-middle {
+      color: var(--general-text-primary);
+      background: var(--form-datepicker-date-active);
+    }
+
     &--selected {
       color: var(--form-choice-card-secondary-selected-text-default);
       background: var(--form-choice-card-secondary-selected-background-default);

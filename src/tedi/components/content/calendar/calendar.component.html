@@ -71,6 +71,7 @@
       <tedi-calendar-month-grid
         [year]="currentMonth().getFullYear()"
         [selectedMonth]="selectedSingle()"
+        [range]="selectedRange()"
         [localeCode]="localeCode()"
         [isMonthDisabled]="effectiveIsMonthDisabled()"
         [inputDisabled]="effectiveDisabled()"
@@ -105,6 +106,7 @@
         [pageStart]="yearPageStart()"
         [pageSize]="yearPageSize"
         [selectedYear]="selectedSingle()"
+        [range]="selectedRange()"
         [isYearDisabled]="effectiveIsYearDisabled()"
         [inputDisabled]="effectiveDisabled()"
         (yearSelect)="handleYearSelect($event)"
