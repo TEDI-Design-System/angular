@@ -302,9 +302,10 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   activation, Enter and Space are wired by hand in `handleKeydown`, and `disabled` is `aria-disabled`
   plus `tabindex="-1"` with both the click and key paths guarded. Carbon, USWDS, GOV.UK and Polaris all
   avoid making the file input the focus target for the same reason.
-- **Selections are announced politely after a delay; removals are polite and immediate.** Closing
-  the file dialog leaves the screen reader busy for a moment, and a message inserted during it is
-  dropped rather than queued. Removal involves no dialog, so it needs no delay. Announcements go through
+- **Selections and removals are announced politely after a delay.** A screen reader busy with a
+  closing file dialog, or with the control focus just moved to, drops a message inserted meanwhile
+  rather than queueing it. Results that land within the wait are read together, in order.
+  Announcements go through
   `ToastAnnouncerService`, whose regions live on `<body>`: a live region inside the component is
   silently dropped when the rows around it re-render, which is what happens on every selection.
 - **The sidenav is native lists with attribute selectors, nested in a fixed order.**
