@@ -11,6 +11,7 @@ describe("FeedbackTextComponent", () => {
   const text = "Some text";
 
   beforeEach(() => {
+    jest.useFakeTimers();
     TestBed.configureTestingModule({
       imports: [FeedbackTextComponent],
     });
@@ -19,6 +20,12 @@ describe("FeedbackTextComponent", () => {
     element = fixture.nativeElement;
     fixture.componentRef.setInput("text", text);
     fixture.detectChanges();
+    jest.runOnlyPendingTimers();
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   it("should create component", () => {
@@ -44,7 +51,9 @@ describe("FeedbackTextComponent", () => {
     expect(element.classList).toContain("tedi-feedback-text--hint");
     expect(element.classList).toContain("tedi-feedback-text--left");
     expect(element.getAttribute("role")).toBeNull();
-    expect(element.getAttribute("aria-live")).toBeNull();
+    expect(
+      element.querySelector(".tedi-feedback-text__live")?.textContent?.trim(),
+    ).toBe("");
   });
 
   it("should apply type classes correctly", () => {
@@ -77,18 +86,71 @@ describe("FeedbackTextComponent", () => {
     }
   });
 
-  it("should set aria-live to 'polite' for error and valid, and none for hint", () => {
-    fixture.componentRef.setInput("type", "hint");
-    fixture.detectChanges();
-    expect(element.getAttribute("aria-live")).toBeNull();
+  describe("live region", () => {
+    const liveRegion = () =>
+      element.querySelector<HTMLElement>(".tedi-feedback-text__live");
 
-    fixture.componentRef.setInput("type", "valid");
-    fixture.detectChanges();
-    expect(element.getAttribute("aria-live")).toBe("polite");
+    const setType = (type: FeedbackTextType) => {
+      fixture.componentRef.setInput("type", type);
+      fixture.detectChanges();
+    };
 
-    fixture.componentRef.setInput("type", "error");
-    fixture.detectChanges();
-    expect(element.getAttribute("aria-live")).toBe("polite");
+    it("is a polite region on an inner element, not the host", () => {
+      expect(element.getAttribute("aria-live")).toBeNull();
+      expect(liveRegion()?.getAttribute("aria-live")).toBe("polite");
+    });
+
+    it("keeps a hint out of the live region", () => {
+      expect(element.textContent?.trim()).toBe(text);
+      expect(liveRegion()?.textContent?.trim()).toBe("");
+
+      fixture.componentRef.setInput("text", "Another hint");
+      fixture.detectChanges();
+
+      expect(element.textContent?.trim()).toBe("Another hint");
+      expect(liveRegion()?.textContent?.trim()).toBe("");
+    });
+
+    it.each<FeedbackTextType>(["error", "valid"])(
+      "puts the %s text into the existing live region when the type changes",
+      (type) => {
+        const region = liveRegion();
+
+        fixture.componentRef.setInput("text", "Changed");
+        setType(type);
+
+        expect(liveRegion()).toBe(region);
+        expect(region?.textContent?.trim()).toBe("Changed");
+        expect(element.textContent?.trim()).toBe("Changed");
+      },
+    );
+
+    it("moves the text out of the live region when the type changes back to hint", () => {
+      setType("error");
+      setType("hint");
+
+      expect(liveRegion()?.textContent?.trim()).toBe("");
+      expect(element.textContent?.trim()).toBe(text);
+    });
+
+    it("renders the first error text of a new instance outside the live region, then moves it in after a delay", () => {
+      const errorFixture = TestBed.createComponent(FeedbackTextComponent);
+      const errorElement: HTMLElement = errorFixture.nativeElement;
+      errorFixture.componentRef.setInput("text", "Error");
+      errorFixture.componentRef.setInput("type", "error");
+      errorFixture.detectChanges();
+      const region = errorElement.querySelector(".tedi-feedback-text__live");
+      expect(region?.textContent?.trim()).toBe("");
+      expect(errorElement.textContent?.trim()).toBe("Error");
+
+      errorFixture.detectChanges();
+      expect(region?.textContent?.trim()).toBe("");
+
+      jest.runOnlyPendingTimers();
+      errorFixture.detectChanges();
+      expect(region?.textContent?.trim()).toBe("Error");
+      expect(errorElement.textContent?.trim()).toBe("Error");
+    });
   });
 
   it("should not contain 'undefined' in class list", () => {
