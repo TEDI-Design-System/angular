@@ -437,6 +437,11 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   the place for "nothing matched, try this instead" actions. Navigating suggestions never moves focus
   off the input (`aria-activedescendant`), so the footer's own controls are reached with Tab; Tab past
   the last one closes the panel and continues after the field.
+- **The suggestion panel is rendered directly after the input**, so a mobile screen reader reaches
+  the options with the next swipe. It is shown as a native popover, above everything on the page,
+  including CDK overlays: a tooltip, dropdown or select placed in the footer or suggestion template
+  opens underneath it. Browsers without the Popover API (before Chrome 114, Safari 17, Firefox 125)
+  render it in place, where an ancestor with `overflow: hidden` or `auto` can clip it.
 - **`Home`/`End` stay with the text cursor.** The combobox input is editable, so those keys must keep
   editing text; WAI-ARIA APG offers first/last-option navigation only as the non-editable
   alternative. `ArrowUp` wraps to the last suggestion, so nothing is unreachable.
