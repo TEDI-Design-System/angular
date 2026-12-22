@@ -70,9 +70,9 @@ interface FileRejection {
 
 let fileDropzoneIdCounter = 0;
 
-// Closing the file dialog leaves the screen reader busy, and a message inserted
-// during it is dropped rather than queued.
-const ADD_ANNOUNCE_DELAY = 300;
+// A screen reader busy with a closing file dialog, or with the control focus
+// just moved to, drops a message inserted meanwhile rather than queueing it.
+const ANNOUNCE_DELAY = 700;
 
 const FOCUSABLE =
   'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -190,12 +190,10 @@ export class FileDropzoneComponent
   private readonly document = inject(DOCUMENT);
   private readonly translations = inject(TediTranslationService);
   private readonly announcer = inject(ToastAnnouncerService);
-  private addAnnounceTimeout?: ReturnType<typeof setTimeout>;
+  private announceTimeout?: ReturnType<typeof setTimeout>;
   private readonly uploadStates: UploadStates = new Map();
-  /** The selection result waiting out the file dialog, if one is. */
-  private pendingSelection?: string;
-  /** Upload results that arrived during that wait. */
-  private pendingResults: string[] = [];
+  /** Messages waiting out the delay, in the order they happened. */
+  private pending: string[] = [];
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly fileInput =
@@ -656,19 +654,15 @@ export class FileDropzoneComponent
     this.clearRejectionWhenEmpty();
     this.fileRemove.emit(file);
     this.onTouched();
-    // A pending "added" is superseded by this removal; letting it fire would
-    // announce the two in the wrong order. Upload results queued behind it are
-    // still read.
-    clearTimeout(this.addAnnounceTimeout);
-    this.announce(
+    this.announceDelayed(
       this.translations.translate("file-upload.removed", file.name),
     );
     this.restoreFocus(removedIndex);
   }
 
   // The pressed button leaves the DOM with its row, so focus would fall to
-  // `<body>`. It goes to the *previous* row rather than the next, so repeated
-  // presses cannot walk destructively down the list.
+  // `<body>`. It goes to the next row, or the previous one after the last, so
+  // several files can be removed in a row.
   private restoreFocus(removedIndex: number): void {
     afterNextRender(
       () => {
@@ -681,10 +675,10 @@ export class FileDropzoneComponent
           return;
         }
 
-        // Clamped to what is left: a `fileRemove` handler can drop further
-        // files before this runs, leaving the index past the end of the list.
-        const row =
-          rows[Math.min(Math.max(removedIndex - 1, 0), rows.length - 1)];
+        // The next row now sits at the removed one's index. Clamped, so the
+        // last row takes it when there is none, or when a `fileRemove` handler
+        // dropped further files before this runs.
+        const row = rows[Math.min(removedIndex, rows.length - 1)];
 
         (
           row?.querySelector<HTMLElement>(FOCUSABLE) ??
@@ -837,30 +831,37 @@ export class FileDropzoneComponent
       trimmed,
     });
 
-    // Delayed, because a message inserted while the file dialog closes is lost
-    // in the transition. Polite, so it does not cut off the name of the control
-    // that receives focus. Removal needs no delay — no dialog is involved there.
-    clearTimeout(this.addAnnounceTimeout);
-    this.pendingSelection = messages.join(". ");
-    this.addAnnounceTimeout = setTimeout(
-      () => this.announce(this.pendingSelection),
-      ADD_ANNOUNCE_DELAY,
-    );
+    this.announceDelayed(messages.join(". "));
   }
 
-  // An upload result waits behind a selection result still waiting out the file
-  // dialog. It is queued apart from it, so a newer selection or a removal
-  // replaces the selection text only.
+  // Restarts the wait, so quick successive removals are read together once
+  // focus has settled, instead of each cutting the last one off.
+  private announceDelayed(message: string): void {
+    if (!message) return;
+
+    clearTimeout(this.announceTimeout);
+    this.pending.push(message);
+    this.announceTimeout = setTimeout(() => {
+      const messages = this.pending;
+
+      this.announceTimeout = undefined;
+      this.pending = [];
+      this.announce(messages.join(". "));
+    }, ANNOUNCE_DELAY);
+  }
+
+  // An upload result joins the selection or removal results still waiting out
+  // the delay, so the two are not read out of order.
   private announceUploadResult(message: string): void {
-    if (this.pendingSelection === undefined) {
+    if (this.announceTimeout === undefined) {
       this.announce(message);
     } else {
-      this.pendingResults.push(message);
+      this.pending.push(message);
     }
   }
 
   ngOnDestroy(): void {
-    clearTimeout(this.addAnnounceTimeout);
+    clearTimeout(this.announceTimeout);
   }
 
   /**
@@ -1003,14 +1004,8 @@ export class FileDropzoneComponent
     );
   }
 
-  // Announced from the root-level regions: adding files rebuilds the rows, and
-  // a live region updated in the same breath as the subtree around it is
-  // dropped by screen readers.
-  private announce(text?: string): void {
-    const message = [text, ...this.pendingResults].filter(Boolean).join(". ");
-
-    this.pendingSelection = undefined;
-    this.pendingResults = [];
+  // A live region inside the rows that re-render is dropped, so the root-level one announces.
+  private announce(message: string): void {
     if (message) this.announcer.announce(message, "polite");
   }
 }

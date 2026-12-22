@@ -32,10 +32,10 @@ const announcer = { announce: jest.fn(), clear: jest.fn(), destroy: jest.fn() };
 
 beforeEach(() => announcer.announce.mockClear());
 
-/** Waits past the add-path delay, then reads the last announced message. */
+/** Waits past the announce delay, then reads the last announced message. */
 const announced = async (): Promise<string> => {
-  // Mirrors ADD_ANNOUNCE_DELAY in the component, which is deliberately private.
-  await new Promise((resolve) => setTimeout(resolve, 300 + 150));
+  // Mirrors ANNOUNCE_DELAY in the component, which is deliberately private.
+  await new Promise((resolve) => setTimeout(resolve, 700 + 150));
 
   return announcer.announce.mock.calls.at(-1)?.[0] ?? "";
 };
@@ -502,6 +502,7 @@ describe("FileDropzoneComponent", () => {
 
         selectFiles(fixture, [makeFile("scan.pdf")]);
         const [held] = component.files();
+        await announced();
 
         selectFiles(fixture, [makeFile("scan.pdf")]);
 
@@ -633,6 +634,7 @@ describe("FileDropzoneComponent", () => {
       fixture.detectChanges();
 
       selectFiles(fixture, [makeFile("report.pdf")]);
+      await announced();
       selectFiles(fixture, [makeFile("report.pdf"), makeFile("other.pdf")]);
 
       // Announced together: separate calls would overwrite each other and only
@@ -648,6 +650,7 @@ describe("FileDropzoneComponent", () => {
       fixture.detectChanges();
 
       selectFiles(fixture, [makeFile("report.pdf")]);
+      await announced();
       selectFiles(fixture, [
         makeFile("report.pdf"),
         makeFile("notes.txt", 100, "text/plain"),
@@ -666,7 +669,7 @@ describe("FileDropzoneComponent", () => {
       try {
         selectFiles(fixture, [makeFile("report.pdf")]);
 
-        jest.advanceTimersByTime(299);
+        jest.advanceTimersByTime(699);
         expect(announcer.announce).not.toHaveBeenCalled();
 
         jest.advanceTimersByTime(1);
@@ -689,6 +692,7 @@ describe("FileDropzoneComponent", () => {
       fixture.detectChanges();
 
       selectFiles(fixture, [makeFile("report.pdf")]);
+      await announced();
       selectFiles(fixture, [makeFile("report.pdf")]);
 
       expect(component.files().map((file) => file.name)).toEqual([
@@ -841,6 +845,8 @@ describe("FileDropzoneComponent", () => {
         fixture.componentRef.setInput("keepRejectedFiles", true);
         fixture.detectChanges();
 
+        // The first file was selected in the setup; let that announcement pass.
+        await announced();
         selectFiles(fixture, [makeFile("scan.pdf", 900)]);
 
         expect(
@@ -1660,10 +1666,9 @@ describe("FileDropzoneComponent", () => {
         setFiles([{ id: "1", name: "a.pdf", isLoading: false }, added]);
         selectFiles(fixture, [makeFile("c.pdf"), makeFile("d.pdf")]);
 
-        // The newer selection text, with the result that was queued behind the
-        // older one.
+        // Read together, in the order they happened.
         expect(await announced()).toBe(
-          "file-upload.added:2. file-upload.uploaded:'a.pdf',1",
+          "file-upload.added:1. file-upload.uploaded:'a.pdf',1. file-upload.added:2",
         );
         expect(announcer.announce).toHaveBeenCalledTimes(1);
       });
@@ -1679,6 +1684,7 @@ describe("FileDropzoneComponent", () => {
             By.css(".tedi-attachment__actions button"),
           )[1].nativeElement as HTMLButtonElement
         ).click();
+        await announced();
 
         expect(announcer.announce).toHaveBeenLastCalledWith(
           "file-upload.removed:b.pdf",
@@ -1686,7 +1692,7 @@ describe("FileDropzoneComponent", () => {
         );
       });
 
-      it("keeps a queued upload result when a file is removed meanwhile", () => {
+      it("keeps a queued upload result when a file is removed meanwhile", async () => {
         selectFiles(fixture, [makeFile("b.pdf")]);
         const [, added] = component.files();
 
@@ -1696,10 +1702,11 @@ describe("FileDropzoneComponent", () => {
             By.css(".tedi-attachment__actions button"),
           )[1].nativeElement as HTMLButtonElement
         ).click();
+        await announced();
 
         expect(announcer.announce).toHaveBeenCalledTimes(1);
         expect(announcer.announce).toHaveBeenCalledWith(
-          "file-upload.removed:b.pdf. file-upload.uploaded:'a.pdf',1",
+          "file-upload.added:1. file-upload.uploaded:'a.pdf',1. file-upload.removed:b.pdf",
           "polite",
         );
       });
@@ -1993,6 +2000,8 @@ describe("FileDropzoneComponent", () => {
     });
 
     it("removes a file through its remove button", async () => {
+      // The file was selected in the setup; let that announcement pass first.
+      await announced();
       const remove = fixture.debugElement.query(
         By.css(".tedi-attachment__actions button"),
       ).nativeElement as HTMLButtonElement;
@@ -2004,11 +2013,11 @@ describe("FileDropzoneComponent", () => {
 
       expect(component.files()).toEqual([]);
       expect(await announced()).toBe("file-upload.removed:report.pdf");
-      // Polite: no file dialog is involved, so nothing buries it.
+      // Polite, so it does not cut off the row that receives focus.
       expect(announcedAs()).toBe("polite");
     });
 
-    it("moves focus to the previous file's remove button", async () => {
+    it("moves focus to the next file's remove button", async () => {
       fixture.componentRef.setInput("files", [
         { id: "1", name: "a.pdf" },
         { id: "2", name: "b.pdf" },
@@ -2025,7 +2034,29 @@ describe("FileDropzoneComponent", () => {
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(document.activeElement).toBe(buttons()[0]);
+      expect(document.activeElement).toBe(buttons()[1]);
+      expect(buttons()[1].getAttribute("aria-label")).toBe("remove c.pdf");
+    });
+
+    it("moves focus to the previous file's remove button from the last file", async () => {
+      fixture.componentRef.setInput("files", [
+        { id: "1", name: "a.pdf" },
+        { id: "2", name: "b.pdf" },
+        { id: "3", name: "c.pdf" },
+      ]);
+      fixture.detectChanges();
+
+      const buttons = () =>
+        fixture.debugElement
+          .queryAll(By.css(".tedi-attachment__actions button"))
+          .map((el) => el.nativeElement as HTMLButtonElement);
+
+      buttons()[2].click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(document.activeElement).toBe(buttons()[1]);
+      expect(buttons()[1].getAttribute("aria-label")).toBe("remove b.pdf");
     });
 
     it("follows the rendered order, which a rejected file leads", async () => {
@@ -2041,13 +2072,13 @@ describe("FileDropzoneComponent", () => {
           .queryAll(By.css(".tedi-attachment__actions button"))
           .map((el) => el.nativeElement as HTMLButtonElement);
 
-      // Rendered: bad.png, a.pdf, b.pdf — so the row before b.pdf is a.pdf.
-      buttons()[2].click();
+      // Rendered: bad.png, a.pdf, b.pdf — so the row after bad.png is a.pdf.
+      buttons()[0].click();
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(document.activeElement).toBe(buttons()[1]);
-      expect(buttons()[1].getAttribute("aria-label")).toBe("remove a.pdf");
+      expect(document.activeElement).toBe(buttons()[0]);
+      expect(buttons()[0].getAttribute("aria-label")).toBe("remove a.pdf");
     });
 
     it("moves focus to the new first row when the first file goes", async () => {
@@ -2486,7 +2517,7 @@ class NgModelHostComponent {
 class FocuslessTemplateHostComponent {}
 
 describe("FileDropzoneComponent with a template that has no focusable row", () => {
-  it("falls back to the drop zone when the previous row cannot take focus", async () => {
+  it("falls back to the drop zone when the neighbouring row cannot take focus", async () => {
     TestBed.configureTestingModule({
       imports: [FocuslessTemplateHostComponent],
       providers: baseProviders,
