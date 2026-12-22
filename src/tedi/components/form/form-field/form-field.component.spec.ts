@@ -820,8 +820,42 @@ describe("FormFieldComponent character limit with a textarea", () => {
     );
   });
 
-  it("marks the counter as a live region so updates are announced", () => {
-    expect(counter().getAttribute("aria-live")).toBe("polite");
+  describe("announcing the limit", () => {
+    const liveRegion = (): HTMLElement =>
+      fixture.nativeElement.querySelector(
+        ".tedi-form-field__feedback [aria-live]",
+      );
+
+    it("keeps the counter out of the live region, so typing is not talked over", () => {
+      expect(counter().getAttribute("aria-live")).toBeNull();
+      expect(liveRegion()).not.toBe(counter());
+    });
+
+    it("says nothing while the text is within the limit", () => {
+      host.value = "abcde";
+      fixture.detectChanges();
+
+      expect(liveRegion().getAttribute("aria-live")).toBe("polite");
+      expect(liveRegion().textContent?.trim()).toBe("");
+    });
+
+    it("announces once the limit is exceeded", () => {
+      host.value = "abcdef";
+      fixture.detectChanges();
+
+      expect(liveRegion().textContent?.trim()).toBe(
+        "Lubatud tähemärkide arv 5 on ületatud",
+      );
+    });
+
+    it("goes quiet again when the text is back within the limit", () => {
+      host.value = "abcdef";
+      fixture.detectChanges();
+      host.value = "abc";
+      fixture.detectChanges();
+
+      expect(liveRegion().textContent?.trim()).toBe("");
+    });
   });
 });
 
