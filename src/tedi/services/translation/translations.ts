@@ -84,6 +84,15 @@ export const translationsMap = {
     en: "Clear",
     ru: "Очистить",
   },
+  "form-field.character-limit-exceeded": {
+    description:
+      "Announced to assistive technology when the text goes over the character limit",
+    components: ["FormField"],
+    et: (limit: string | number) =>
+      `Lubatud tähemärkide arv ${limit} on ületatud`,
+    en: (limit: string | number) => `Character limit of ${limit} exceeded`,
+    ru: (limit: string | number) => `Превышен лимит символов: ${limit}`,
+  },
   search: {
     description: "For searching",
     components: ["TableFilter", "Search"],

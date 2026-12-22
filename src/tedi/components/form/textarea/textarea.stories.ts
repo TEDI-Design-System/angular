@@ -81,7 +81,7 @@ export default {
     },
     characterLimit: {
       description:
-        "Maximum number of characters. Shows a live counter that turns into an error state once exceeded.",
+        "Maximum number of characters. Shows a counter that turns into an error state once exceeded.",
       control: {
         type: "number",
       },

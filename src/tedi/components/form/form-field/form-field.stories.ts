@@ -52,7 +52,7 @@ export default {
     characterLimit: {
       control: "number",
       description:
-        "Shows a live character counter and marks excess text as invalid.",
+        "Shows a character counter and marks excess text as invalid.",
     },
   },
 } as Meta<FormFieldComponent>;

@@ -109,9 +109,10 @@ export class FormFieldComponent implements FieldContext {
    */
   inputClass = input<string | null>(null);
   /**
-   * Maximum number of characters the control should hold. When set, a live
+   * Maximum number of characters the control should hold. When set, a
    * character counter (`current/limit`) is shown in the feedback row and the
-   * field enters an error state once the limit is exceeded.
+   * field enters an error state once the limit is exceeded. Screen readers
+   * read the counter with the control, and are told when the limit is exceeded.
    */
   characterLimit = input<number | undefined>();
 

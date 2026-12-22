@@ -64,9 +64,19 @@
           characterCountExceeded()
         "
         [id]="characterCountId()"
-        aria-live="polite"
       >
         {{ characterCount() }}/{{ characterLimit() }}
+      </span>
+      <!-- The counter itself is not live: read on every keystroke, it talks
+           over the user's typing. Only crossing the limit is announced, from a
+           region that is already in the DOM when its text arrives. -->
+      <span class="sr-only" aria-live="polite">
+        @if (characterCountExceeded()) {
+          {{
+            "form-field.character-limit-exceeded"
+              | tediTranslate: characterLimit() ?? 0
+          }}
+        }
       </span>
     }
   </div>
