@@ -541,7 +541,7 @@ export const States: StoryObj<InlineEditComponent> = {
         "#ie-state-focus-select .tedi-inline-edit__trigger",
         "#ie-state-active-text input",
       ],
-      focus: ["#ie-state-active-select .tedi-select__trigger"],
+      focus: ["#ie-state-active-select .tedi-select__label"],
     },
   },
   render: () => ({

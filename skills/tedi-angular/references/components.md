@@ -177,6 +177,8 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   and the disabled state.
 - **`button[tedi-collapse-button]` goes on a native `<button>`.** The host *is* the button, so don't
   nest another one inside.
+- **Set `[showTitle]="false"` on a `tedi-closing-button` wrapped in a `tedi-tooltip`.** Otherwise
+  the native `title` tooltip shows on top of the custom one.
 - **`tedi-table-columns-menu` must be a descendant of `<tedi-table>`.** It finds the table through
   DI (`TEDI_TABLE_CONTEXT`), so rendering it outside the table gives you nothing useful.
 - **`tedi-card` does not clip its content.** Tooltips, popovers, select dropdowns and absolutely
@@ -421,6 +423,18 @@ Both entry points declare `[tedi-floating-button]`. The Community component is
   <input tedi-text-field id="query" [(value)]="query" />
 </tedi-form-field>
 ```
+
+### Select list placement
+
+- **The open `tedi-select` list is a popover in the top layer, placed right after the field**, so
+  screen readers reach the options in reading order and no ancestor's `overflow`, `transform` or
+  `z-index` clips or covers it. Browsers without the Popover API get the list at the end of `<body>`.
+- **Overlays opened from inside the list render behind it on Angular 20**, e.g. a tooltip in a custom
+  option template. On Angular 21+ every CDK overlay is a top-layer popover, so they stack correctly.
+- **The list lives in your DOM.** Option clicks bubble through your ancestors, so a clickable
+  container has to ignore clicks from `[role="option"]` the way `tedi-table` rows do.
+- **`tedi-option-content-meta` inside an option is the option's description, not part of its
+  name.** It is hidden from the name and linked through the option's `aria-describedby`.
 
 ### Search suggestions
 
