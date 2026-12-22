@@ -67,7 +67,12 @@ export class FeedbackTextComponent {
 
     if (type !== "error" && type !== "valid") return null;
 
-    return this.host.nativeElement.parentElement?.closest("[aria-live]")
+    const ancestorLive = this.host.nativeElement.parentElement
+      ?.closest("[aria-live]")
+      ?.getAttribute("aria-live");
+
+    // An ancestor set to "off" announces nothing, so the text stays live itself.
+    return ancestorLive === "polite" || ancestorLive === "assertive"
       ? null
       : "polite";
   }

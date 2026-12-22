@@ -1056,7 +1056,7 @@ const cardStatesTemplate = (variant: "primary" | "secondary") => {
             Tekst
           </label>`;
   const errorGroup = (selected: boolean, message: string) => `
-        <tedi-checkbox-group class="state-matrix__error" ariaLabel="${selected ? "Error selected" : "Error unselected"}" [invalid]="true">
+        <tedi-checkbox-group class="state-matrix__error" ariaLabel="Valikud" [invalid]="true">
           <tedi-checkbox-card-group>${card(selected)}${card(false)}
           </tedi-checkbox-card-group>
           <tedi-feedback-text text="${message}" type="error" />
