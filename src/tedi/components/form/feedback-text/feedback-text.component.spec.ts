@@ -1,3 +1,4 @@
+import { Component } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import {
   FeedbackTextComponent,
@@ -93,5 +94,50 @@ describe("FeedbackTextComponent", () => {
 
   it("should not contain 'undefined' in class list", () => {
     expect(element.classList.toString()).not.toContain("undefined");
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [FeedbackTextComponent],
+  template: `
+    <div aria-live="polite">
+      <tedi-feedback-text id="in-polite" text="Viga" type="error" />
+    </div>
+    <div aria-live="assertive">
+      <tedi-feedback-text id="in-assertive" text="Viga" type="error" />
+    </div>
+    <div aria-live="off">
+      <tedi-feedback-text id="in-off" text="Viga" type="error" />
+    </div>
+    <div aria-live="polite">
+      <div aria-live="off">
+        <tedi-feedback-text id="nearest-off" text="Viga" type="error" />
+      </div>
+    </div>
+  `,
+})
+class LiveAncestorHostComponent {}
+
+describe("FeedbackTextComponent — inside another live region", () => {
+  let host: HTMLElement;
+  const liveOf = (id: string) =>
+    host.querySelector(`#${id}`)?.getAttribute("aria-live");
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [LiveAncestorHostComponent] });
+    const fixture = TestBed.createComponent(LiveAncestorHostComponent);
+    fixture.detectChanges();
+    host = fixture.nativeElement;
+  });
+
+  it("leaves the announcing to a polite or assertive ancestor", () => {
+    expect(liveOf("in-polite")).toBeNull();
+    expect(liveOf("in-assertive")).toBeNull();
+  });
+
+  it("stays live when the nearest live ancestor is off", () => {
+    expect(liveOf("in-off")).toBe("polite");
+    expect(liveOf("nearest-off")).toBe("polite");
   });
 });

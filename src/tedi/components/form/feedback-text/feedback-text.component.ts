@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
+  inject,
   input,
   ViewEncapsulation,
 } from "@angular/core";
@@ -54,13 +56,26 @@ export class FeedbackTextComponent {
   private readonly resolvedType = computed(() => this.type() ?? "hint");
   private readonly resolvedPosition = computed(() => this.position() ?? "left");
 
-  ariaLive = computed(() => {
-    if (this.resolvedType() === "error" || this.resolvedType() === "valid") {
-      return "polite";
-    }
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-    return null;
-  });
+  /**
+   * Read from the DOM on every check: only the element's place tells whether an
+   * ancestor already announces it, and a nested live region silences VoiceOver.
+   */
+  ariaLive(): "polite" | null {
+    const type = this.resolvedType();
+
+    if (type !== "error" && type !== "valid") return null;
+
+    const ancestorLive = this.host.nativeElement.parentElement
+      ?.closest("[aria-live]")
+      ?.getAttribute("aria-live");
+
+    // An ancestor set to "off" announces nothing, so the text stays live itself.
+    return ancestorLive === "polite" || ancestorLive === "assertive"
+      ? null
+      : "polite";
+  }
 
   classes = computed(() => {
     return `tedi-feedback-text tedi-feedback-text--${this.resolvedType()} tedi-feedback-text--${this.resolvedPosition()}`;

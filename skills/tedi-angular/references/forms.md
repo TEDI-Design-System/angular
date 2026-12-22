@@ -85,7 +85,7 @@ Controls that expose a `model()` input can be bound directly, no `FormControl` n
 <tedi-toggle [(checked)]="enabled" />
 ```
 
-Group controls (`tedi-checkbox-group`, `tedi-radio-group`) coordinate their children's selected state; they activate the full `ControlValueAccessor` behavior when bound to a form control, and expose a two-way model otherwise. Verify the exact model input name against the source. To link a hint to the group, put its id in an `aria-describedby` on the group. It is read only once, when the group is created, so give it a static value: a `[attr.aria-describedby]` binding is overwritten.
+Group controls (`tedi-checkbox-group`, `tedi-radio-group`) coordinate their children's selected state; they activate the full `ControlValueAccessor` behavior when bound to a form control, and expose a two-way model otherwise. Verify the exact model input name against the source. `tedi-checkbox-group` is always `role="group"`, named by its `label` (or `ariaLabel` / `ariaLabelledby`), and is described by the `tedi-feedback-text` elements placed directly inside it; add `[invalid]="true"` with an error text so every checkbox is marked `aria-invalid`. To link another element as a hint, put its id in an `aria-describedby` on the group. It is read only once, when the group is created, so give it a static value: a `[attr.aria-describedby]` binding is overwritten.
 
 ## Validation States
 

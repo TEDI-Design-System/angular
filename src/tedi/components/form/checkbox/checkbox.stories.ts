@@ -163,6 +163,20 @@ export default {
         },
       },
     },
+    groupInvalid: {
+      control: "boolean",
+      description:
+        "Marks every checkbox in the group as invalid for assistive technology. Pair it with an error `tedi-feedback-text`.",
+      table: {
+        category: "Checkbox Group",
+        type: {
+          summary: "boolean",
+        },
+        defaultValue: {
+          summary: "false",
+        },
+      },
+    },
   },
 } as Meta<StoryCheckboxComponent>;
 
@@ -306,7 +320,7 @@ export const VerticalTree: StoryObj<CheckboxComponent> = {
             <input tedi-checkbox type="checkbox" />
             Juurviljad
           </label>
-          <tedi-checkbox-group id="childrenCB" direction="vertical" style="padding-left: 32px;">
+          <tedi-checkbox-group id="childrenCB" ariaLabelledby="parentCB" direction="vertical" style="padding-left: 32px;">
             <label tedi-label color="primary" class="flex align-items-center gap-2">
               <input tedi-checkbox type="checkbox" checked />
               Kartul
@@ -365,10 +379,10 @@ const SEPARATE_TEMPLATE = `
         </div>
         <div>
           <label tedi-label color="primary" class="flex align-items-center gap-2">
-            <input tedi-checkbox type="checkbox" />
+            <input tedi-checkbox type="checkbox" aria-describedby="separate-checkbox-helper" />
             Analüüsid
           </label>
-          <tedi-feedback-text text="Valik tagab vereanalüüside võtmise ning tulemuste tõlgendamise" />
+          <tedi-feedback-text id="separate-checkbox-helper" text="Valik tagab vereanalüüside võtmise ning tulemuste tõlgendamise" />
         </div>
       </tedi-row>
     `;
@@ -412,7 +426,7 @@ const GROUP_TEMPLATE = `
           </label>
           <tedi-feedback-text text="Tegemist on veidi veidra valikuga, kuid vähemalt ühe baaselemendi peab valima" />
         </tedi-checkbox-group>
-        <tedi-checkbox-group label="Tooraine" direction="vertical">
+        <tedi-checkbox-group [invalid]="true" label="Tooraine" direction="vertical">
           <label tedi-label color="primary" class="flex align-items-center gap-2">
             <input tedi-checkbox type="checkbox" />
             Kartul
@@ -427,7 +441,7 @@ const GROUP_TEMPLATE = `
           </label>
           <tedi-feedback-text text="Vähemalt 1 tooraine on kohustuslik valida" type="error" />
         </tedi-checkbox-group>
-        <tedi-checkbox-group label="Tooraine">
+        <tedi-checkbox-group [invalid]="true" label="Tooraine">
           <label tedi-label color="primary" class="flex align-items-center gap-2">
             <input tedi-checkbox type="checkbox" />
             Kartul
@@ -519,7 +533,7 @@ const CARDS_WITH_LABEL_TEMPLATE = `
             </label>
           </tedi-checkbox-card-group>
         </tedi-checkbox-group>
-        <tedi-checkbox-group label="Juurvili">
+        <tedi-checkbox-group [invalid]="true" label="Juurvili">
           <tedi-checkbox-card-group>
             <label tedi-checkbox-card variant="primary">
               <input tedi-checkbox type="checkbox" name="cards-label-error" />
@@ -959,10 +973,10 @@ const stateCell = (
 ) => `
   <div>
     <label tedi-label color="primary" class="flex align-items-center" ${labelAttrs}>
-      <input tedi-checkbox type="checkbox" style="margin-right: var(--form-checkbox-radio-inner-spacing)" id="${stateId(id, selected, error)}" ${selected ? "checked" : ""} ${error ? '[invalid]="true"' : ""} ${attrs} />
+      <input tedi-checkbox type="checkbox" style="margin-right: var(--form-checkbox-radio-inner-spacing)" id="${stateId(id, selected, error)}" ${selected ? "checked" : ""} ${error ? `[invalid]="true" aria-describedby="${stateId(id, selected, error)}-error"` : ""} ${attrs} />
       Tekst
     </label>
-    ${error ? '<tedi-feedback-text text="Kohustuslik väli" type="error" />' : ""}
+    ${error ? `<tedi-feedback-text id="${stateId(id, selected, error)}-error" text="Kohustuslik väli" type="error" />` : ""}
   </div>`;
 
 const statePseudoIds = (id: string) =>
@@ -1042,11 +1056,11 @@ const cardStatesTemplate = (variant: "primary" | "secondary") => {
             Tekst
           </label>`;
   const errorGroup = (selected: boolean, message: string) => `
-        <div class="flex flex-column gap-1 state-matrix__error">
+        <tedi-checkbox-group class="state-matrix__error" ariaLabel="Valikud" [invalid]="true">
           <tedi-checkbox-card-group>${card(selected)}${card(false)}
           </tedi-checkbox-card-group>
           <tedi-feedback-text text="${message}" type="error" />
-        </div>`;
+        </tedi-checkbox-group>`;
 
   return stateMatrix({
     headers: ["Unselected", "Selected"],

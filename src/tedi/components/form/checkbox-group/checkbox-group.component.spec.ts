@@ -107,8 +107,8 @@ describe("CheckboxGroupComponent", () => {
     expect(feedbackText).toBeTruthy();
   });
 
-  it("should not set role when unmanaged (back-compat)", () => {
-    expect(groupElement.getAttribute("role")).toBeNull();
+  it("is a group whether or not it is managed", () => {
+    expect(groupElement.getAttribute("role")).toBe("group");
   });
 });
 
@@ -136,7 +136,7 @@ describe("CheckboxGroupComponent — unmanaged with valued children", () => {
       groupElement.querySelectorAll('input[type="checkbox"]'),
     ) as HTMLInputElement[];
 
-    expect(groupElement.getAttribute("role")).toBeNull();
+    expect(groupElement.getAttribute("role")).toBe("group");
     expect(groupElement.getAttribute("aria-labelledby")).toBeNull();
     expect(groupElement.getAttribute("aria-label")).toBeNull();
     expect(groupElement.getAttribute("aria-disabled")).toBeNull();
@@ -631,5 +631,127 @@ describe("CheckboxGroupComponent — aria-describedby", () => {
     fixture.detectChanges();
 
     expect(groupElement.getAttribute("aria-describedby")).toBe("own-hint");
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [CheckboxGroupComponent, CheckboxComponent, FeedbackTextComponent],
+  template: `
+    <tedi-checkbox-group label="Tooraine" [invalid]="invalid">
+      <input tedi-checkbox type="checkbox" aria-label="Kartul" />
+      @if (error) {
+        <tedi-feedback-text id="group-error" [text]="error" type="error" />
+      }
+    </tedi-checkbox-group>
+  `,
+})
+class DescribedGroupHostComponent {
+  invalid = false;
+  error = "";
+}
+
+describe("CheckboxGroupComponent — name, description and errors", () => {
+  const setup = () => {
+    TestBed.configureTestingModule({ imports: [DescribedGroupHostComponent] });
+    const fixture = TestBed.createComponent(DescribedGroupHostComponent);
+    fixture.detectChanges();
+    const group = fixture.nativeElement.querySelector(
+      "tedi-checkbox-group",
+    ) as HTMLElement;
+
+    return { fixture, group };
+  };
+
+  it("names an unmanaged group by its label", () => {
+    const { group } = setup();
+    const labelId = group.getAttribute("aria-labelledby") ?? "";
+
+    expect(group.querySelector(`#${labelId}`)?.textContent).toContain(
+      "Tooraine",
+    );
+  });
+
+  it("describes the group with its own feedback text", () => {
+    const { fixture, group } = setup();
+
+    expect(group.getAttribute("aria-describedby")).toBeNull();
+
+    fixture.componentInstance.error = "Vali vähemalt üks";
+    fixture.detectChanges();
+
+    expect(group.getAttribute("aria-describedby")).toBe("group-error");
+  });
+
+  it("keeps a live region before the error appears, and the error is not a nested one", () => {
+    const { fixture, group } = setup();
+    const region = group.querySelector('[aria-live="polite"]') as HTMLElement;
+
+    expect(region.textContent?.trim()).toBe("");
+
+    fixture.componentInstance.error = "Vali vähemalt üks";
+    fixture.detectChanges();
+
+    expect(group.querySelector('[aria-live="polite"]')).toBe(region);
+    expect(region.textContent).toContain("Vali vähemalt üks");
+    expect(region.querySelector("[aria-live]")).toBeNull();
+  });
+
+  it("keeps the empty live region rendered, so it exists before the error", () => {
+    const { group } = setup();
+    const region = group.querySelector('[aria-live="polite"]') as HTMLElement;
+
+    // jsdom applies no stylesheet, so this guards the class the SCSS must not hide.
+    expect(region.classList).toContain("tedi-checkbox-group__subtexts");
+    expect(region.hidden).toBe(false);
+  });
+
+  it("marks every checkbox invalid when the group is, and not the group itself", () => {
+    const { fixture, group } = setup();
+    const input = group.querySelector("input") as HTMLInputElement;
+
+    expect(input.getAttribute("aria-invalid")).toBeNull();
+
+    fixture.componentInstance.invalid = true;
+    fixture.detectChanges();
+
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(group.getAttribute("aria-invalid")).toBeNull();
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [CheckboxGroupComponent, CheckboxComponent, FeedbackTextComponent],
+  template: `
+    <tedi-checkbox-group label="Tooraine">
+      <div>
+        <input tedi-checkbox type="checkbox" aria-label="Kartul" />
+        <tedi-feedback-text id="nested-error" text="Kohustuslik" type="error" />
+      </div>
+      <tedi-feedback-text id="slot-error" text="Vali üks" type="error" />
+    </tedi-checkbox-group>
+  `,
+})
+class NestedFeedbackHostComponent {}
+
+describe("CheckboxGroupComponent — feedback texts outside the group's slot", () => {
+  it("leaves a nested error text as its own live region, and does not describe the group with it", () => {
+    TestBed.configureTestingModule({ imports: [NestedFeedbackHostComponent] });
+    const fixture = TestBed.createComponent(NestedFeedbackHostComponent);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.querySelector("#nested-error")?.getAttribute("aria-live")).toBe(
+      "polite",
+    );
+    expect(
+      host.querySelector("#slot-error")?.getAttribute("aria-live"),
+    ).toBeNull();
+    expect(
+      host
+        .querySelector("tedi-checkbox-group")
+        ?.getAttribute("aria-describedby"),
+    ).toBe("slot-error");
   });
 });
