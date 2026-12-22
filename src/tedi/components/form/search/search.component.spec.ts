@@ -1059,25 +1059,47 @@ describe("SearchComponent", () => {
       expect(component.panelOpen()).toBe(true);
     });
 
-    it("anchors the panel to the field box", () => {
+    it("closes on a click outside when it was opened without focus", () => {
+      fixture.componentRef.setInput("suggestions", ["Mari Maasikas"]);
+      fixture.componentRef.setInput("value", "Mar");
       component.openPanel();
       fixture.detectChanges();
 
-      expect(component.panelOrigin()).toBe(
-        el.querySelector(".tedi-form-field__box"),
-      );
+      document.body.click();
+      fixture.detectChanges();
+
+      expect(component.panelOpen()).toBe(false);
     });
 
-    it("anchors the panel to the input when the field has no box", () => {
-      fixture.componentRef.setInput("button", {});
-      fixture.componentRef.setInput("clearable", false);
+    it("stays open through the outside click that opened it", () => {
+      fixture.componentRef.setInput("suggestions", ["Mari Maasikas"]);
+      fixture.componentRef.setInput("value", "Mar");
       fixture.detectChanges();
 
+      const opener = document.createElement("button");
+      document.body.appendChild(opener);
+      opener.addEventListener("click", () => {
+        component.openPanel();
+        fixture.detectChanges();
+      });
+
+      opener.click();
+      fixture.detectChanges();
+      opener.remove();
+
+      expect(component.panelOpen()).toBe(true);
+    });
+
+    it("stays open on a click inside the component", () => {
+      fixture.componentRef.setInput("suggestions", ["Mari Maasikas"]);
+      fixture.componentRef.setInput("value", "Mar");
       component.openPanel();
       fixture.detectChanges();
 
-      expect(el.querySelector(".tedi-form-field__box")).toBeNull();
-      expect(component.panelOrigin()).toBe(getInput());
+      getInput().click();
+      fixture.detectChanges();
+
+      expect(component.panelOpen()).toBe(true);
     });
 
     it("leaves Tab to the browser when there is no footer", () => {
@@ -1092,17 +1114,243 @@ describe("SearchComponent", () => {
 
       expect(tab.defaultPrevented).toBe(false);
     });
+  });
 
-    it("records the host width so the panel matches the field", () => {
-      Object.defineProperty(el, "offsetWidth", {
-        configurable: true,
-        value: 420,
-      });
+  describe("panel placement", () => {
+    const panel = () => el.querySelector(".tedi-search__panel") as HTMLElement;
 
+    const rect = (box: Partial<DOMRect>) => () => box as DOMRect;
+
+    const open = () => {
+      fixture.componentRef.setInput("suggestions", ["Mari Maasikas"]);
+      fixture.componentRef.setInput("value", "Mar");
       component.openPanel();
       fixture.detectChanges();
+    };
 
-      expect(component.panelWidth()).toBe(420);
+    const box = () => el.querySelector(".tedi-form-field__box") as HTMLElement;
+
+    beforeEach(() => {
+      el.getBoundingClientRect = rect({ left: 10, top: 100, width: 420 });
+      Object.defineProperty(el, "clientHeight", {
+        configurable: true,
+        value: 80,
+      });
+    });
+
+    // jsdom lays nothing out, so the viewport gets a height to fit panels in.
+    beforeEach(() =>
+      jest
+        .spyOn(document.documentElement, "clientHeight", "get")
+        .mockReturnValue(768),
+    );
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it("measures from the field box's padding edge when the box frames it", () => {
+      // jsdom reports no offset parent, so the box is named as one here.
+      jest
+        .spyOn(HTMLElement.prototype, "offsetParent", "get")
+        .mockImplementation(() => box());
+      box().getBoundingClientRect = rect({ left: 10, top: 120, bottom: 160 });
+      Object.defineProperty(box(), "clientTop", { value: 1 });
+      Object.defineProperty(box(), "clientLeft", { value: 1 });
+      open();
+
+      expect(panel().style.left).toBe("-1px");
+      expect(panel().style.top).toBe("43px");
+    });
+
+    describe("as a native popover", () => {
+      const shown = new Set<HTMLElement>();
+      const showPopover = jest.fn(function (this: HTMLElement) {
+        shown.add(this);
+      });
+
+      beforeEach(() => {
+        shown.clear();
+        showPopover.mockClear();
+        // jsdom has no Popover API: give it the two members the panel uses.
+        Object.assign(HTMLElement.prototype, { showPopover });
+        const matches = HTMLElement.prototype.matches;
+        jest
+          .spyOn(HTMLElement.prototype, "matches")
+          .mockImplementation(function (this: HTMLElement, selector: string) {
+            return selector === ":popover-open"
+              ? shown.has(this)
+              : matches.call(this, selector);
+          });
+        box().getBoundingClientRect = rect({ top: 120, bottom: 160 });
+      });
+
+      afterEach(() => {
+        delete (HTMLElement.prototype as { showPopover?: unknown }).showPopover;
+      });
+
+      it("is a manual popover, so the browser never dismisses it itself", () => {
+        open();
+
+        expect(panel().getAttribute("popover")).toBe("manual");
+      });
+
+      it("is shown in the top layer once, however often it is placed", () => {
+        open();
+        window.dispatchEvent(new Event("resize"));
+
+        expect(showPopover).toHaveBeenCalledTimes(1);
+      });
+
+      it("is shown again each time it reopens", () => {
+        open();
+        component.closePanel();
+        fixture.detectChanges();
+        component.openPanel();
+        fixture.detectChanges();
+
+        expect(showPopover).toHaveBeenCalledTimes(2);
+      });
+
+      it("stays in place when the browser refuses to show it", () => {
+        showPopover.mockImplementationOnce(() => {
+          throw new DOMException("not connected", "InvalidStateError");
+        });
+        open();
+
+        expect(panel().style.position).toBe("");
+        expect(panel().style.top).toBe("64px");
+      });
+
+      it("opens above against the bottom of the viewport", () => {
+        box().getBoundingClientRect = rect({ top: 600, bottom: 640 });
+        jest
+          .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+          .mockReturnValue(300);
+        open();
+
+        expect(panel().style.top).toBe("");
+        expect(panel().style.bottom).toBe("172px");
+      });
+
+      it("closes once the field has scrolled out of view", () => {
+        open();
+        box().getBoundingClientRect = rect({ top: -80, bottom: -40 });
+
+        document.dispatchEvent(new Event("scroll"));
+
+        expect(component.panelOpen()).toBe(false);
+      });
+
+      it("is placed against the viewport, where no ancestor can clip it", () => {
+        open();
+
+        expect(panel().style.position).toBe("fixed");
+        expect(panel().style.left).toBe("10px");
+        expect(panel().style.top).toBe("164px");
+      });
+
+      it("follows the field when the page scrolls", () => {
+        open();
+        box().getBoundingClientRect = rect({ top: 20, bottom: 60 });
+
+        document.dispatchEvent(new Event("scroll"));
+
+        expect(component.panelOpen()).toBe(true);
+        expect(panel().style.top).toBe("64px");
+      });
+
+      it("stays put when the option list scrolls its own rows", () => {
+        open();
+        box().getBoundingClientRect = rect({ top: 20, bottom: 60 });
+
+        el.querySelector("[role='listbox']")?.dispatchEvent(
+          new Event("scroll"),
+        );
+
+        expect(panel().style.top).toBe("164px");
+      });
+    });
+
+    it("is placed again when the window is resized", () => {
+      open();
+      el.getBoundingClientRect = rect({ left: 10, top: 100, width: 300 });
+
+      window.dispatchEvent(new Event("resize"));
+
+      expect(panel().style.width).toBe("300px");
+    });
+
+    it("keeps its mousedowns from the field box", () => {
+      open();
+      const boxMouseDown = jest.fn();
+      box().addEventListener("mousedown", boxMouseDown);
+
+      panel().dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+
+      expect(boxMouseDown).not.toHaveBeenCalled();
+    });
+
+    it("sits right after the input in the DOM, ahead of the clear button", () => {
+      open();
+
+      expect(getInput().nextElementSibling).toBe(panel());
+      expect(
+        panel().compareDocumentPosition(
+          el.querySelector(".tedi-form-field__clear") as HTMLElement,
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("keeps the scrollable list out of the tab order", () => {
+      open();
+
+      expect(
+        el.querySelector("[role='listbox']")?.getAttribute("tabindex"),
+      ).toBe("-1");
+    });
+
+    it("opens under the field surface, as wide as the whole search", () => {
+      box().getBoundingClientRect = rect({ top: 120, bottom: 160 });
+      open();
+
+      expect(panel().style.left).toBe("0px");
+      expect(panel().style.width).toBe("420px");
+      expect(panel().style.top).toBe("64px");
+      expect(panel().style.bottom).toBe("");
+    });
+
+    it("opens under the input when the field has no box", () => {
+      fixture.componentRef.setInput("button", {});
+      fixture.componentRef.setInput("clearable", false);
+      fixture.detectChanges();
+      getInput().getBoundingClientRect = rect({ top: 130, bottom: 170 });
+      open();
+
+      expect(el.querySelector(".tedi-form-field__box")).toBeNull();
+      expect(panel().style.top).toBe("74px");
+    });
+
+    it("opens above the field when it does not fit below and there is more room above", () => {
+      box().getBoundingClientRect = rect({ top: 600, bottom: 640 });
+      jest
+        .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+        .mockReturnValue(300);
+
+      open();
+
+      // 124px below the field, 596px above.
+      expect(panel().style.top).toBe("");
+      expect(panel().style.bottom).toBe("-416px");
+    });
+
+    it("stays below when there is less room above", () => {
+      box().getBoundingClientRect = rect({ top: 60, bottom: 700 });
+      jest
+        .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+        .mockReturnValue(300);
+
+      open();
+
+      expect(panel().style.bottom).toBe("");
     });
   });
 
@@ -1359,14 +1607,12 @@ describe("SearchComponent with a footer", () => {
     expect(footer()?.querySelector(".footer-action-a")).not.toBeNull();
   });
 
-  it("Tab from the input moves focus into the footer", () => {
-    getInput().focus();
-    press(getInput(), "Tab");
-    fixture.detectChanges();
+  it("leaves Tab from the input to the browser, with the footer next in the DOM", () => {
+    const tab = new KeyboardEvent("keydown", { key: "Tab", cancelable: true });
+    getInput().dispatchEvent(tab);
 
-    expect(document.activeElement).toBe(
-      footer()?.querySelector(".footer-action-a"),
-    );
+    expect(tab.defaultPrevented).toBe(false);
+    expect(getInput().nextElementSibling?.contains(footer())).toBe(true);
   });
 
   it("Shift+Tab on the first footer control returns focus to the input", () => {

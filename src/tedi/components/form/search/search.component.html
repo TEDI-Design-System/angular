@@ -32,6 +32,76 @@
     (blur)="onBlur()"
   />
 
+  <!-- After the input, so the next screen-reader swipe lands on the first
+       option; mousedown is stopped so the field box does not refocus the input. -->
+  @if (panelVisible()) {
+    <div
+      #panel
+      popover="manual"
+      class="tedi-search__panel"
+      (mousedown)="$event.stopPropagation()"
+    >
+      @if (loading()) {
+        <div class="tedi-search__panel-status">
+          <tedi-spinner [size]="16" />
+          <span tedi-text color="tertiary">{{ resolvedLoadingText() }}</span>
+        </div>
+      } @else if (hasSuggestions()) {
+        <!-- A scrollable list is a tab stop in some browsers; options are
+             reached with the arrow keys. -->
+        <ul
+          class="tedi-search__panel-list"
+          role="listbox"
+          tabindex="-1"
+          [id]="listboxId()"
+        >
+          @for (
+            suggestion of resolvedSuggestions();
+            track suggestion.label + $index;
+            let i = $index
+          ) {
+            <li
+              tedi-search-suggestion
+              [label]="suggestion.label"
+              [description]="suggestion.description"
+              [disabled]="suggestion.disabled"
+              [query]="query()"
+              [custom]="!!suggestionTemplate()"
+              [id]="optionId(i)"
+              (mousedown)="$event.preventDefault()"
+              (click)="selectSuggestion(suggestion)"
+            >
+              @if (suggestionTemplate(); as tpl) {
+                <ng-container
+                  [ngTemplateOutlet]="tpl.template"
+                  [ngTemplateOutletContext]="{
+                    $implicit: suggestion.item,
+                    item: suggestion.item,
+                    index: i,
+                    label: suggestion.label,
+                    description: suggestion.description,
+                    disabled: suggestion.disabled,
+                    query: query(),
+                  }"
+                />
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="tedi-search__panel-status">
+          <span tedi-text color="tertiary">{{ resolvedNoResultsText() }}</span>
+        </div>
+      }
+
+      @if (footerTemplate(); as footer) {
+        <div class="tedi-search__footer" (keydown)="onFooterKeydown($event)">
+          <ng-container [ngTemplateOutlet]="footer.template" />
+        </div>
+      }
+    </div>
+  }
+
   @if (feedbackText(); as feedback) {
     <tedi-feedback-text
       [id]="feedbackId()"
@@ -68,73 +138,3 @@
 >
   {{ announcement() }}
 </div>
-
-<ng-template
-  cdkConnectedOverlay
-  [cdkConnectedOverlayOrigin]="panelOrigin()"
-  [cdkConnectedOverlayOpen]="panelVisible()"
-  [cdkConnectedOverlayWidth]="panelWidth()"
-  [cdkConnectedOverlayPositions]="overlayPositions"
-  [cdkConnectedOverlayDisableClose]="true"
-  (overlayOutsideClick)="closePanel()"
-  (attach)="onOverlayAttach()"
-  (detach)="onOverlayDetach()"
->
-  <div class="tedi-search__panel">
-    @if (loading()) {
-      <div class="tedi-search__panel-status">
-        <tedi-spinner [size]="16" />
-        <span tedi-text color="tertiary">{{ resolvedLoadingText() }}</span>
-      </div>
-    } @else if (hasSuggestions()) {
-      <ul class="tedi-search__panel-list" role="listbox" [id]="listboxId()">
-        @for (
-          suggestion of resolvedSuggestions();
-          track suggestion.label + $index;
-          let i = $index
-        ) {
-          <li
-            tedi-search-suggestion
-            [label]="suggestion.label"
-            [description]="suggestion.description"
-            [disabled]="suggestion.disabled"
-            [query]="query()"
-            [custom]="!!suggestionTemplate()"
-            [id]="optionId(i)"
-            (mousedown)="$event.preventDefault()"
-            (click)="selectSuggestion(suggestion)"
-          >
-            @if (suggestionTemplate(); as tpl) {
-              <ng-container
-                [ngTemplateOutlet]="tpl.template"
-                [ngTemplateOutletContext]="{
-                  $implicit: suggestion.item,
-                  item: suggestion.item,
-                  index: i,
-                  label: suggestion.label,
-                  description: suggestion.description,
-                  disabled: suggestion.disabled,
-                  query: query(),
-                }"
-              />
-            }
-          </li>
-        }
-      </ul>
-    } @else {
-      <div class="tedi-search__panel-status">
-        <span tedi-text color="tertiary">{{ resolvedNoResultsText() }}</span>
-      </div>
-    }
-
-    @if (footerTemplate(); as footer) {
-      <div
-        class="tedi-search__footer"
-        (keydown)="onFooterKeydown($event)"
-        (focusout)="onFocusOut($event)"
-      >
-        <ng-container [ngTemplateOutlet]="footer.template" />
-      </div>
-    }
-  </div>
-</ng-template>

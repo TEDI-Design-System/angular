@@ -1,4 +1,6 @@
 .tedi-search {
+  // The panel's frame when the field has no box of its own.
+  position: relative;
   display: flex;
   align-items: flex-end;
   width: 100%;
@@ -33,12 +35,19 @@
   }
 }
 
+// Placed by `positionPanel`. `inset`, `padding`, `margin` and `color` undo the
+// browser's popover styles; `display` also overrides its closed `display: none`.
 .tedi-search__panel {
+  position: absolute;
+  inset: auto;
+  z-index: var(--z-index-dropdown);
   display: flex;
   flex-direction: column;
-  width: 100%;
   max-height: var(--form-select-area-max-height);
+  padding: 0;
+  margin: 0;
   overflow: hidden;
+  color: inherit;
   background: var(--dropdown-item-default-background);
   border: 1px solid var(--card-border-primary);
   border-radius: var(--form-select-area-radius);

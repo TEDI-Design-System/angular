@@ -1,10 +1,10 @@
 import {
+  afterRenderEffect,
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
   contentChild,
-  DestroyRef,
   effect,
   ElementRef,
   forwardRef,
@@ -12,6 +12,7 @@ import {
   Injector,
   input,
   model,
+  NgZone,
   numberAttribute,
   output,
   Renderer2,
@@ -24,11 +25,6 @@ import {
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
 import { ActiveDescendantKeyManager } from "@angular/cdk/a11y";
-import {
-  CdkConnectedOverlay,
-  ConnectedPosition,
-  OverlayModule,
-} from "@angular/cdk/overlay";
 import { DOCUMENT, NgTemplateOutlet } from "@angular/common";
 import {
   ButtonComponent,
@@ -90,24 +86,6 @@ export interface SearchButton {
   ariaLabel?: string;
 }
 
-/** Below the field, flipping above when it would overflow. */
-const SEARCH_OVERLAY_POSITIONS: ConnectedPosition[] = [
-  {
-    originX: "start",
-    originY: "bottom",
-    overlayX: "start",
-    overlayY: "top",
-    offsetY: FIELD_OVERLAY_GAP,
-  },
-  {
-    originX: "start",
-    originY: "top",
-    overlayX: "start",
-    overlayY: "bottom",
-    offsetY: -FIELD_OVERLAY_GAP,
-  },
-];
-
 @Component({
   selector: "tedi-search",
   standalone: true,
@@ -125,7 +103,6 @@ const SEARCH_OVERLAY_POSITIONS: ConnectedPosition[] = [
     TextComponent,
     SpinnerComponent,
     SearchSuggestionComponent,
-    OverlayModule,
     NgTemplateOutlet,
   ],
   providers: [
@@ -286,7 +263,7 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
   private readonly inputRef = viewChild.required("searchInput", {
     read: ElementRef<HTMLInputElement>,
   });
-  private readonly connectedOverlay = viewChild(CdkConnectedOverlay);
+  private readonly panel = viewChild<ElementRef<HTMLElement>>("panel");
   private readonly formField = viewChild(FormFieldComponent);
   private readonly suggestionRows = viewChildren(SearchSuggestionComponent);
 
@@ -294,9 +271,9 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly translationService = inject(TediTranslationService);
   private readonly renderer = inject(Renderer2);
+  private readonly zone = inject(NgZone);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
-  private scrollListener?: () => void;
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
 
@@ -313,14 +290,6 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
   ).withWrap();
 
   private readonly activeIndex = signal(-1);
-
-  readonly overlayPositions = SEARCH_OVERLAY_POSITIONS;
-  readonly panelWidth = signal(0);
-  /**
-   * The bordered input box, not the whole form field, so the panel overlays the
-   * hint instead of opening below it.
-   */
-  readonly panelOrigin = signal<Element>(this.hostElement.nativeElement);
 
   readonly isDisabled = computed(() => this.disabled() || this.formDisabled());
 
@@ -484,7 +453,21 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
       );
     });
 
-    inject(DestroyRef).onDestroy(() => this.cleanupScrollListener());
+    // Places the panel when it opens, and again when its rows change its height.
+    afterRenderEffect(() => {
+      this.resolvedSuggestions();
+      this.loading();
+
+      const panel = this.panel()?.nativeElement;
+      if (panel) this.positionPanel(panel);
+    });
+
+    effect((onCleanup) => {
+      if (!this.panelVisible()) return;
+
+      const hideOnScroll = this.hideOnScroll();
+      onCleanup(untracked(() => this.listenWhileOpen(hideOnScroll)));
+    });
   }
 
   optionId(index: number): string {
@@ -522,8 +505,6 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
   openPanel(): void {
     if (!this.autocomplete()) return;
 
-    this.panelOrigin.set(this.fieldSurface());
-    this.panelWidth.set(this.hostElement.nativeElement.offsetWidth);
     this.panelOpen.set(true);
   }
 
@@ -534,57 +515,132 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
     return input.closest(".tedi-form-field__box") ?? input;
   }
 
+  /**
+   * Placed by hand against the input box, as wide as the whole search, so it
+   * covers the hint; above the field only when it does not fit below.
+   */
+  private positionPanel(panel: HTMLElement): void {
+    const host = this.hostElement.nativeElement;
+    const hostRect = host.getBoundingClientRect();
+    const surface = this.fieldSurface().getBoundingClientRect();
+    const frame = this.panelFrame(panel);
+
+    panel.style.left = `${hostRect.left - frame.left}px`;
+    panel.style.width = `${hostRect.width}px`;
+
+    const roomBelow =
+      this.viewportHeight() - surface.bottom - FIELD_OVERLAY_GAP;
+    const roomAbove = surface.top - FIELD_OVERLAY_GAP;
+    const opensAbove = panel.offsetHeight > roomBelow && roomAbove > roomBelow;
+
+    panel.style.top = opensAbove
+      ? ""
+      : `${surface.bottom - frame.top + FIELD_OVERLAY_GAP}px`;
+    panel.style.bottom = opensAbove
+      ? `${frame.top + frame.height - surface.top + FIELD_OVERLAY_GAP}px`
+      : "";
+  }
+
+  private viewportHeight(): number {
+    return this.document.documentElement.clientHeight;
+  }
+
+  /** The box the panel's insets count from: the viewport as a popover, else its offset parent. */
+  private panelFrame(panel: HTMLElement): {
+    left: number;
+    top: number;
+    height: number;
+  } {
+    if (this.showInTopLayer(panel)) {
+      panel.style.position = "fixed";
+
+      return { left: 0, top: 0, height: this.viewportHeight() };
+    }
+
+    const frame =
+      (panel.offsetParent as HTMLElement | null) ??
+      this.hostElement.nativeElement;
+    const rect = frame.getBoundingClientRect();
+
+    return {
+      left: rect.left + frame.clientLeft,
+      top: rect.top + frame.clientTop,
+      height: frame.clientHeight,
+    };
+  }
+
+  /** In the top layer no ancestor clips the panel; without the Popover API it stays in place. */
+  private showInTopLayer(panel: HTMLElement): boolean {
+    if (typeof panel.showPopover !== "function") return false;
+
+    try {
+      if (!panel.matches(":popover-open")) panel.showPopover();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   closePanel(): void {
-    this.cleanupScrollListener();
     this.panelOpen.set(false);
     // The options leave the DOM with the panel, so a lingering active index
     // would leave `aria-activedescendant` pointing at a removed element.
     this.resetActiveOption();
   }
 
-  onOverlayAttach(): void {
-    if (this.hideOnScroll()) {
-      this.setupScrollListener();
-    }
-  }
+  /** What only an open panel has to listen for; returns the teardown. */
+  private listenWhileOpen(hideOnScroll: boolean): () => void {
+    const isOutside = (event: Event) => {
+      const target = event.target as Node | null;
 
-  onOverlayDetach(): void {
-    this.cleanupScrollListener();
-  }
+      return (
+        this.panelVisible() &&
+        !(target && this.hostElement.nativeElement.contains(target))
+      );
+    };
+    const place = () => {
+      const panel = this.panel()?.nativeElement;
+      if (panel) this.positionPanel(panel);
+    };
+    const close = () => this.zone.run(() => this.closePanel());
+    const fieldInView = () => {
+      const surface = this.fieldSurface().getBoundingClientRect();
 
-  /**
-   * Listens on the document in the capture phase so scrolls in any ancestor are
-   * seen — a scroll event does not bubble past the element that scrolled.
-   */
-  private setupScrollListener(): void {
-    this.cleanupScrollListener();
+      return surface.bottom >= 0 && surface.top <= this.viewportHeight();
+    };
 
-    this.scrollListener = this.renderer.listen(
-      this.document,
-      "scroll",
-      (event: Event) => {
-        if (!this.panelVisible()) return;
+    const stops = [
+      // In the capture phase, so the click that opens the panel from outside
+      // has passed by the time this listens, and a control that removes itself
+      // on click is still in the DOM when its click is judged.
+      this.renderer.listen(
+        this.document,
+        "click",
+        (event: Event) => {
+          if (isOutside(event)) this.closePanel();
+        },
+        { capture: true },
+      ),
+      // Placing needs no change detection, so these stay out of the zone.
+      ...this.zone.runOutsideAngular(() => [
+        this.renderer.listen("window", "resize", place),
+        // Capture, as scroll does not bubble; one inside the search is the
+        // list's own, any other moves the field and the panel has to follow.
+        this.renderer.listen(
+          this.document,
+          "scroll",
+          (event: Event) => {
+            if (!isOutside(event)) return;
 
-        // Scrolling inside the component is not the page moving away from it:
-        // the option list scrolls its own rows.
-        const target = event.target as Node | null;
-        const insideSearch =
-          !!target &&
-          (this.hostElement.nativeElement.contains(target) ||
-            !!this.panelElement()?.contains(target));
-        if (insideSearch) return;
+            if (hideOnScroll || !fieldInView()) close();
+            else place();
+          },
+          { capture: true, passive: true },
+        ),
+      ]),
+    ];
 
-        this.closePanel();
-      },
-      { capture: true, passive: true },
-    );
-  }
-
-  private cleanupScrollListener(): void {
-    if (this.scrollListener) {
-      this.scrollListener();
-      this.scrollListener = undefined;
-    }
+    return () => stops.forEach((stop) => stop());
   }
 
   /** Closes the panel and hands focus back to the input. */
@@ -611,29 +667,10 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
         this.onArrowKey(event);
         return;
 
-      case "Tab":
-        this.onTabFromInput(event);
-        return;
-
       case "Enter":
         this.onEnter(event);
         return;
     }
-  }
-
-  /**
-   * Footer controls live in the overlay, which sits at the end of the document,
-   * so they are not next in tab order. Tab reaches them explicitly; without this
-   * they would be mouse-only.
-   */
-  private onTabFromInput(event: KeyboardEvent): void {
-    if (event.shiftKey || !this.panelVisible()) return;
-
-    const first = this.footerFocusables()[0];
-    if (!first) return;
-
-    event.preventDefault();
-    first.focus();
   }
 
   /**
@@ -667,7 +704,7 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
   }
 
   private footerFocusables(): HTMLElement[] {
-    const footer = this.panelElement()?.querySelector<HTMLElement>(
+    const footer = this.panel()?.nativeElement.querySelector<HTMLElement>(
       ".tedi-search__footer",
     );
 
@@ -676,7 +713,7 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
 
   private focusAfterField(): void {
     const input = this.inputRef().nativeElement;
-    const panel = this.panelElement();
+    const panel = this.panel()?.nativeElement;
     const focusables = getFocusableElements(
       this.hostElement.nativeElement.ownerDocument.body,
     ).filter((el) => !panel?.contains(el));
@@ -695,23 +732,10 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
     this.closePanel();
   }
 
-  /**
-   * The panel is portalled into the overlay container, so it is not a descendant
-   * of the host — both roots have to be consulted before deciding focus left.
-   */
   onFocusOut(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
 
-    if (!next) {
-      this.closePanel();
-      return;
-    }
-
-    const stillInside =
-      this.hostElement.nativeElement.contains(next) ||
-      !!this.panelElement()?.contains(next);
-
-    if (!stillInside) {
+    if (!next || !this.hostElement.nativeElement.contains(next)) {
       this.closePanel();
     }
   }
@@ -767,10 +791,6 @@ export class SearchComponent<T = unknown> implements ControlValueAccessor {
     }
 
     this.emitSearch();
-  }
-
-  private panelElement(): HTMLElement | undefined {
-    return this.connectedOverlay()?.overlayRef?.overlayElement;
   }
 
   private resetActiveOption(): void {
