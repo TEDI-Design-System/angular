@@ -114,6 +114,17 @@ input[tedi-checkbox][type="checkbox"] {
     }
   }
 
+  // The box can be smaller than 24px; this keeps the pointer target at the WCAG minimum.
+  &::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 1.5rem);
+    height: max(100%, 1.5rem);
+    content: "";
+    transform: translate(-50%, -50%);
+  }
+
   &:indeterminate::before {
     mask-image: $remove-icon;
   }

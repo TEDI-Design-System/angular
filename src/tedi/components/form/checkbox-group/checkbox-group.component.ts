@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  contentChildren,
   effect,
   forwardRef,
   inject,
@@ -18,6 +19,7 @@ import {
   controlDescribedBy,
   TEDI_DESCRIBABLE_CONTROL,
 } from "../form-field/control-described-by";
+import { FeedbackTextComponent } from "../feedback-text/feedback-text.component";
 import type { CheckboxComponent } from "../checkbox/checkbox.component";
 
 export type CheckboxGroupDirection = "horizontal" | "vertical";
@@ -45,11 +47,11 @@ let nextGroupId = 0;
   ],
   host: {
     class: "tedi-checkbox-group",
-    "[attr.role]": "isManaged() ? 'group' : null",
-    "[attr.aria-labelledby]": "managedAriaLabelledby()",
-    "[attr.aria-label]": "managedAriaLabel()",
+    role: "group",
+    "[attr.aria-labelledby]": "groupAriaLabelledby()",
+    "[attr.aria-label]": "groupAriaLabel()",
     "[attr.aria-describedby]": "describedBy.attribute()",
-    "[attr.aria-disabled]": "isManaged() && isDisabled() ? 'true' : null",
+    "[attr.aria-disabled]": "isDisabled() ? 'true' : null",
   },
 })
 export class CheckboxGroupComponent implements ControlValueAccessor {
@@ -75,6 +77,12 @@ export class CheckboxGroupComponent implements ControlValueAccessor {
    */
   readonly disabled = input<boolean>(false);
   /**
+   * Marks every checkbox in the group as invalid for assistive technology.
+   * Pair it with an error `tedi-feedback-text`.
+   * @default false
+   */
+  readonly invalid = input<boolean>(false);
+  /**
    * Accessible name for the group. Use when no visible `label` is rendered.
    * Ignored when `label` or `ariaLabelledby` is provided.
    */
@@ -96,8 +104,16 @@ export class CheckboxGroupComponent implements ControlValueAccessor {
 
   readonly isManaged = this.managed.asReadonly();
 
-  /** Host and external `aria-describedby` ids. */
-  readonly describedBy = controlDescribedBy();
+  /** The group's own feedback texts; those inside a card describe that card. */
+  private readonly feedbackTexts = contentChildren(FeedbackTextComponent);
+
+  /** Host and external `aria-describedby` ids, then the group's feedback texts. */
+  readonly describedBy = controlDescribedBy(
+    () =>
+      this.feedbackTexts()
+        .map((text) => text.elementId())
+        .join(" ") || null,
+  );
 
   /** Links external description ids, such as an app's own error message, to the group. */
   setDescribedBy(ids: string[]): void {
@@ -105,13 +121,11 @@ export class CheckboxGroupComponent implements ControlValueAccessor {
   }
 
   readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
-  protected readonly managedAriaLabelledby = computed<string | null>(() => {
-    if (!this.isManaged()) return null;
+  protected readonly groupAriaLabelledby = computed<string | null>(() => {
     if (this.label()) return this.labelId;
     return this.ariaLabelledby() ?? null;
   });
-  protected readonly managedAriaLabel = computed<string | null>(() => {
-    if (!this.isManaged()) return null;
+  protected readonly groupAriaLabel = computed<string | null>(() => {
     if (this.label() || this.ariaLabelledby()) return null;
     return this.ariaLabel() ?? null;
   });

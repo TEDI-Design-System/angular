@@ -1,4 +1,6 @@
+import { Component } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { FormControl, ReactiveFormsModule, Validators } from "@angular/forms";
 import { CheckboxComponent } from "./checkbox.component";
 
 describe("CheckboxComponent", () => {
@@ -37,5 +39,59 @@ describe("CheckboxComponent", () => {
     fixture.componentRef.setInput("invalid", true);
     fixture.detectChanges();
     expect(element.classList).toContain("tedi-checkbox--invalid");
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [CheckboxComponent, ReactiveFormsModule],
+  template: `
+    <input tedi-checkbox type="checkbox" id="own" [invalid]="invalid" />
+    <input tedi-checkbox type="checkbox" id="static" aria-invalid="true" />
+    <input tedi-checkbox type="checkbox" id="form" [formControl]="control" />
+  `,
+})
+class InvalidHostComponent {
+  invalid = false;
+  control = new FormControl(false, Validators.requiredTrue);
+}
+
+describe("CheckboxComponent — aria-invalid", () => {
+  const setup = () => {
+    TestBed.configureTestingModule({ imports: [InvalidHostComponent] });
+    const fixture = TestBed.createComponent(InvalidHostComponent);
+    fixture.detectChanges();
+    const input = (id: string) =>
+      fixture.nativeElement.querySelector(`#${id}`) as HTMLInputElement;
+
+    return { fixture, input };
+  };
+
+  it("follows the checkbox's own invalid input", () => {
+    const { fixture, input } = setup();
+
+    expect(input("own").getAttribute("aria-invalid")).toBeNull();
+
+    fixture.componentInstance.invalid = true;
+    fixture.detectChanges();
+
+    expect(input("own").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("keeps an aria-invalid the consumer set on the input", () => {
+    const { input } = setup();
+
+    expect(input("static").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("follows a form control once it is invalid and touched", () => {
+    const { fixture, input } = setup();
+
+    expect(input("form").getAttribute("aria-invalid")).toBeNull();
+
+    fixture.componentInstance.control.markAsTouched();
+    fixture.detectChanges();
+
+    expect(input("form").getAttribute("aria-invalid")).toBe("true");
   });
 });

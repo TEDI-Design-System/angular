@@ -13,11 +13,14 @@
     }
   }
 
+  // Stays rendered while empty: a live region has to exist before its message is added.
   &__subtexts {
-    padding-top: var(--form-field-inner-spacing-sm);
-
     &:empty {
-      display: none;
+      margin-top: calc(-1 * var(--form-checkbox-radio-label-gutter-y));
+    }
+
+    &:not(:empty) {
+      padding-top: var(--form-field-inner-spacing-sm);
     }
   }
 }

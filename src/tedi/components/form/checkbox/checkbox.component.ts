@@ -4,12 +4,14 @@ import {
   Component,
   computed,
   ElementRef,
+  HostAttributeToken,
   inject,
   input,
   OnDestroy,
   OnInit,
   ViewEncapsulation,
 } from "@angular/core";
+import { NgControl } from "@angular/forms";
 import { CheckboxGroupComponent } from "../checkbox-group/checkbox-group.component";
 
 export type CheckboxSize = "default" | "large";
@@ -24,6 +26,7 @@ export type CheckboxSize = "default" | "large";
   host: {
     "[class.tedi-checkbox--large]": "size() === 'large'",
     "[class.tedi-checkbox--invalid]": "invalid()",
+    "[attr.aria-invalid]": "ariaInvalid()",
     "[disabled]": "effectiveDisabled()",
     "(change)": "handleChange()",
   },
@@ -60,6 +63,31 @@ export class CheckboxComponent implements OnInit, OnDestroy {
   readonly effectiveDisabled = computed(
     () => this.disabled() || (this.group?.isDisabled() ?? false),
   );
+
+  private readonly ngControl = inject(NgControl, {
+    optional: true,
+    self: true,
+  });
+  private readonly hostAriaInvalid =
+    inject(new HostAttributeToken("aria-invalid"), { optional: true }) ===
+    "true";
+
+  /**
+   * `aria-invalid` whenever the checkbox shows its error look, or its group is
+   * invalid; the `group` role does not support the attribute. A method, since
+   * a form control's state is not a signal.
+   */
+  protected ariaInvalid(): "true" | null {
+    const failedValidation =
+      !!this.ngControl?.invalid && !!this.ngControl?.touched;
+
+    return this.hostAriaInvalid ||
+      this.invalid() ||
+      this.group?.invalid() ||
+      failedValidation
+      ? "true"
+      : null;
+  }
 
   get hostElement(): HTMLInputElement {
     return this.elementRef.nativeElement;
